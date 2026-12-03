@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ChatMessage, RoomState } from '../protocol/generated';
 import type { Control } from '../entrypoints/background';
 import type { ConnectionUpdate } from '../room-connection';
+import { translate as t } from '../i18n';
 
 export interface PanelState {
   room?: RoomState;
@@ -15,13 +16,18 @@ export interface PanelState {
   pending: boolean;
 }
 
-const labels: Record<string, string> = {
-  waiting: 'Waiting for the player', paused: 'Paused', blocked: 'Waiting for participants',
-  scheduled: 'Starting together', playing: 'Playing',
-  initializing: 'Loading player', ready: 'Ready', buffering: 'Buffering', seeking: 'Seeking',
-  advertisement: 'Advertisement', transition: 'Changing video', playback_error: 'Player unavailable',
-  disconnected: 'Disconnected', connecting: 'Connecting', reconnecting: 'Reconnecting',
+const labels: Partial<Record<string, Parameters<typeof t>[0]>> = {
+  waiting: 'waiting', paused: 'paused', blocked: 'blocked',
+  scheduled: 'scheduled', playing: 'playing',
+  initializing: 'initializing', ready: 'ready', buffering: 'buffering', seeking: 'seeking',
+  advertisement: 'advertisement', transition: 'transition', playback_error: 'playbackError',
+  disconnected: 'disconnected', connecting: 'connecting', reconnecting: 'reconnecting',
 };
+
+function label(value: string) {
+  const key = labels[value];
+  return key ? t(key) : undefined;
+}
 
 export function Panel({ value, send, retry, options, inviteLink }: {
   value: PanelState;
@@ -60,7 +66,7 @@ export function Panel({ value, send, retry, options, inviteLink }: {
     return <button className="reopen" aria-label={unread ? `Expand room, ${unread} unread` : 'Expand room'}
       onClick={() => collapse(false)}>Watch Together {unread > 0 && <span className="badge">{unread}</span>}</button>;
   }
-  const status = value.status === 'connected' && room ? labels[room.playback.phase] : labels[value.status];
+  const status = value.status === 'connected' && room ? label(room.playback.phase) : label(value.status);
   const typing = room?.participants.filter(member => member.id !== value.participant && member.typing) ?? [];
   const playable = room && connected && (!room.settings.host_only || host);
 
@@ -71,34 +77,34 @@ export function Panel({ value, send, retry, options, inviteLink }: {
     setBody('');
   }
 
-  return <aside className="panel" aria-label="Watch Together room">
+  return <aside className="panel" aria-label={t('roomPanel')}>
     <header>
-      <div><h2>Watch Together</h2><p role="status">{status}</p></div>
-      <button className="icon" title="Collapse room" aria-label="Collapse room" onClick={() => collapse(true)}>−</button>
+      <div><h2>{t('watchTogether')}</h2><p role="status">{status}</p></div>
+      <button className="icon" title={t('collapseRoom')} aria-label={t('collapseRoom')} onClick={() => collapse(true)}>−</button>
     </header>
     {value.message && <p className="notice" role="status">{value.message}</p>}
-    {!room && <button className="item" onClick={options}>Open settings</button>}
+    {!room && <button className="item" onClick={options}>{t('openSettings')}</button>}
     {room && <>
       {value.diagnostics && <p className="diagnostics">Protocol v1 · Revision {room.playback.revision} · RTT {value.latency === undefined ? 'pending' : `${value.latency} ms`}</p>}
       <div className="toolbar">
         {playable && <button className="primary" onClick={() => send({
           type: room.playback.intent === 'play' ? 'pause' : 'play', revision: room.playback.revision,
-        })}>{room.playback.intent === 'play' ? 'Pause room' : 'Play room'}</button>}
-        {value.message?.startsWith('Your browser blocked') && <button onClick={retry}>Enable playback</button>}
-        {host && <button disabled={!connected} onClick={() => send({ type: 'invite' })}>Invite</button>}
+        })}>{room.playback.intent === 'play' ? t('pauseRoom') : t('playRoom')}</button>}
+        {value.message?.startsWith('Your browser blocked') && <button onClick={retry}>{t('enablePlayback')}</button>}
+        {host && <button disabled={!connected} onClick={() => send({ type: 'invite' })}>{t('invite')}</button>}
       </div>
       {displayLink && <div className="invite">
-        <input aria-label="Invitation link" readOnly value={displayLink} onFocus={event => event.currentTarget.select()} />
+        <input aria-label={t('invitationLink')} readOnly value={displayLink} onFocus={event => event.currentTarget.select()} />
         <button onClick={() => void navigator.clipboard.writeText(displayLink).then(() => setClipboard('Copied'),
-          () => setClipboard('Select the link to copy it.'))}>Copy</button>
+          () => setClipboard('Select the link to copy it.'))}>{t('copy')}</button>
         <span role="status">{clipboard}</span>
       </div>}
       <details className="people">
-        <summary>Participants <span>{room.participants.length}</span></summary>
+        <summary>{t('participants')} <span>{room.participants.length}</span></summary>
         <ul>{room.participants.map(member => <li key={member.id}>
           <span className="avatar" aria-hidden="true">{[...member.name][0]?.toUpperCase()}</span>
           <span className="member"><strong>{member.name}{member.id === value.participant ? ' (you)' : ''}</strong>
-            <small>{member.id === room.host_id ? 'Host · ' : ''}{labels[member.readiness]}</small>
+            <small>{member.id === room.host_id ? 'Host · ' : ''}{label(member.readiness)}</small>
           </span>
           {host && member.id !== value.participant && <span className="actions">
             <button disabled={!connected || member.readiness === 'disconnected'} onClick={() => send({ type: 'transfer', participant_id: member.id })}>Make host</button>
@@ -115,15 +121,15 @@ export function Panel({ value, send, retry, options, inviteLink }: {
       </ol>
       {typing.length > 0 && <div className="typing" aria-live="polite">{typing.length === 1 ? `${typing[0]?.name} is typing…` : `${typing.length} people are typing…`}</div>}
       <form className="composer" onSubmit={post}>
-        <input aria-label="Message" placeholder="Message the room" maxLength={400} disabled={!connected}
+        <input aria-label="Message" placeholder={t('messagePrompt')} maxLength={400} disabled={!connected}
           value={body} onChange={event => {
             setBody(event.target.value);
             send({ type: 'typing', active: !!event.target.value });
           }} />
-        <button className="primary" disabled={!connected || !body.trim() || value.pending}>Send</button>
+        <button className="primary" disabled={!connected || !body.trim() || value.pending}>{t('send')}</button>
       </form>
       <details className="settings">
-        <summary>Room settings</summary>
+        <summary>{t('roomSettings')}</summary>
         {host && <div className="settings-list">
           <label><input type="checkbox" checked={room.settings.strict} disabled={!connected} onChange={event => send({
             type: 'settings', settings: { ...room.settings, strict: event.target.checked },
@@ -140,9 +146,9 @@ export function Panel({ value, send, retry, options, inviteLink }: {
             <option value={30}>30 minutes</option><option value={60}>1 hour</option><option value={240}>4 hours</option><option value={720}>12 hours</option>
           </select></label>
           <button disabled={!connected} onClick={() => { setDisplayLink(''); send({ type: 'revoke' }); }}>Revoke invitation</button>
-          <button disabled={!connected} onClick={() => { if (window.confirm('Close this room for everyone?')) send({ type: 'close' }); }}>Close room</button>
+          <button disabled={!connected} onClick={() => { if (window.confirm('Close this room for everyone?')) send({ type: 'close' }); }}>{t('closeRoom')}</button>
         </div>}
-        <button disabled={!connected} onClick={() => send({ type: 'leave' })}>Leave room</button>
+        <button disabled={!connected} onClick={() => send({ type: 'leave' })}>{t('leaveRoom')}</button>
       </details>
     </>}
   </aside>;

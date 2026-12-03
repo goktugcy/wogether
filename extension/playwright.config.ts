@@ -9,5 +9,6 @@ export default defineConfig({
     url: 'http://127.0.0.1:8787/api/watch',
     timeout: 120_000,
     reuseExistingServer: false,
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
   },
 });

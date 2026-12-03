@@ -1,0 +1,31 @@
+# WebSocket protocol v1
+
+Connect to `/api/watch/socket` using the `watch-together.v1` subprotocol. Production backends use WSS via TLS termination. The extension sends its browser extension origin. Application authentication occurs inside the socket before room operations.
+
+Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a typed `command`. Server frames have `v` and a typed `event`. Rust definitions and generated TypeScript are described in [Protocol generation](../protocol/README.md).
+
+```json
+{"v":1,"id":"f2b89478-c6ed-4cf0-9fda-d07128425133","command":{"type":"seek","revision":21,"position_ms":45000}}
+```
+
+| Command | Use |
+| --- | --- |
+| `create`, `join`, `resume` | Authenticate with a 32-byte random guest credential encoded as lowercase hex. Joining requires a valid invitation. Resuming requires an existing membership |
+| `ping` | Measure RTT and server clock offset. Keep the established session active |
+| `sync` | Request an authoritative snapshot |
+| `ready` | Report local readiness for the current canonical media |
+| `play`, `pause`, `seek` | Apply a transition using the current playback revision |
+| `media` | Host selects another media ID on the same platform |
+| `invite`, `revoke` | Host requests or invalidates the current invitation |
+| `settings`, `transfer`, `remove`, `close` | Host manages the room and its members |
+| `leave` | End the current guest membership |
+| `chat`, `typing` | Send plain-text chat or temporary typing status |
+| `drift` | Report observed signed playback drift in milliseconds |
+
+`welcome` identifies the authenticated participant and delivers a room snapshot and recent history. `state` replaces the room snapshot, subject to its monotonically increasing serial. `ack` matches the command ID. `chat` delivers a message with a server-generated message ID and timestamp. `invite` carries a private token and expiry. `error` has an optional command ID and stable code. `closed` ends membership on the current connection. `pong` echoes the client timestamp and supplies server epoch time.
+
+A playback revision changes when playback transitions or a playback operation succeeds. Other changes can advance the room serial independently. Time values and positions use milliseconds. Position is fixed when the phase is paused or blocked. When playing, advance by the non-negative difference between the estimated server time and the anchor timestamp.
+
+The server accepts at most 4 KiB per client message, up to 256 sockets and 128 rooms. Each room supports 2–16 members. Invitations expire after 30 minutes and are invalid after a server restart or host revocation. Rooms expire after their configured lifetime, or after 45 minutes without room activity. Command deduplication retains the 128 most recent successful IDs per participant in memory. The chat contract is bounded at 400 Unicode code points per message and the most recent 40 unexpired messages.
+
+An invitation uses `/join#<token>`. The fragment is passed from the user’s local browser UI to the extension and is exchanged on the authenticated transport. It stays out of the initial HTTP request and referrer. A bearer invitation can be shared with anyone who has the link, up to the configured room capacity.

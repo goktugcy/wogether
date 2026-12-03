@@ -456,3 +456,96 @@ async fn local_loopback_load() {
         latency.last().unwrap(),
     );
 }
+
+#[tokio::test]
+async fn a_process_restart_restores_a_checkpoint_and_expires_old_invitations() {
+    use std::process::{Child, Command as Process, Stdio};
+
+    struct ChildGuard(Child);
+    impl Drop for ChildGuard {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    let data = tempfile::tempdir().unwrap();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    drop(listener);
+    let database = format!("sqlite://{}/watch.sqlite?mode=rwc", data.path().display());
+    let process = |args: &[&str]| {
+        Process::new(env!("CARGO_BIN_EXE_laraparty"))
+            .args(args)
+            .envs([
+                ("DB_CONNECTION", "sqlite"),
+                ("DATABASE_URL", &database),
+                ("APP_ENV", "testing"),
+                ("APP_DEBUG", "false"),
+                ("APP_KEY", "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
+                ("SESSION_DRIVER", "memory"),
+                ("CACHE_STORE", "memory"),
+                ("WATCH_EXTENSION_ORIGINS", ORIGIN),
+            ])
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap()
+    };
+    assert!(
+        process(&["migrate", "--force", "--no-interaction"])
+            .wait()
+            .unwrap()
+            .success()
+    );
+    let port = address.port().to_string();
+    let serve = || ChildGuard(process(&["serve", "--host", "127.0.0.1", "--port", &port]));
+    let test_handle = Server {
+        address,
+        task: tokio::spawn(std::future::pending()),
+    };
+    let wait = || async {
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while TcpStream::connect(address).await.is_err() {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+    };
+
+    let first = serve();
+    wait().await;
+    let mut host = test_handle.client().await;
+    let (host_id, state) = create(&mut host, "Host", &"e".repeat(64)).await;
+    let token = invite(&mut host).await;
+    host.send(Command::Seek {
+        revision: state.playback.revision,
+        position_ms: 13_500,
+    })
+    .await;
+    host.state(|state| state.playback.position_ms == 13_500).await;
+    tokio::time::sleep(Duration::from_millis(4500)).await;
+    drop(first);
+
+    let _second = serve();
+    wait().await;
+    let mut guest = test_handle.client().await;
+    guest
+        .send(Command::Join {
+            credential: "f".repeat(64),
+            name: "Guest".into(),
+            invite: token,
+        })
+        .await;
+    guest.error(ErrorCode::Expired).await;
+    let mut host = test_handle.client().await;
+    host.send(Command::Resume {
+        credential: "e".repeat(64),
+        room_id: state.id,
+    })
+    .await;
+    let (resumed_id, resumed) = host.welcome().await;
+    assert_eq!(resumed_id, host_id);
+    assert_eq!(resumed.playback.position_ms, 13_500);
+    assert_eq!(resumed.playback.intent, Intent::Pause);
+}

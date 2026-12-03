@@ -57,8 +57,9 @@ function hasText(node: Node, text: string) {
 
 async function extensionButton(page: Page, name: string) {
   const session = await page.context().newCDPSession(page);
-  let id: number | undefined;
+  let point: { x: number; y: number } | undefined;
   try {
+    await page.bringToFront();
     await expect.poll(async () => {
       const { root } = await session.send('DOM.getDocument', { depth: -1, pierce: true });
       function find(node: Node): number | undefined {
@@ -68,13 +69,24 @@ async function extensionButton(page: Page, name: string) {
           if (result) return result;
         }
       }
-      id = find(root);
-      return !!id;
-    }).toBe(true);
-    await page.bringToFront();
-    await session.send('DOM.scrollIntoViewIfNeeded', { nodeId: id });
-    const { model } = await session.send('DOM.getBoxModel', { nodeId: id });
-    await page.mouse.click((model.content[0]! + model.content[4]!) / 2, (model.content[1]! + model.content[5]!) / 2);
+      const id = find(root);
+      if (!id) return false;
+      try {
+        await session.send('DOM.scrollIntoViewIfNeeded', { nodeId: id });
+        const { object } = await session.send('DOM.resolveNode', { nodeId: id });
+        const { result } = await session.send('Runtime.callFunctionOn', {
+          objectId: object.objectId,
+          functionDeclaration: "function() { const r = this.getBoundingClientRect(); const x = r.x + r.width / 2; const y = r.y + r.height / 2; const hit = this.getRootNode().elementFromPoint(x, y); return this.contains(hit) ? { x, y } : null; }",
+          returnByValue: true,
+        });
+        point = result.value ?? undefined;
+        return !!point;
+      } catch {
+        return false;
+      }
+    }, { timeout: 8000, message: `${name} is visible and accepts pointer input` }).toBe(true);
+    if (!point) throw new Error(`${name} has no clickable position`);
+    await page.mouse.click(point.x, point.y);
   } finally { await session.detach(); }
 }
 
@@ -174,20 +186,85 @@ test('one native button, two guest sessions, synchronized play, pause, refresh, 
     const paused = (page: Page) => page.locator('video').evaluate(video => (video as HTMLVideoElement).paused);
     await expect.poll(() => paused(host)).toBe(false);
     await expect.poll(() => paused(guest)).toBe(false);
+    await guest.locator('#movie_player').evaluate(player => player.classList.add('ad-showing'));
+    await expect.poll(() => paused(host)).toBe(true);
+    expect(await paused(guest)).toBe(false);
+    await guest.locator('#movie_player').evaluate(player => player.classList.remove('ad-showing'));
+    await expect.poll(() => paused(host)).toBe(false);
     await guest.locator('video').evaluate(video => (video as HTMLVideoElement).pause());
     await expect.poll(() => paused(host)).toBe(true);
+    await guest.locator('video').evaluate(video => { (video as HTMLVideoElement).currentTime = 7; });
+    await expect.poll(() => host.locator('video').evaluate(video => (video as HTMLVideoElement).currentTime)).toBeCloseTo(7, 0);
+    await host.locator('video').evaluate(video => { (video as HTMLVideoElement).currentTime = 2; });
+    await expect.poll(() => guest.locator('video').evaluate(video => (video as HTMLVideoElement).currentTime)).toBeCloseTo(2, 0);
     await guest.reload();
     await expect.poll(() => shadowNode(guest, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Play room'))).toBeTruthy();
     await host.bringToFront();
     await host.getByRole('button', { name: 'Fullscreen' }).click();
     await expect.poll(() => host.evaluate(() => document.fullscreenElement?.id)).toBe('movie_player');
     await expect.poll(() => host.locator('#movie_player > div').count()).toBe(1);
+    const next = 'https://www.youtube.com/watch?v=abcdefghijk';
+    await host.goto(next);
+    await expect(guest).toHaveURL(next);
     expect(errors).toEqual([]);
   } finally { await extension.close(); }
 });
 
+test('Netflix chooses the capability-checked page player on a controlled watch page', async () => {
+  const { context, options, close } = await setup();
+  const netflix = 'https://www.netflix.com/watch/80057281';
+  try {
+    await context.route('https://www.netflix.com/**', route => route.fulfill({
+      contentType: 'text/html',
+      body: `<main data-uia="player"><div data-uia="controls-standard"></div><div data-uia="video-canvas">
+      <video muted preload="auto" src="${silentMedia()}"></video></div></main>
+      <script>
+        const video = document.querySelector('video');
+        const player = {
+          getDuration: () => video.duration * 1000,
+          play: () => { document.body.dataset.played = 'native'; return video.play(); },
+          pause: () => video.pause(),
+          seek: time => { video.currentTime = time / 1000; }
+        };
+        window.netflix = { appContext: { state: { playerApp: { getAPI: () => ({ videoPlayer: {
+          getAllPlayerSessionIds: () => ['watch-fixture'], getVideoPlayerBySessionId: () => player
+        } }) } } } };
+      </script>`,
+    }));
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto(netflix);
+    await extensionButton(host, 'Watch Together');
+    await extensionButton(host, 'Play room');
+    await expect(host.locator('body')).toHaveAttribute('data-played', 'native');
+    await expect.poll(() => host.locator('video').evaluate(video => (video as HTMLVideoElement).paused)).toBe(false);
+  } finally { await close(); }
+});
+
+async function diagnose(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    const { root } = await session.send('DOM.getDocument', { depth: -1, pierce: true });
+    function panel(node: Node, inRoom = false): string[] {
+      const room = inRoom || node.attributes?.includes('Watch Together room');
+      if (room && node.nodeName === '#text' && node.nodeValue && node.nodeValue.trim().length < 90) return [node.nodeValue];
+      return [...(node.children ?? []), ...(node.shadowRoots ?? [])].flatMap(child => panel(child, room));
+    }
+    return {
+      room: panel(root).filter(line => !line.includes('http')),
+      media: await page.locator('#movie_player video').first().evaluate(node => {
+        const video = node as HTMLVideoElement;
+        return { duration: video.duration, time: video.currentTime, ready: video.readyState,
+          paused: video.paused, ended: video.ended, error: video.error?.code,
+          playerClasses: document.querySelector('#movie_player')?.className };
+      }),
+    };
+  } finally { await session.detach(); }
+}
+
 test('two room clients play and pause native YouTube playback', async () => {
   test.skip(process.env.WATCH_LIVE !== '1', 'Requires direct public YouTube playback access.');
+  test.setTimeout(65_000);
   const { context, options, close } = await setup();
   try {
     await configureHost(context, options);
@@ -202,8 +279,21 @@ test('two room clients play and pause native YouTube playback', async () => {
       const video = node as HTMLVideoElement;
       return !video.paused && video.currentTime > 0.35;
     });
-    await expect.poll(() => playing(host), { timeout: 12_000 }).toBe(true);
-    await expect.poll(() => playing(guest), { timeout: 12_000 }).toBe(true);
+    try {
+      await expect.poll(() => playing(host), { timeout: 12_000 }).toBe(true);
+      await expect.poll(() => playing(guest), { timeout: 12_000 }).toBe(true);
+      const difference = async () => {
+        const times = await Promise.all([host, guest].map(page => page.locator('#movie_player video').first()
+          .evaluate(node => (node as HTMLVideoElement).currentTime)));
+        return Math.round(Math.abs(times[0]! - times[1]!) * 1000);
+      };
+      const early = await difference();
+      await new Promise(resolve => setTimeout(resolve, 4000));
+      console.info('YouTube loopback position difference, early and after 4 seconds:', early, await difference(), 'ms');
+    } catch (error) {
+      console.info('YouTube room and player status', await Promise.all([diagnose(host), diagnose(guest)]));
+      throw error;
+    }
     await guest.locator('#movie_player video').first().evaluate(node => (node as HTMLVideoElement).pause());
     await expect.poll(() => host.locator('#movie_player video').first().evaluate(node => (node as HTMLVideoElement).paused)).toBe(true);
   } finally { await close(); }

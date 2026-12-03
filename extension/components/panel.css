@@ -1,7 +1,7 @@
 :host { all: initial; color-scheme: dark; }
 * { box-sizing: border-box; }
 .panel, .reopen { position: fixed; z-index: 2147483000; right: max(1rem, env(safe-area-inset-right)); top: min(16vh, 6rem); color: #faf9fd; font: 14px/1.45 system-ui, sans-serif; }
-.panel { width: min(340px, calc(100vw - 2rem)); max-height: min(68vh, 660px); padding: 14px; display: flex; flex-direction: column; gap: 9px; background: #191a23; border: 1px solid #414358; border-radius: 14px; box-shadow: 0 8px 26px #0007; overflow: auto; scrollbar-color: #67647e #191a23; }
+.panel { width: min(340px, calc(100vw - 2rem)); max-height: min(68vh, 660px); padding: 14px; display: flex; flex-direction: column; gap: 9px; background: #191a23; border: 1px solid #414358; border-radius: 14px; box-shadow: 0 8px 26px #0007; overflow: auto; resize: vertical; min-height: 110px; scrollbar-color: #67647e #191a23; }
 header, .toolbar, .composer, .invite, .by, .people li, .settings-list label, .actions { display: flex; align-items: center; gap: 7px; }
 header { justify-content: space-between; }
 h2, p, ol, ul { margin: 0; }

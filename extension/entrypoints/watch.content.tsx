@@ -5,6 +5,7 @@ import { NetflixAdapter, netflixControls, netflixMedia } from '../adapters/netfl
 import { YoutubeAdapter, youtubeControls } from '../adapters/youtube';
 import { Panel, type PanelState } from '../components/panel';
 import panelCss from '../components/panel.css?inline';
+import { translate } from '../i18n';
 import { errorText, mediaFromUrl, sameMedia } from '../network';
 import type { ConnectionUpdate } from '../room-connection';
 import { preferences } from '../storage';
@@ -23,6 +24,9 @@ export default defineContentScript({
     style.textContent = panelCss;
     const mount = document.createElement('div');
     shadow.append(style, mount);
+    for (const type of ['keydown', 'keyup', 'keypress', 'click', 'dblclick', 'pointerdown', 'pointerup']) {
+      shadow.addEventListener(type, event => event.stopPropagation());
+    }
     document.body.append(shell);
     const root = createRoot(mount);
     const controls = new Map<HTMLElement, HTMLElement>();
@@ -97,7 +101,7 @@ export default defineContentScript({
       switch (event.type) {
         case 'welcome':
           update({ room: event.state, participant: event.participant_id, chat: event.history, pending: !!pendingChat, invite: undefined });
-          sync.welcome(event.state, event.participant_id);
+          sync.welcome(event.state, event.participant_id, updateMessage.resumed);
           break;
         case 'state':
           if (state.room && state.room.id === event.state.id && event.state.serial >= state.room.serial) {
@@ -110,7 +114,7 @@ export default defineContentScript({
         case 'error':
           if (event.id === pendingChat) { pendingChat = undefined; update({ pending: false }); }
           update({ message: errorText[event.code] });
-          if (event.code === 'stale') send({ type: 'sync' });
+          if (event.code === 'stale') { sync.rejectedTransition(); send({ type: 'sync' }); }
           break;
         case 'ack':
           if (event.id === pendingChat) { pendingChat = undefined; update({ pending: false }); }
@@ -158,7 +162,7 @@ export default defineContentScript({
         const isolated = control.attachShadow({ mode: 'closed' });
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = 'Watch Together';
+        button.textContent = translate('watchTogether');
         const css = document.createElement('style');
         css.textContent = `:host{display:inline-flex;vertical-align:middle;margin:4px}button{white-space:nowrap;border:1px solid #625a74;border-radius:18px;color:#faf5ff;background:#282431;padding:7px 12px;min-height:32px;font:600 13px system-ui;cursor:pointer}button:hover{background:#3c334a}button:focus-visible{outline:2px solid #dec9ff;outline-offset:2px}`;
         button.addEventListener('click', event => {

@@ -387,6 +387,8 @@ impl Rooms {
             room.broadcast(Event::Closed {
                 reason: "The host closed the room.".into(),
             });
+        }
+        if close || room.members.is_empty() {
             rooms.remove(&principal.room);
         }
     }

@@ -4,6 +4,7 @@ import { browser } from 'wxt/browser';
 import { credential, errorText, frame, invitation, mediaUrl, normalizeBackend, openSocket, serverEvent, VERSION } from '../../network';
 import { hostedBackend, preferences, savePreferences, saveSession } from '../../storage';
 import './options.css';
+import { translate as t } from '../../i18n';
 
 function inviteFromHash() {
   try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; }
@@ -67,19 +68,19 @@ function Options() {
   }
 
   return <main>
-    <header><h1>Watch Together</h1><p>Private watch rooms in Netflix and YouTube.</p></header>
-    <label>Display name<input required maxLength={32} value={name} onChange={event => setName(event.target.value)} /></label>
+    <header><h1>{t('watchTogether')}</h1><p>Private watch rooms in Netflix and YouTube.</p></header>
+    <label>{t('displayName')}<input required maxLength={32} value={name} onChange={event => setName(event.target.value)} /></label>
     <form onSubmit={join}>
-      <h2>Join a room</h2>
-      <label>Invitation link<input type="url" required value={link} onChange={event => setLink(event.target.value)} /></label>
-      <button disabled={busy || !name.trim()}>Join room</button>
+      <h2>{t('joinHeading')}</h2>
+      <label>{t('invitationLink')}<input type="url" required value={link} onChange={event => setLink(event.target.value)} /></label>
+      <button disabled={busy || !name.trim()}>{t('joinRoom')}</button>
     </form>
     <form onSubmit={save}>
-      <h2>Room server</h2>
-      <label>Server address<input type="url" required placeholder="https://watch.example.com" value={backend} onChange={event => setBackend(event.target.value)} /></label>
+      <h2>{t('roomServer')}</h2>
+      <label>{t('serverAddress')}<input type="url" required placeholder="https://watch.example.com" value={backend} onChange={event => setBackend(event.target.value)} /></label>
       {hostedBackend && <button type="button" className="secondary" onClick={() => setBackend(hostedBackend)}>Use hosted server</button>}
       <label className="check"><input type="checkbox" checked={diagnostics} onChange={event => setDiagnostics(event.target.checked)} /> Show connection diagnostics inside rooms</label>
-      <button disabled={busy || !name.trim()}>Verify and save</button>
+      <button disabled={busy || !name.trim()}>{t('verifyAndSave')}</button>
     </form>
     <p role="status" className="status">{status}</p>
     <footer>Independent extension. No affiliation with Netflix or YouTube.</footer>

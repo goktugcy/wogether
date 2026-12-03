@@ -3,7 +3,7 @@ import { errorText, frame, openSocket, reconnectDelay, serverEvent } from './net
 
 export type ConnectionUpdate =
   | { kind: 'connection'; status: 'connecting' | 'connected' | 'reconnecting' | 'idle'; message?: string }
-  | { kind: 'event'; event: Event }
+  | { kind: 'event'; event: Event; resumed?: boolean }
   | { kind: 'clock'; offset: number; latency: number };
 
 type Auth = Extract<Command, { type: 'create' | 'join' | 'resume' }>;
@@ -64,6 +64,7 @@ export class RoomConnection {
         this.update({ kind: 'clock', ...sample });
         return;
       }
+      const resumed = event.type === 'welcome' && auth.command.type === 'resume';
       if (event.type === 'welcome') {
         this.authenticated = true;
         this.attempts = 0;
@@ -72,7 +73,7 @@ export class RoomConnection {
         for (const [id, command] of this.pendingChat) this.write(command, id);
       }
       if ((event.type === 'ack' || event.type === 'error') && event.id) this.pendingChat.delete(event.id);
-      this.update({ kind: 'event', event });
+      this.update({ kind: 'event', event, resumed });
       if (event.type === 'closed') this.stop(event.reason);
       if (event.type === 'error' && event.id === auth.id && !this.authenticated) this.stop(errorText[event.code]);
     };

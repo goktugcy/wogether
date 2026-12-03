@@ -44,14 +44,20 @@ export class NetflixAdapter extends NativeMediaAdapter {
   }
 }
 
-const CARD = '[data-uia="title-card"], .title-card-container, .previewModal--container, [data-uia="previewModal"], .slider-item';
+const CARD = '[data-uia="title-card"], .title-card-container, .slider-item';
+const PREVIEW = '.previewModal--container, [data-uia="previewModal"]';
 const DETAIL = '[data-uia="previewModal--details"], [data-uia="title-info-hook"], .previewModal--player-titleTreatmentWrapper, .buttonControls--container';
 const PLAYER = '[data-uia="controls-standard"], [data-uia="player"], .watch-video';
 
 export function netflixControls(): HTMLElement[] {
   const player = mediaFromUrl(location.href) && document.querySelector<HTMLElement>(PLAYER);
-  const detail = document.querySelector<HTMLElement>(DETAIL);
-  return [...new Set([player, detail, ...document.querySelectorAll<HTMLElement>(`[role="dialog"] ${CARD}, ${CARD}`)]
+  const cards = [...document.querySelectorAll<HTMLElement>(CARD)]
+    .filter(node => !node.parentElement?.closest(CARD) && !node.closest(PREVIEW));
+  const previews = [...document.querySelectorAll<HTMLElement>(PREVIEW)]
+    .filter(node => !node.parentElement?.closest(PREVIEW));
+  const details = [...document.querySelectorAll<HTMLElement>(DETAIL)]
+    .filter(node => !node.closest(PREVIEW) && !node.parentElement?.closest(DETAIL));
+  return [...new Set([player, ...previews, ...details, ...cards]
     .filter((node): node is HTMLElement => !!node && (!!netflixMedia(node) || node === player)))];
 }
 

@@ -41,8 +41,12 @@ export function invitation(value: string): { backend: string; token: string } {
 export function mediaFromUrl(value: string, allowNetflixTitle = false): Media | undefined {
   const url = new URL(value);
   if (url.origin === 'https://www.netflix.com') {
-    const result = url.pathname.match(allowNetflixTitle ? /^\/(?:watch|title)\/(\d{6,12})\/?$/ : /^\/watch\/(\d{6,12})\/?$/);
+    const result = url.pathname.match(allowNetflixTitle ? /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:watch|title)\/(\d{6,12})\/?$/ : /^\/watch\/(\d{6,12})\/?$/);
     if (result?.[1]) return { platform: 'netflix', id: result[1] };
+    if (allowNetflixTitle && url.pathname === '/browse') {
+      const detail = url.searchParams.get('jbv');
+      if (detail && /^\d{6,12}$/.test(detail)) return { platform: 'netflix', id: detail };
+    }
   }
   if (url.origin === 'https://www.youtube.com' && url.pathname === '/watch') {
     const id = url.searchParams.get('v');

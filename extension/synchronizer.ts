@@ -68,7 +68,7 @@ export class Synchronizer {
     this.schedule();
   }
 
-  welcome(room: RoomState, participant: string) {
+  welcome(room: RoomState, participant: string, resumed = false) {
     this.participant = participant;
     this.room = undefined;
     this.reported = undefined;
@@ -76,7 +76,9 @@ export class Synchronizer {
     this.transitioning = undefined;
     this.nextSeek = 0;
     this.operation.clear();
-    this.state(room, true);
+    const local = this.adapter.sample().media;
+    const hostNavigated = resumed && room.host_id === participant && local?.platform === room.media.platform;
+    this.state(room, !hostNavigated);
     this.timer ??= setInterval(() => this.reconcile(), 350);
   }
 
@@ -124,6 +126,8 @@ export class Synchronizer {
     }
   }
 
+  rejectedTransition() { this.transitioning = undefined; }
+
   retry() {
     if (!this.room || !this.connected) return;
     this.autoplayBlocked = false;
@@ -136,12 +140,14 @@ export class Synchronizer {
     const room = this.room;
     if (!room || !this.connected) return;
     if (!sameMedia(sample.media, room.media)) {
-      if (this.reported !== 'transition') this.report('transition', room.media);
       if (sample.media && this.participant === room.host_id && sample.media.platform === room.media.platform
           && sample.media.id !== this.transitioning && sample.readiness === 'ready') {
         this.transitioning = sample.media.id;
         this.send({ type: 'media', revision: room.playback.revision, media: sample.media });
-      } else if (sample.media && this.participant !== room.host_id && sample.readiness === 'ready') {
+        return;
+      }
+      if (!this.transitioning && this.reported !== 'transition') this.report('transition', room.media);
+      if (sample.media && this.participant !== room.host_id && sample.readiness === 'ready') {
         this.feedback('Returning to the video selected by the host.');
         this.navigate(mediaUrl(room.media));
       }
@@ -182,14 +188,14 @@ export class Synchronizer {
       this.restoreRate();
       if (aligning) return;
     } else if (start && !sample.paused && sample.canAdjustRate) {
-      if (Math.abs(drift) > 0.10) {
+      if (Math.abs(drift) > 0.075) {
         this.originalRate ??= sample.rate;
-        const next = Math.max(0.96, Math.min(1.04, 1 + drift * 0.14));
+        const next = Math.max(0.96, Math.min(1.04, 1 + drift * 0.20));
         if (Math.abs(next - sample.rate) > 0.007) {
           this.rate = next;
           this.adapter.rate(next);
         }
-      } else if (Math.abs(drift) < 0.055) {
+      } else if (Math.abs(drift) < 0.04) {
         this.restoreRate();
       }
     }

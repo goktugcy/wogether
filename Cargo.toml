@@ -31,5 +31,6 @@ debug = "line-tables-only"
 debug = false
 
 [dev-dependencies]
+tempfile = "3"
 futures-util = { version = "0.3", features = ["sink"] }
 tokio-tungstenite = "0.29"

@@ -7,7 +7,8 @@ COPY database ./database
 COPY resources/views ./resources/views
 COPY resources/images ./resources/images
 RUN cargo build --release --locked --bin laraparty \
-    && strip target/release/laraparty
+    && install -D -s target/release/laraparty /out/laraparty \
+    && cargo clean
 
 FROM debian:bookworm-slim
 RUN apt-get update \
@@ -17,7 +18,7 @@ RUN apt-get update \
     && useradd --system --uid 10001 --gid watch --home-dir /app watch \
     && install -d -o watch -g watch -m 0700 /app/storage/app
 WORKDIR /app
-COPY --from=build /build/target/release/laraparty /usr/local/bin/laraparty
+COPY --from=build /out/laraparty /usr/local/bin/laraparty
 COPY --chmod=0755 docker/entrypoint.sh /usr/local/bin/watch-entrypoint
 ENV APP_ENV=production APP_DEBUG=false APP_URL=http://127.0.0.1:8000 \
     SERVER_HOST=0.0.0.0 SERVER_PORT=8000 SERVER_SHUTDOWN_TIMEOUT=10 \

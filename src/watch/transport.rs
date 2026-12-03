@@ -55,6 +55,7 @@ pub async fn connect(rooms: Inject<Rooms>, headers: HeaderMap, upgrade: WebSocke
         .protocols([SUBPROTOCOL])
         .max_frame_size(FRAME_LIMIT)
         .max_message_size(FRAME_LIMIT)
+        .read_buffer_size(8 * 1024)
         .write_buffer_size(8 * 1024)
         .max_write_buffer_size(96 * 1024)
         .on_upgrade(move |socket| async move {

@@ -1,4 +1,122 @@
 {
-  "extensionName": { "message": "Watch Together" },
-  "extensionDescription": { "message": "Private synchronized rooms for Netflix and YouTube on your own server." }
+  "extensionName": {
+    "message": "Watch Together"
+  },
+  "extensionDescription": {
+    "message": "Private synchronized rooms for Netflix and YouTube on your own server."
+  },
+  "watchTogether": {
+    "message": "Watch Together"
+  },
+  "roomPanel": {
+    "message": "Watch Together room"
+  },
+  "participants": {
+    "message": "Participants"
+  },
+  "playRoom": {
+    "message": "Play room"
+  },
+  "pauseRoom": {
+    "message": "Pause room"
+  },
+  "invite": {
+    "message": "Invite"
+  },
+  "copy": {
+    "message": "Copy"
+  },
+  "send": {
+    "message": "Send"
+  },
+  "messagePrompt": {
+    "message": "Message the room"
+  },
+  "roomSettings": {
+    "message": "Room settings"
+  },
+  "leaveRoom": {
+    "message": "Leave room"
+  },
+  "closeRoom": {
+    "message": "Close room"
+  },
+  "openSettings": {
+    "message": "Open settings"
+  },
+  "enablePlayback": {
+    "message": "Enable playback"
+  },
+  "collapseRoom": {
+    "message": "Collapse room"
+  },
+  "expandRoom": {
+    "message": "Expand room"
+  },
+  "invitationLink": {
+    "message": "Invitation link"
+  },
+  "joinRoom": {
+    "message": "Join room"
+  },
+  "displayName": {
+    "message": "Display name"
+  },
+  "verifyAndSave": {
+    "message": "Verify and save"
+  },
+  "serverAddress": {
+    "message": "Server address"
+  },
+  "roomServer": {
+    "message": "Room server"
+  },
+  "joinHeading": {
+    "message": "Join a room"
+  },
+  "waiting": {
+    "message": "Waiting for the player"
+  },
+  "paused": {
+    "message": "Paused"
+  },
+  "blocked": {
+    "message": "Waiting for participants"
+  },
+  "scheduled": {
+    "message": "Starting together"
+  },
+  "playing": {
+    "message": "Playing"
+  },
+  "initializing": {
+    "message": "Loading player"
+  },
+  "ready": {
+    "message": "Ready"
+  },
+  "buffering": {
+    "message": "Buffering"
+  },
+  "seeking": {
+    "message": "Seeking"
+  },
+  "advertisement": {
+    "message": "Advertisement"
+  },
+  "transition": {
+    "message": "Changing video"
+  },
+  "playbackError": {
+    "message": "Player unavailable"
+  },
+  "disconnected": {
+    "message": "Disconnected"
+  },
+  "connecting": {
+    "message": "Connecting"
+  },
+  "reconnecting": {
+    "message": "Reconnecting"
+  }
 }

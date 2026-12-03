@@ -1,34 +1,45 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Watch Together
 
-## About Laravel
+Watch native Netflix and YouTube players together in private rooms. The browser extension adds a Watch Together action and an in-page room panel. Each participant uses their own access to the streaming site. Your room server coordinates playback, chat, and presence.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+Watch Together is an independent project. Netflix and YouTube are unaffiliated with it. The name is a working project identifier.
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+## Run a local room server
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Install Rust 1.99 or later, Node.js 24 or later, and npm. Run from the repository root on macOS or Linux.
 
-## Learning Laravel
+```sh
+./scripts/dev-server.sh
+```
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+The server listens on `http://127.0.0.1:8000`. The script creates SQLite storage, applies migrations, and starts Laravel Rust. The root `npm run dev` uses the same startup script with a file watcher and Vite. Use `WATCH_PORT` to choose another port if needed.
 
-## Code of Conduct
+For direct Cargo commands, including on Windows, set `DB_CONNECTION=sqlite` and `DATABASE_URL=sqlite://storage/app/watch.sqlite?mode=rwc` in `.env`, create `storage/app`, and run `cargo run --locked -- migrate` followed by `cargo run --locked -- serve`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Install and use the extension
 
-## Security Vulnerabilities
+```sh
+cd extension
+npm ci
+npm run build
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+1. In Chrome, Edge, or Brave, open the browser’s extensions page, enable developer mode, and load `extension/.output/chrome-mv3` as an unpacked extension. For Edge-specific packaging use `npm run zip:edge`.
+2. Open **Watch Together** from the toolbar. Enter `http://127.0.0.1:8000`, set your display name, and select **Verify and save**. Grant permission for the selected server.
+3. Open a Netflix or YouTube video and select **Watch Together**. Select **Invite**, then **Copy**. Rooms open paused.
+4. Your guest opens the link and selects the extension in their toolbar, or pastes the link into the extension’s invitation field. They choose a name and join. Once the participants are ready, select **Play room** or use the player controls.
 
-## License
+For Firefox, build with `npm run zip:firefox` and temporarily load `extension/.output/firefox-mv3/manifest.json` through `about:debugging#/runtime/this-firefox`. A normal Firefox installation requires an add-on signed by Mozilla. The project does not publish or sign packages automatically. See [Development and browser installation](docs/development.md).
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Loopback addresses are for testing on a single device. Participants on different devices need an HTTPS server that each device can reach. See [Self-hosting](docs/self-hosting.md).
+
+## Guides
+
+- [Architecture and playback synchronization](docs/architecture.md)
+- [WebSocket protocol](docs/protocol.md)
+- [Media adapter development](docs/media-adapters.md)
+- [Manual test matrix and troubleshooting](docs/testing.md)
+- [Privacy policy draft](docs/privacy.md)
+- [Security policy](SECURITY.md) and [contribution guide](CONTRIBUTING.md)
+
+Netflix’s playback interface is undocumented. Validate supported surfaces in signed-in accounts before depending on it. Live YouTube playback and platform variants can have different constraints. The test guide records the scope of verified behavior. [Netflix terms](https://help.netflix.com/legal/termsofuse) · [YouTube terms](https://www.youtube.com/t/terms)
