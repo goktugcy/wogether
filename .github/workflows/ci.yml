@@ -47,6 +47,9 @@ jobs:
       - run: npm test
       - run: npm run zip && npm run zip:edge && npm run zip:firefox
       - run: npx playwright install --with-deps chromium
+      - name: Build the room server before Playwright starts its timeout
+        run: cargo build --locked
+        working-directory: .
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         with:
