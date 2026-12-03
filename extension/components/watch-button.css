@@ -1,0 +1,83 @@
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+  margin: 4px;
+}
+
+button {
+  border: 1px solid #625a74;
+  border-radius: 18px;
+  background: #282431;
+  color: #faf5ff;
+  padding: 7px 12px;
+  min-height: 32px;
+  white-space: nowrap;
+  font: 600 13px system-ui;
+  cursor: pointer;
+}
+
+button:hover { background: #3c334a; }
+button:focus-visible { outline: 2px solid #dec9ff; outline-offset: 2px; }
+
+:host(.compact), :host(.match-play) { margin: 0; flex: none; align-self: center; }
+
+:host(.match-play) button {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--watch-control-width);
+  height: var(--watch-control-height);
+  min-height: 0;
+  padding: 2px 5px;
+  border-radius: var(--watch-control-border-radius);
+  font-family: var(--watch-control-font-family, system-ui);
+  font-size: var(--watch-control-font-size, 16px);
+  font-weight: var(--watch-control-font-weight, 600);
+  line-height: 1.05;
+  text-align: center;
+  white-space: nowrap;
+}
+
+:host(.compact) button {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--watch-control-width, 40px);
+  height: var(--watch-control-height, 40px);
+  min-height: 0;
+  padding: 0;
+  border: 2px solid rgb(255 255 255 / 55%);
+  border-radius: var(--watch-control-border-radius, 50%);
+  background: #242126;
+}
+
+:host(.compact) button:hover {
+  border-color: #faf5ff;
+  background: #3c334a;
+}
+
+.icon {
+  position: relative;
+  width: 12px;
+  height: 9px;
+  border: 1.5px solid currentcolor;
+  border-radius: 2px;
+  transform: translate(2px, 2px);
+}
+
+.icon::before {
+  content: '';
+  position: absolute;
+  inset: -5px 2px 2px -5px;
+  border-top: 1.5px solid currentcolor;
+  border-left: 1.5px solid currentcolor;
+  border-radius: 2px 0 0;
+}
+
+.icon::after {
+  content: '';
+  position: absolute;
+  inset: 2px 3px 2px 4px;
+  background: currentcolor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}

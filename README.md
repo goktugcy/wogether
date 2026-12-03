@@ -26,7 +26,7 @@ npm run build
 
 1. In Chrome, Edge, or Brave, open the browser’s extensions page, enable developer mode, and load `extension/.output/chrome-mv3` as an unpacked extension. For Edge-specific packaging use `npm run zip:edge`.
 2. Open **Watch Together** from the toolbar. Enter `http://127.0.0.1:8000`, set your display name, and select **Verify and save**. Grant permission for the selected server.
-3. Open a Netflix or YouTube video and select **Watch Together**. Select **Invite**, then **Copy**. Rooms open paused.
+3. On Netflix, select **Watch Together** next to **Play** on the featured title or in the title details. In a compact preview, use the icon to the left of **My List**. You can also start a Netflix or YouTube video and use **Watch Together** on the video page. The room opens paused in a column beside the player. Select **Invite**, then **Copy**. Hide the panel with its minimize button and reopen it from the extension toolbar.
 4. Your guest opens the link and selects the extension in their toolbar, or pastes the link into the extension’s invitation field. They choose a name and join. Once the participants are ready, select **Play room** or use the player controls.
 
 For Firefox, build with `npm run zip:firefox` and temporarily load `extension/.output/firefox-mv3/manifest.json` through `about:debugging#/runtime/this-firefox`. A normal Firefox installation requires an add-on signed by Mozilla. The project does not publish or sign packages automatically. See [Development and browser installation](docs/development.md).

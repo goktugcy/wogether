@@ -1,0 +1,41 @@
+html[data-watch-room-layout] {
+  --watch-room-width: min(340px, max(240px, 28vw), 44vw);
+}
+
+html[data-watch-room-layout] :is(#appMountPoint, ytd-app) {
+  width: calc(100% - var(--watch-room-width)) !important;
+  min-width: 0;
+  contain: layout;
+  overflow: clip;
+}
+
+/* Netflix positions its player outside the normal flow. Reserve the full playback height. */
+html[data-watch-room-layout] #appMountPoint {
+  min-height: 100dvh;
+}
+
+html[data-watch-room-layout] #appMountPoint :is(.watch-video, [data-uia="player"], [data-uia="video-canvas"]) {
+  width: 100% !important;
+}
+
+html[data-watch-room-layout] #appMountPoint [data-uia="video-canvas"] video {
+  /* Netflix offsets the video from the center with its own transform. */
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+}
+
+html[data-watch-room-layout] [data-watch-room-panel]:not([hidden]) {
+  position: fixed;
+  z-index: 2147483000;
+  inset: 0 0 0 auto;
+  width: var(--watch-room-width);
+  box-sizing: border-box;
+  display: block;
+  background: #191a23;
+  border-inline-start: 1px solid #414358;
+}
+
+[data-watch-room-panel][hidden] {
+  display: none !important;
+}

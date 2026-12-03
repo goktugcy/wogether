@@ -44,32 +44,71 @@ export class NetflixAdapter extends NativeMediaAdapter {
   }
 }
 
-const CARD = '[data-uia="title-card"], .title-card-container, .slider-item';
-const PREVIEW = '.previewModal--container, [data-uia="previewModal"]';
-const DETAIL = '[data-uia="previewModal--details"], [data-uia="title-info-hook"], .previewModal--player-titleTreatmentWrapper, .buttonControls--container';
-const PLAYER = '[data-uia="controls-standard"], [data-uia="player"], .watch-video';
+const PREVIEW = '.previewModal--container, .mini-modal, [data-uia*="MINI_MODAL" i], a[href*="/title/"]';
+const DETAILS = '[data-uia="modal-motion-container-DETAIL_MODAL"], .detail-modal';
+const ACTIONS = '[data-uia="mini-modal-controls"], .buttonControls--container';
+const PLAY = 'a[href*="/watch/"], button[data-uia^="play-button"], button[data-uia="play-video-button"]';
+const MY_LIST = 'button[data-uia="add-to-my-list"], button[data-uia="remove-from-my-list"]';
+const PLAYER = '[data-uia="player"], .watch-video';
 
-export function netflixControls(): HTMLElement[] {
-  const player = mediaFromUrl(location.href) && document.querySelector<HTMLElement>(PLAYER);
-  const cards = [...document.querySelectorAll<HTMLElement>(CARD)]
-    .filter(node => !node.parentElement?.closest(CARD) && !node.closest(PREVIEW));
-  const previews = [...document.querySelectorAll<HTMLElement>(PREVIEW)]
-    .filter(node => !node.parentElement?.closest(PREVIEW));
-  const details = [...document.querySelectorAll<HTMLElement>(DETAIL)]
-    .filter(node => !node.closest(PREVIEW) && !node.parentElement?.closest(DETAIL));
-  return [...new Set([player, ...previews, ...details, ...cards]
-    .filter((node): node is HTMLElement => !!node && (!!netflixMedia(node) || node === player)))];
+export interface WatchControl {
+  target: HTMLElement;
+  placement: 'append' | 'after' | 'before';
+  iconSizeFrom?: HTMLButtonElement;
+  playSizeFrom?: HTMLElement;
+  media: () => ReturnType<typeof mediaFromUrl>;
+  nativePlay?: HTMLButtonElement;
 }
 
-export function netflixMedia(node: HTMLElement) {
-  const links = [...node.querySelectorAll<HTMLAnchorElement>('a[href*="/watch/"], a[href*="/title/"]')];
-  const parentLink = node.closest<HTMLAnchorElement>('a[href]');
-  if (parentLink) links.unshift(parentLink);
-  for (const link of links.sort((a, b) => Number(b.pathname.startsWith('/watch/')) - Number(a.pathname.startsWith('/watch/')))) {
-    const media = mediaFromUrl(link.href, true);
-    if (media) return media;
+function playbackAction(scope: HTMLElement) {
+  return [...scope.querySelectorAll<HTMLAnchorElement | HTMLButtonElement>(PLAY)]
+    .find(play => play.getClientRects().length && (play instanceof HTMLButtonElement
+      ? !play.disabled : mediaFromUrl(play.href)?.platform === 'netflix'));
+}
+
+function rowItem(row: HTMLElement, target: HTMLElement) {
+  while (target.parentElement && target.parentElement !== row) target = target.parentElement;
+  return target;
+}
+
+function playbackControl(play: HTMLAnchorElement | HTMLButtonElement) {
+  return {
+    media: () => play instanceof HTMLAnchorElement ? mediaFromUrl(play.href) : undefined,
+    nativePlay: play instanceof HTMLButtonElement ? play : undefined,
+  };
+}
+
+export function netflixControls(): WatchControl[] {
+  const controls: WatchControl[] = [];
+  const player = mediaFromUrl(location.href) && (document.querySelector<HTMLElement>('[data-uia="controls-standard"]')
+    ?? document.querySelector<HTMLElement>(PLAYER));
+  if (player) controls.push({ target: player, placement: 'append', media: () => mediaFromUrl(location.href) });
+
+  for (const row of document.querySelectorAll<HTMLElement>(`[data-uia="billboard-actions"], :is(${DETAILS}) :is(${ACTIONS})`)) {
+    const play = playbackAction(row);
+    if (play) {
+      const button = play.querySelector<HTMLButtonElement>('button') ?? play;
+      controls.push({ target: rowItem(row, play), placement: 'after', playSizeFrom: button, ...playbackControl(play) });
+    }
   }
-  const id = node.dataset.videoid ?? node.dataset.titleId ?? node.dataset.videoId;
-  if (id && /^\d{6,12}$/.test(id)) return { platform: 'netflix' as const, id };
-  if (node.matches(`${DETAIL}, ${PLAYER}`)) return mediaFromUrl(location.href, true);
+
+  for (const myList of document.querySelectorAll<HTMLButtonElement>(MY_LIST)) {
+    if (myList.closest(DETAILS) || !myList.getClientRects().length) continue;
+    const preview = myList.closest<HTMLElement>(PREVIEW);
+    const actions = myList.closest<HTMLElement>(ACTIONS);
+    const boundary = preview instanceof HTMLAnchorElement ? preview.parentElement : preview;
+    const scope = actions && playbackAction(actions) ? actions : boundary;
+    if (!scope) continue;
+
+    for (let row = myList.parentElement; row && scope.contains(row); row = row.parentElement) {
+      const play = playbackAction(row);
+      if (!play) continue;
+      const target = rowItem(row, myList);
+      if (target !== rowItem(row, play)) {
+        controls.push({ target, placement: 'before', iconSizeFrom: myList, ...playbackControl(play) });
+        break;
+      }
+    }
+  }
+  return controls;
 }

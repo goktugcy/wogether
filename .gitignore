@@ -22,3 +22,5 @@
 /extension/test-results/
 /extension/playwright-report/
 /storage/app/*.sqlite*
+
+.DS_Store

@@ -1,18 +1,26 @@
 import { browser } from 'wxt/browser';
 import type { Command, Media } from '../protocol/generated';
-import { credential, invitation, normalizeBackend } from '../network';
+import { credential, invitation, mediaFromUrl, normalizeBackend } from '../network';
 import { RoomConnection } from '../room-connection';
 import { preferences, saveSession, tabSession } from '../storage';
 
 export type Control = Exclude<Command, { type: 'create' | 'join' | 'resume' | 'ping' }>;
 export type TabRequest =
   | { kind: 'create'; media: Media; position: number }
+  | { kind: 'follow_playback' }
+  | { kind: 'playback_opened'; media: Media; position: number }
   | { kind: 'command'; command: Control; id?: string }
   | { kind: 'options' }
   | { kind: 'invitation_url'; token: string };
 
 export default defineBackground(() => {
-  browser.action.onClicked.addListener(tab => {
+  const pendingPlayback = new Map<number, number>();
+  browser.action.onClicked.addListener(async tab => {
+    if (tab.id !== undefined && tab.url && ['https://www.netflix.com', 'https://www.youtube.com'].includes(new URL(tab.url).origin)) {
+      try {
+        if (await browser.tabs.sendMessage(tab.id, 'toggle-room-panel') === true) return;
+      } catch { /* The video page may not have connected yet. */ }
+    }
     let hash = '';
     try {
       if (tab.url) {
@@ -22,7 +30,10 @@ export default defineBackground(() => {
     } catch { /* Open settings when the current tab does not hold an invitation. */ }
     void browser.tabs.create({ url: browser.runtime.getURL('/options.html') + hash });
   });
-  browser.tabs.onRemoved.addListener(tab => { void saveSession(tab); });
+  browser.tabs.onRemoved.addListener(tab => {
+    pendingPlayback.delete(tab);
+    void saveSession(tab);
+  });
   browser.runtime.onConnect.addListener(port => {
     const tab = port.sender?.tab?.id;
     const url = port.sender?.url;
@@ -34,6 +45,7 @@ export default defineBackground(() => {
     let connection: RoomConnection | undefined;
     let alive = true;
     let generation = 0;
+    const platform = new URL(url).hostname === 'www.netflix.com' ? 'netflix' : 'youtube';
     const connect = (backend: string, auth: Extract<Command, { type: 'create' | 'resume' }>) => {
       const current = ++generation;
       connection?.stop();
@@ -54,10 +66,34 @@ export default defineBackground(() => {
       connection.start();
     };
 
+    const create = (media: Media, position: number) => {
+      if (connection || media?.platform !== platform) return;
+      pendingPlayback.delete(tab);
+      const revision = ++generation;
+      void preferences().then(async ({ backend, name }) => {
+        if (!alive || revision !== generation) return;
+        try {
+          const origin = normalizeBackend(backend);
+          if (!await browser.permissions.contains({ origins: [`${origin}/*`] })) throw new Error();
+          if (!alive || revision !== generation) return;
+          connect(origin, { type: 'create', credential: credential(), name, media, position_ms: Math.round(position * 1000) });
+        } catch {
+          if (alive && revision === generation) port.postMessage({
+            kind: 'connection', status: 'idle', message: 'Open Settings and authorize your room server first.',
+          });
+        }
+      });
+    };
+    const followPlayback = (media: Media | undefined, position: number) => {
+      if (media?.platform !== 'netflix' || (pendingPlayback.get(tab) ?? 0) <= Date.now()) return false;
+      create(media, position);
+      return true;
+    };
+
     void tabSession(tab).then(session => {
       if (!alive || generation !== 0) return;
       if (session) connect(session.backend, { type: 'resume', credential: session.credential, room_id: session.roomId });
-      else port.postMessage({ kind: 'connection', status: 'idle' });
+      else if (!followPlayback(mediaFromUrl(url), 0)) port.postMessage({ kind: 'connection', status: 'idle' });
     });
     port.onDisconnect.addListener(() => {
       alive = false;
@@ -74,21 +110,12 @@ export default defineBackground(() => {
         });
       } else if (request.kind === 'command') {
         connection?.send(request.command, request.id);
-      } else if (request.kind === 'create' && !connection) {
-        const platform = new URL(url).hostname === 'www.netflix.com' ? 'netflix' : 'youtube';
-        if (!request.media || request.media.platform !== platform) return;
-        const revision = ++generation;
-        void preferences().then(async ({ backend, name }) => {
-          if (!alive || revision !== generation) return;
-          try {
-            const origin = normalizeBackend(backend);
-            if (!await browser.permissions.contains({ origins: [`${origin}/*`] })) throw new Error();
-            if (!alive || revision !== generation) return;
-            connect(origin, { type: 'create', credential: credential(), name, media: request.media, position_ms: Math.round(request.position * 1000) });
-          } catch {
-            if (alive) port.postMessage({ kind: 'connection', status: 'idle', message: 'Open Settings and authorize your room server first.' });
-          }
-        });
+      } else if (request.kind === 'follow_playback' && platform === 'netflix' && !connection) {
+        pendingPlayback.set(tab, Date.now() + 20_000);
+      } else if (request.kind === 'playback_opened') {
+        followPlayback(request.media, request.position);
+      } else if (request.kind === 'create') {
+        create(request.media, request.position);
       }
     });
   });

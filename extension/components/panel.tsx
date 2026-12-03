@@ -29,24 +29,20 @@ function label(value: string) {
   return key ? t(key) : undefined;
 }
 
-export function Panel({ value, send, retry, options, inviteLink }: {
+export function Panel({ value, collapsed, collapse, send, retry, options, inviteLink }: {
   value: PanelState;
+  collapsed: boolean;
+  collapse: (value: boolean) => void;
   send: (command: Control) => void;
   retry: () => void;
   options: () => void;
   inviteLink: (token: string) => Promise<string | undefined>;
 }) {
-  const [collapsed, collapse] = useState(false);
-  const [unread, setUnread] = useState(0);
   const [displayLink, setDisplayLink] = useState('');
   const [clipboard, setClipboard] = useState('');
   const [body, setBody] = useState('');
   const conversation = useRef<HTMLOListElement>(null);
   const lastMessage = value.chat.at(-1)?.id;
-  useEffect(() => {
-    if (collapsed && lastMessage) setUnread(count => count + 1);
-    if (!collapsed) setUnread(0);
-  }, [lastMessage, collapsed]);
   useEffect(() => {
     const list = conversation.current;
     if (list && list.scrollHeight - list.scrollTop - list.clientHeight < 180) list.scrollTop = list.scrollHeight;
@@ -62,10 +58,6 @@ export function Panel({ value, send, retry, options, inviteLink }: {
   const host = !!room && room.host_id === value.participant;
   const connected = value.status === 'connected' && !!room;
   if (!room && value.status === 'idle' && !value.message) return null;
-  if (collapsed) {
-    return <button className="reopen" aria-label={unread ? `Expand room, ${unread} unread` : 'Expand room'}
-      onClick={() => collapse(false)}>Watch Together {unread > 0 && <span className="badge">{unread}</span>}</button>;
-  }
   const status = value.status === 'connected' && room ? label(room.playback.phase) : label(value.status);
   const typing = room?.participants.filter(member => member.id !== value.participant && member.typing) ?? [];
   const playable = room && connected && (!room.settings.host_only || host);

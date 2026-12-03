@@ -2,6 +2,7 @@ import { chromium, expect, test, type BrowserContext, type Page } from '@playwri
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
+import type { browser } from 'wxt/browser';
 
 const BACKEND = 'http://127.0.0.1:8787';
 const VIDEO = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
@@ -23,9 +24,9 @@ function silentMedia() {
   wave.writeUInt32LE(samples, 40);
   return `data:audio/wav;base64,${wave.toString('base64')}`;
 }
-const FIXTURE = `<!doctype html><ytd-watch-metadata><div id="top-level-buttons-computed"><button>Share</button></div></ytd-watch-metadata>
+const FIXTURE = `<!doctype html><ytd-app style="display:block"><ytd-watch-metadata><div id="top-level-buttons-computed"><button>Share</button></div></ytd-watch-metadata>
 <button id="fullscreen" onclick="document.getElementById('movie_player').requestFullscreen()">Fullscreen</button>
-<div id="movie_player" style="width:800px;height:440px;background:#333"><video class="html5-main-video" muted preload="auto" src="${silentMedia()}"></video></div>`;
+<div id="movie_player" style="width:800px;height:440px;background:#333"><video class="html5-main-video" muted preload="auto" src="${silentMedia()}"></video></div></ytd-app>`;
 
 interface Node {
   nodeId: number;
@@ -55,6 +56,11 @@ function hasText(node: Node, text: string) {
   return node.children?.some(child => child.nodeValue === text);
 }
 
+function hasLabel(node: Node, label: string) {
+  const attributes = node.attributes ?? [];
+  return attributes.some((name, index) => index % 2 === 0 && name === 'aria-label' && attributes[index + 1] === label);
+}
+
 async function extensionButton(page: Page, name: string) {
   const session = await page.context().newCDPSession(page);
   let point: { x: number; y: number } | undefined;
@@ -63,7 +69,7 @@ async function extensionButton(page: Page, name: string) {
     await expect.poll(async () => {
       const { root } = await session.send('DOM.getDocument', { depth: -1, pierce: true });
       function find(node: Node): number | undefined {
-        if (node.nodeName === 'BUTTON' && hasText(node, name)) return node.nodeId;
+        if (node.nodeName === 'BUTTON' && (hasText(node, name) || hasLabel(node, name))) return node.nodeId;
         for (const child of [...(node.children ?? []), ...(node.shadowRoots ?? [])]) {
           const result = find(child);
           if (result) return result;
@@ -107,7 +113,7 @@ async function setup() {
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 9_000 });
   const options = new URL('/options.html', worker.url()).href;
   return {
-    context, options,
+    context, options, worker,
     close: async () => { await context.close(); await rm(directory, { recursive: true }); },
   };
 }
@@ -202,7 +208,10 @@ test('one native button, two guest sessions, synchronized play, pause, refresh, 
     await host.bringToFront();
     await host.getByRole('button', { name: 'Fullscreen' }).click();
     await expect.poll(() => host.evaluate(() => document.fullscreenElement?.id)).toBe('movie_player');
-    await expect.poll(() => host.locator('#movie_player > div').count()).toBe(1);
+    await expect(host.locator('[data-watch-room-panel]')).toBeHidden();
+    await expect(host.locator('html')).not.toHaveAttribute('data-watch-room-layout', 'expanded');
+    await host.evaluate(() => document.exitFullscreen());
+    await expect(host.locator('[data-watch-room-panel]')).toBeVisible();
     const next = 'https://www.youtube.com/watch?v=abcdefghijk';
     await host.goto(next);
     await expect(guest).toHaveURL(next);
@@ -211,13 +220,25 @@ test('one native button, two guest sessions, synchronized play, pause, refresh, 
 });
 
 test('Netflix chooses the capability-checked page player on a controlled watch page', async () => {
-  const { context, options, close } = await setup();
+  const { context, options, worker, close } = await setup();
   const netflix = 'https://www.netflix.com/watch/80057281';
   try {
-    await context.route('https://www.netflix.com/**', route => route.fulfill({
+    await context.route('https://www.netflix.com/browse?*', route => route.fulfill({
       contentType: 'text/html',
-      body: `<main data-uia="player"><div data-uia="controls-standard"></div><div data-uia="video-canvas">
-      <video muted preload="auto" src="${silentMedia()}"></video></div></main>
+      body: `<section role="dialog" aria-modal="true" data-uia="modal-motion-container-DETAIL_MODAL" class="previewModal--container detail-modal">
+      <div data-uia="mini-modal-controls" class="actions" style="display:flex;gap:8px">
+      <a data-uia="play-button" href="/watch/80057281"><button type="button" style="width:106px;height:40px;border-radius:4px">Oynat</button></a>
+      <div><button data-uia="add-to-my-list" aria-label="Listem">+</button></div></div>
+      <div class="previewModal--details" style="height: 1600px">Episodes and details</div></section>`,
+    }));
+    await context.route('https://www.netflix.com/watch/**', route => route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><style>body{margin:0} main{position:fixed;inset:0;width:100vw}
+      [data-uia="video-canvas"]{position:relative;height:100%;overflow:hidden}
+      video{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+      [data-uia="controls-standard"]{position:absolute;z-index:1}</style>
+      <div id="appMountPoint"><main data-uia="player"><div data-uia="controls-standard"></div><div data-uia="video-canvas">
+      <video style="width:100vw;height:70vh" muted preload="auto" src="${silentMedia()}"></video></div></main></div>
       <script>
         const video = document.querySelector('video');
         const player = {
@@ -233,11 +254,104 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
     }));
     await configureHost(context, options);
     const host = await context.newPage();
-    await host.goto(netflix);
+    await host.goto('https://www.netflix.com/browse?jbv=81696435');
+    const original = await host.locator('.actions a button').boundingBox();
+    const control = host.locator('.actions a + span.match-play');
+    await expect(control).toBeVisible();
+    expect(await control.boundingBox()).toMatchObject({ width: original!.width, height: original!.height });
+    await expect(control).toHaveCSS('--watch-control-border-radius', '4px');
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Watch Together'))).toBeTruthy();
+    await expect(host.locator('.previewModal--container > span')).toHaveCount(0);
     await extensionButton(host, 'Watch Together');
+    await expect(host).toHaveURL(netflix);
     await extensionButton(host, 'Play room');
+    const panel = host.locator('[data-watch-room-panel]');
+    const video = host.locator('video');
+    const player = host.locator('[data-uia="player"]');
+    await expect(panel).toBeVisible();
+    const expanded = (await panel.boundingBox())!;
+    expect(expanded.y).toBe(0);
+    expect(expanded.x + expanded.width).toBe(await host.evaluate(() => innerWidth));
+    expect((await player.boundingBox())!.width).toBe(expanded.x);
+    expect(await video.boundingBox()).toEqual({ x: 0, y: 0, width: expanded.x, height: expanded.height });
+    await expect(video).toHaveCSS('object-fit', 'contain');
+    expect((await host.locator('#appMountPoint').boundingBox())!.height).toBe(expanded.height);
+    expect(await video.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === element;
+    })).toBe(true);
+    await extensionButton(host, 'Collapse room');
+    await expect(panel).toBeHidden();
+    expect((await player.boundingBox())!.width).toBe(await host.evaluate(() => innerWidth));
+    await extensionButton(host, 'Watch Together');
+    await expect(host.locator('html')).toHaveAttribute('data-watch-room-layout', 'expanded');
+    await extensionButton(host, 'Collapse room');
+    const toggled = await worker.evaluate(async () => {
+      const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
+      const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      return chrome.tabs.sendMessage(tab!.id!, 'toggle-room-panel');
+    });
+    expect(toggled).toBe(true);
+    await expect(panel).toBeVisible();
+    expect(await video.boundingBox()).toEqual({ x: 0, y: 0, width: expanded.x, height: expanded.height });
     await expect(host.locator('body')).toHaveAttribute('data-played', 'native');
-    await expect.poll(() => host.locator('video').evaluate(video => (video as HTMLVideoElement).paused)).toBe(false);
+    await expect.poll(() => video.evaluate(node => (node as HTMLVideoElement).paused)).toBe(false);
+  } finally { await close(); }
+});
+
+test('Netflix compact preview puts an accessible icon immediately before My List', async () => {
+  const { context, worker, close } = await setup();
+  const episode = 'https://www.netflix.com/watch/81943183';
+  try {
+    await context.route('https://www.netflix.com/browse', route => route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><a href="/title/81696435"><div id="preview-actions" style="display:flex;gap:8px">
+      <div><button data-uia="play-button" onclick="event.preventDefault(); location.assign('/watch/81943183')">Oynat</button></div>
+      <button>Existing control</button>
+      <div id="my-list"><div><button data-uia="add-to-my-list" aria-label="Listem" style="width:40px;height:40px;border-radius:50%">+</button></div></div>
+      </div></a>`,
+    }));
+    await context.route(episode, route => route.fulfill({ contentType: 'text/html', body: '<main data-uia="player"></main>' }));
+    await worker.evaluate(async backend => {
+      const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
+      await chrome.storage.local.set({ preferences: { backend, name: 'Host', diagnostics: false } });
+    }, BACKEND);
+    const host = await context.newPage();
+    await host.goto('https://www.netflix.com/browse');
+    const placement = host.locator('#preview-actions > span.compact');
+    await expect(placement).toBeVisible();
+    await expect(host.locator('span.compact + #my-list')).toHaveCount(1);
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Watch Together')
+      && !hasText(node, 'Watch Together'))).toBeTruthy();
+    expect(await placement.boundingBox()).toMatchObject({ width: 40, height: 40 });
+    await expect(placement).toHaveCSS('--watch-control-border-radius', '50%');
+    await extensionButton(host, 'Watch Together');
+    await expect(host).toHaveURL(episode);
+    await extensionButton(host, 'Invite');
+  } finally { await close(); }
+});
+
+test('Netflix homepage adds a room button beside native Play and follows SPA playback', async () => {
+  const { context, options, close } = await setup();
+  try {
+    await context.route('https://www.netflix.com/browse', route => route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><div id="appMountPoint"><section data-uia="billboard">
+      <div data-uia="billboard-actions" style="display:flex">
+      <span id="play-wrapper"><button data-uia="play-video-button" style="width:116px;height:48px;border-radius:24px"
+      onclick="history.pushState({}, '', '/watch/81661161')">Oynat</button></span>
+      <button>Daha Fazla Bilgi</button></div></section></div>`,
+    }));
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto('https://www.netflix.com/browse');
+    const control = host.locator('[data-uia="billboard-actions"] > #play-wrapper + span.match-play');
+    await expect(control).toBeVisible();
+    expect(await control.boundingBox()).toMatchObject({ width: 116, height: 48 });
+    await expect(control).toHaveCSS('--watch-control-border-radius', '24px');
+    await extensionButton(host, 'Watch Together');
+    await expect(host).toHaveURL('https://www.netflix.com/watch/81661161');
+    await extensionButton(host, 'Invite');
   } finally { await close(); }
 });
 

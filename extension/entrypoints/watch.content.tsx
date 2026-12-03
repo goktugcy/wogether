@@ -1,10 +1,12 @@
 import { createRoot } from 'react-dom/client';
-import { browser } from 'wxt/browser';
+import { browser, type Browser } from 'wxt/browser';
 import type { ChatMessage, Media } from '../protocol/generated';
-import { NetflixAdapter, netflixControls, netflixMedia } from '../adapters/netflix';
+import { NetflixAdapter, netflixControls, type WatchControl } from '../adapters/netflix';
 import { YoutubeAdapter, youtubeControls } from '../adapters/youtube';
 import { Panel, type PanelState } from '../components/panel';
 import panelCss from '../components/panel.css?inline';
+import '../components/room-layout.css';
+import watchButtonCss from '../components/watch-button.css?inline';
 import { translate } from '../i18n';
 import { errorText, mediaFromUrl, sameMedia } from '../network';
 import type { ConnectionUpdate } from '../room-connection';
@@ -12,13 +14,40 @@ import { preferences } from '../storage';
 import { Synchronizer } from '../synchronizer';
 import type { Control, TabRequest } from './background';
 
+function matchControlSize(host: HTMLElement, native: HTMLElement, text?: { label: string; metrics: CanvasRenderingContext2D }) {
+  const style = getComputedStyle(native);
+  let fontSize = style.fontSize;
+  if (text) {
+    text.metrics.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const labelWidth = text.metrics.measureText(text.label).width;
+    const available = native.offsetWidth - 12;
+    if (labelWidth > available) fontSize = `${Math.max(10, Math.floor(parseFloat(fontSize) * available / labelWidth))}px`;
+  }
+  const dimensions = {
+    width: `${native.offsetWidth}px`,
+    height: `${native.offsetHeight}px`,
+    'border-radius': style.borderRadius,
+    'font-family': style.fontFamily,
+    'font-size': fontSize,
+    'font-weight': style.fontWeight,
+  };
+  for (const [property, value] of Object.entries(dimensions)) {
+    const name = `--watch-control-${property}`;
+    if (host.style.getPropertyValue(name) !== value) host.style.setProperty(name, value);
+  }
+}
+
 export default defineContentScript({
   matches: ['https://www.netflix.com/*', 'https://www.youtube.com/*'],
   runAt: 'document_idle',
   main(ctx) {
     const netflix = location.hostname === 'www.netflix.com';
     const Adapter = netflix ? NetflixAdapter : YoutubeAdapter;
+    const label = translate('watchTogether');
+    const metrics = netflix ? document.createElement('canvas').getContext('2d') : null;
     const shell = document.createElement('div');
+    shell.setAttribute('data-watch-room-panel', '');
+    shell.hidden = true;
     const shadow = shell.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
     style.textContent = panelCss;
@@ -29,8 +58,10 @@ export default defineContentScript({
     }
     document.body.append(shell);
     const root = createRoot(mount);
-    const controls = new Map<HTMLElement, HTMLElement>();
+    const controls = new Map<HTMLElement, { host: HTMLElement; action: WatchControl }>();
     let state: PanelState = { status: 'idle', chat: [], diagnostics: false, pending: false };
+    let collapsed = false;
+    let waitingForPlayback = 0;
     let pendingChat: string | undefined;
     let port: ReturnType<typeof browser.runtime.connect> | undefined;
     let reconnect: ReturnType<typeof setTimeout> | undefined;
@@ -69,7 +100,20 @@ export default defineContentScript({
     const adapter = new Adapter(event => sync.local(event));
     const sync = new Synchronizer(adapter, send, message => update({ message }));
     const retry = () => { update({ message: undefined }); sync.retry(); };
-    const render = () => root.render(<Panel value={state} send={send} retry={retry} options={options} inviteLink={inviteLink} />);
+    function renderLayout() {
+      const active = !!(state.room || state.status !== 'idle' || state.message);
+      if (!active) collapsed = false;
+      const visible = active && !collapsed && !document.fullscreenElement;
+      shell.hidden = !visible;
+      if (visible) document.documentElement.dataset.watchRoomLayout = 'expanded';
+      else delete document.documentElement.dataset.watchRoomLayout;
+    }
+    const collapse = (value: boolean) => { collapsed = value; render(); };
+    function render() {
+      renderLayout();
+      root.render(<Panel value={state} collapsed={collapsed} collapse={collapse}
+        send={send} retry={retry} options={options} inviteLink={inviteLink} />);
+    }
 
     function recordChat(message: ChatMessage) {
       if (!state.chat.some(item => item.id === message.id)) update({ chat: [...state.chat.slice(-39), message] });
@@ -137,7 +181,7 @@ export default defineContentScript({
       });
     }
 
-    function create(media?: Media) {
+    function create(media: Media | undefined, kind: 'create' | 'playback_opened' = 'create') {
       if (state.room) return;
       if (!media) {
         update({ message: 'Open a supported video to create a room.' });
@@ -146,60 +190,116 @@ export default defineContentScript({
       const local = adapter.sample();
       const current = sameMedia(local.media, media) && local.readiness === 'ready';
       if (current) adapter.pause();
-      post({ kind: 'create', media, position: current ? local.position : 0 });
+      post({ kind, media, position: current ? local.position : 0 });
+    }
+
+    function activate({ media, nativePlay }: WatchControl) {
+      if (state.room) { collapse(!collapsed); return; }
+      if (nativePlay) {
+        if (!nativePlay.isConnected || nativePlay.disabled) { markDirty(); return; }
+        waitingForPlayback = Date.now() + 20_000;
+        post({ kind: 'follow_playback' });
+        nativePlay.click();
+        markDirty();
+      } else {
+        create(media());
+      }
     }
 
     function refreshPage() {
       refresh = undefined;
       sync.reconcile();
-      for (const [target, control] of controls) {
-        if (!target.isConnected || !control.isConnected) { control.remove(); controls.delete(target); }
+      if (waitingForPlayback) {
+        const playing = mediaFromUrl(location.href);
+        if (Date.now() >= waitingForPlayback) waitingForPlayback = 0;
+        else if (playing?.platform === 'netflix') {
+          waitingForPlayback = 0;
+          create(playing, 'playback_opened');
+        }
       }
-      const anchors = netflix ? netflixControls() : youtubeControls();
-      for (const target of anchors) {
-        if (controls.has(target) || target.closest('a, button')) continue;
-        const control = document.createElement('span');
-        const isolated = control.attachShadow({ mode: 'closed' });
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = translate('watchTogether');
-        const css = document.createElement('style');
-        css.textContent = `:host{display:inline-flex;vertical-align:middle;margin:4px}button{white-space:nowrap;border:1px solid #625a74;border-radius:18px;color:#faf5ff;background:#282431;padding:7px 12px;min-height:32px;font:600 13px system-ui;cursor:pointer}button:hover{background:#3c334a}button:focus-visible{outline:2px solid #dec9ff;outline-offset:2px}`;
-        button.addEventListener('click', event => {
-          event.preventDefault();
-          event.stopPropagation();
-          create(netflix ? netflixMedia(target) ?? mediaFromUrl(location.href, true) : mediaFromUrl(location.href));
-        });
-        isolated.append(css, button);
-        controls.set(target, control);
-        target.append(control);
+      const placements: WatchControl[] = netflix ? netflixControls() : youtubeControls().map(target => ({
+        target, placement: 'append', media: () => mediaFromUrl(location.href),
+      }));
+      const targets = new Set(placements.map(({ target }) => target));
+      for (const [target, { host }] of controls) {
+        if (!targets.has(target) || !host.isConnected) { host.remove(); controls.delete(target); }
       }
-      for (const [target, control] of controls) {
-        if (!anchors.includes(target)) { control.remove(); controls.delete(target); }
+      for (const action of placements) {
+        const { target, placement, iconSizeFrom, playSizeFrom } = action;
+        const container = placement === 'append' ? target : target.parentElement;
+        if (!container || container.closest('button') || (!iconSizeFrom && container.closest('a'))) continue;
+        let control = controls.get(target);
+        if (!control || control.action.iconSizeFrom !== iconSizeFrom || control.action.playSizeFrom !== playSizeFrom) {
+          control?.host.remove();
+          const host = document.createElement('span');
+          const isolated = host.attachShadow({ mode: 'closed' });
+          const button = document.createElement('button');
+          button.type = 'button';
+          if (iconSizeFrom) {
+            host.className = 'compact';
+            button.setAttribute('aria-label', label);
+            button.title = label;
+            const icon = document.createElement('span');
+            icon.className = 'icon';
+            icon.setAttribute('aria-hidden', 'true');
+            button.append(icon);
+          } else {
+            if (playSizeFrom) host.className = 'match-play';
+            button.textContent = label;
+          }
+          const css = document.createElement('style');
+          css.textContent = watchButtonCss;
+          for (const type of ['keydown', 'keyup']) {
+            button.addEventListener(type, event => event.stopPropagation());
+          }
+          button.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            const current = controls.get(target);
+            if (current) activate(current.action);
+          });
+          isolated.append(css, button);
+          control = { host, action };
+          controls.set(target, control);
+        }
+        control.action = action;
+        const { host } = control;
+        const nativeControl = iconSizeFrom ?? playSizeFrom;
+        if (nativeControl?.offsetWidth) matchControlSize(host, nativeControl, playSizeFrom && metrics ? { label, metrics } : undefined);
+        if (placement === 'before' && target.previousElementSibling !== host) target.before(host);
+        if (placement === 'after' && target.nextElementSibling !== host) target.after(host);
+        if (placement === 'append' && host.parentElement !== target) target.append(host);
       }
     }
 
     function markDirty() { refresh ??= setTimeout(refreshPage, 220); }
     const observer = new MutationObserver(markDirty);
     observer.observe(document.body, { subtree: true, childList: true });
+    const toggleRoomPanel = (message: unknown, sender: Browser.runtime.MessageSender,
+      respond: (handled: boolean) => void) => {
+      if (message !== 'toggle-room-panel' || sender.id !== browser.runtime.id || !state.room) return;
+      collapse(!collapsed);
+      respond(true);
+    };
+    browser.runtime.onMessage.addListener(toggleRoomPanel);
     ctx.addEventListener(window, 'popstate', markDirty);
+    ctx.addEventListener(window, 'wxt:locationchange', markDirty);
+    ctx.addEventListener(window, 'resize', markDirty);
     ctx.addEventListener(document, 'yt-navigate-finish', markDirty);
-    ctx.addEventListener(document, 'fullscreenchange', () => {
-      const element = document.fullscreenElement;
-      (element && !(element instanceof HTMLVideoElement) ? element : document.body).append(shell);
-      shell.hidden = element instanceof HTMLVideoElement;
-    });
+    ctx.addEventListener(document, 'fullscreenchange', renderLayout);
     ctx.addEventListener(window, 'pageshow', () => { if (!port) connect(); markDirty(); });
     ctx.onInvalidated(() => {
       clearTimeout(reconnect);
       clearTimeout(refresh);
       observer.disconnect();
+      browser.runtime.onMessage.removeListener(toggleRoomPanel);
       port?.disconnect();
       sync.clear();
       adapter.destroy();
       root.unmount();
       shell.remove();
-      for (const control of controls.values()) control.remove();
+      delete document.documentElement.dataset.watchRoomLayout;
+      for (const { host } of controls.values()) host.remove();
     });
     void preferences().then(value => update({ diagnostics: value.diagnostics }));
     connect();
