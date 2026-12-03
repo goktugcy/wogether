@@ -173,6 +173,92 @@ async function configureHost(context: BrowserContext, options: string) {
   await settings.close();
 }
 
+test('YouTube watch controls align with native actions and have a player layout fallback', async () => {
+  const { context, options, close } = await setup();
+  const fallback = 'https://www.youtube.com/watch?v=abcdefghijk';
+  try {
+    await context.route(VIDEO, route => route.fulfill({
+      contentType: 'text/html',
+      body: FIXTURE.replace(
+        '<div id="top-level-buttons-computed"><button>Share</button></div>',
+        `<div id="actions-inner" style="display:flex;flex-direction:column"><div id="menu">
+          <ytd-menu-renderer style="display:flex;justify-content:flex-end;height:64px;padding:8px;overflow:auto hidden">
+            <div id="top-level-buttons-computed" style="display:flex;overflow:hidden"><button style="height:40px">Share</button></div>
+          </ytd-menu-renderer></div></div>`,
+      ),
+    }));
+    await context.route(fallback, route => route.fulfill({
+      contentType: 'text/html',
+      body: FIXTURE.replace(/<ytd-watch-metadata>.*?<\/ytd-watch-metadata>/, '<div id="below"><h1>Video title</h1></div>'),
+    }));
+    await configureHost(context, options);
+    const first = await context.newPage();
+    await first.goto(VIDEO);
+    const control = first.locator('ytd-menu-renderer > span.youtube-watch');
+    const share = first.getByRole('button', { name: 'Share' });
+    await expect(control).toBeVisible();
+    await expect(first.locator('#top-level-buttons-computed > span.youtube-watch')).toHaveCount(0);
+    const action = (await control.boundingBox())!;
+    const native = (await share.boundingBox())!;
+    expect(action.y).toBeCloseTo(native.y);
+    expect(action.height).toBeCloseTo(native.height);
+    expect(native.x - action.x - action.width).toBeCloseTo(8);
+    await extensionButton(first, 'Wogether');
+    await extensionButton(first, 'Invite');
+
+    const second = await context.newPage();
+    await second.goto(fallback);
+    await expect(second.locator('#below > span.youtube')).toBeVisible();
+    await extensionButton(second, 'Wogether');
+    await extensionButton(second, 'Invite');
+  } finally { await close(); }
+});
+
+test('YouTube home offers Wogether in the header and creates rooms for the selected video card', async () => {
+  const { context, options, close } = await setup();
+  const home = 'https://www.youtube.com/';
+  const next = 'https://www.youtube.com/watch?v=abcdefghijk';
+  try {
+    await fixture(context);
+    await context.route(home, route => route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><ytd-app>
+      <ytd-masthead id="masthead" style="display:block"><div id="end"><button>Sign in</button></div></ytd-masthead>
+      <ytd-browse page-subtype="home"><ytd-rich-grid-renderer style="display:block">
+      <ytd-rich-item-renderer id="modern-card" style="display:block"><yt-lockup-view-model style="display:block">
+        <a href="/watch?v=jNQXAC9IVRw">First video</a>
+      </yt-lockup-view-model></ytd-rich-item-renderer>
+      <ytd-rich-item-renderer id="legacy-card" style="display:block"><ytd-rich-grid-media style="display:block">
+        <a href="/watch?v=jNQXAC9IVRw">Another video</a>
+      </ytd-rich-grid-media></ytd-rich-item-renderer>
+      <ytd-rich-item-renderer id="short-card" style="display:block"><a href="/shorts/abcdefghijk">Short</a></ytd-rich-item-renderer>
+      </ytd-rich-grid-renderer></ytd-browse></ytd-app>`,
+    }));
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto(home);
+    await expect(host.locator('#masthead #end > span.youtube')).toBeVisible();
+    await expect(host.locator('#modern-card span.youtube-card')).toHaveCount(1);
+    await expect(host.locator('#legacy-card span.youtube-card')).toBeVisible();
+    await expect(host.locator('#short-card span.youtube-card')).toHaveCount(0);
+
+    const openedSettings = context.waitForEvent('page');
+    await host.locator('#masthead #end > span.youtube').click();
+    const settings = await openedSettings;
+    await expect(settings).toHaveURL(url => url.href === options
+      || (url.href.startsWith('chrome://extensions/') && url.searchParams.get('options') === new URL(options).hostname));
+    await settings.close();
+
+    await host.locator('#legacy-card a').evaluate((link, target) => link.setAttribute('href', target), next);
+    await host.locator('#legacy-card span.youtube-card').click();
+    await expect(host).toHaveURL(next);
+    await extensionButton(host, 'Invite');
+    const guest = await context.newPage();
+    await guest.goto(await readInvite(host), { waitUntil: 'commit' });
+    await expect(guest).toHaveURL(next);
+  } finally { await close(); }
+});
+
 test('a direct invitation joins the guest session and synchronizes playback, refresh, and fullscreen', async () => {
   const extension = await setup();
   const { context, options } = extension;

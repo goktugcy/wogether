@@ -1,7 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { browser, type Browser } from 'wxt/browser';
 import type { ChatMessage, Media } from '../protocol/generated';
-import { NetflixAdapter, netflixControls, type WatchControl } from '../adapters/netflix';
+import type { WatchControl } from '../adapters/media';
+import { NetflixAdapter, netflixControls } from '../adapters/netflix';
 import { YoutubeAdapter, youtubeControls } from '../adapters/youtube';
 import { Panel, type PanelState } from '../components/panel';
 import { emojiLifetime, floatingEmoji, RoomEffects, type BreakNotice, type FloatingEmoji } from '../components/room-effects';
@@ -244,8 +245,10 @@ export default defineContentScript({
         post({ kind: 'follow_playback' });
         nativePlay.click();
         markDirty();
-      } else {
+      } else if (media) {
         create(media());
+      } else {
+        options();
       }
     }
 
@@ -260,21 +263,21 @@ export default defineContentScript({
           create(playing, 'playback_opened');
         }
       }
-      const placements: WatchControl[] = netflix ? netflixControls() : youtubeControls().map(target => ({
-        target, placement: 'append', media: () => mediaFromUrl(location.href),
-      }));
+      const placements = netflix ? netflixControls() : youtubeControls();
       const targets = new Set(placements.map(({ target }) => target));
       for (const [target, { host }] of controls) {
         if (!targets.has(target) || !host.isConnected) { host.remove(); controls.delete(target); }
       }
       for (const action of placements) {
-        const { target, placement, iconSizeFrom, playSizeFrom } = action;
+        const { target, placement, iconSizeFrom, playSizeFrom, heightFrom, variant } = action;
         const container = placement === 'append' ? target : target.parentElement;
         if (!container || container.closest('button') || (!iconSizeFrom && container.closest('a'))) continue;
         let control = controls.get(target);
-        if (!control || control.action.iconSizeFrom !== iconSizeFrom || control.action.playSizeFrom !== playSizeFrom) {
+        if (!control || control.action.iconSizeFrom !== iconSizeFrom || control.action.playSizeFrom !== playSizeFrom
+            || control.action.variant !== variant) {
           control?.host.remove();
           const host = document.createElement('span');
+          if (variant) host.classList.add(variant);
           const isolated = host.attachShadow({ mode: 'closed' });
           const button = document.createElement('button');
           button.type = 'button';
@@ -309,6 +312,11 @@ export default defineContentScript({
         const { host } = control;
         const nativeControl = iconSizeFrom ?? playSizeFrom;
         if (nativeControl?.offsetWidth) matchControlSize(host, nativeControl, playSizeFrom && metrics ? { label, metrics } : undefined);
+        if (variant === 'youtube-watch') {
+          const height = heightFrom?.offsetHeight;
+          const value = height ? `${height}px` : '';
+          if (host.style.getPropertyValue('--watch-control-height') !== value) host.style.setProperty('--watch-control-height', value);
+        }
         if (placement === 'before' && target.previousElementSibling !== host) target.before(host);
         if (placement === 'after' && target.nextElementSibling !== host) target.after(host);
         if (placement === 'append' && host.parentElement !== target) target.append(host);
@@ -317,7 +325,9 @@ export default defineContentScript({
 
     function markDirty() { refresh ??= setTimeout(refreshPage, 220); }
     const observer = new MutationObserver(markDirty);
-    observer.observe(document.body, { subtree: true, childList: true });
+    observer.observe(document.body, netflix ? { subtree: true, childList: true } : {
+      subtree: true, childList: true, attributeFilter: ['href', 'hidden'],
+    });
     const toggleRoomPanel = (message: unknown, sender: Browser.runtime.MessageSender,
       respond: (handled: boolean) => void) => {
       if (message !== 'toggle-room-panel' || sender.id !== browser.runtime.id || !state.room) return;

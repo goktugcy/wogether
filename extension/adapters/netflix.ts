@@ -1,5 +1,5 @@
 import { mediaFromUrl } from '../network';
-import { NativeMediaAdapter } from './media';
+import { NativeMediaAdapter, type WatchControl } from './media';
 import { NETFLIX_REQUEST, NETFLIX_RESPONSE, type NetflixOperation } from './netflix-bridge';
 
 const AD_SELECTORS = '[data-uia="ad-break"], [data-uia="ad-countdown"], [data-uia="ad-badge"], [data-uia="ad-progress-bar"]';
@@ -50,15 +50,6 @@ const ACTIONS = '[data-uia="mini-modal-controls"], .buttonControls--container';
 const PLAY = 'a[href*="/watch/"], button[data-uia^="play-button"], button[data-uia="play-video-button"]';
 const MY_LIST = 'button[data-uia="add-to-my-list"], button[data-uia="remove-from-my-list"]';
 const PLAYER = '[data-uia="player"], .watch-video';
-
-export interface WatchControl {
-  target: HTMLElement;
-  placement: 'append' | 'after' | 'before';
-  iconSizeFrom?: HTMLButtonElement;
-  playSizeFrom?: HTMLElement;
-  media: () => ReturnType<typeof mediaFromUrl>;
-  nativePlay?: HTMLButtonElement;
-}
 
 function playbackAction(scope: HTMLElement) {
   return [...scope.querySelectorAll<HTMLAnchorElement | HTMLButtonElement>(PLAY)]

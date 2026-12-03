@@ -11,6 +11,17 @@ export interface Sample {
   canAdjustRate: boolean;
 }
 
+export interface WatchControl {
+  target: HTMLElement;
+  placement: 'append' | 'after' | 'before';
+  variant?: 'youtube' | 'youtube-card' | 'youtube-watch';
+  iconSizeFrom?: HTMLButtonElement;
+  playSizeFrom?: HTMLElement;
+  heightFrom?: HTMLElement;
+  media?: () => Media | undefined;
+  nativePlay?: HTMLButtonElement;
+}
+
 export interface MediaAdapter {
   refresh(): void;
   sample(): Sample;

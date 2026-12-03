@@ -81,3 +81,43 @@ button:focus-visible { outline: 2px solid #dec9ff; outline-offset: 2px; }
   background: currentcolor;
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
+
+:host(.youtube) {
+  flex: none;
+  align-self: center;
+  margin: 0 8px;
+}
+
+:host(.youtube) button {
+  min-height: 36px;
+  border-radius: 999px;
+  padding: 0 12px;
+}
+
+:host(.youtube-watch) {
+  flex: none;
+  block-size: var(--watch-control-height, 36px);
+  margin: 0;
+  margin-inline-end: 8px !important;
+}
+
+:host(.youtube-watch) button {
+  box-sizing: border-box;
+  height: var(--watch-control-height, 36px);
+  min-height: 0;
+  border-radius: 999px;
+  padding: 0 12px;
+}
+
+:host(.youtube-card) {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: 8px 0 0;
+}
+
+:host(.youtube-card) button {
+  min-height: 32px;
+  border-radius: 999px;
+  padding: 0 10px;
+}
