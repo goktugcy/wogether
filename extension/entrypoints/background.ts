@@ -13,22 +13,53 @@ export type TabRequest =
   | { kind: 'options' }
   | { kind: 'invitation_url'; token: string };
 
+function invitationAddress(url?: string) {
+  if (!url) return;
+  try { return invitation(url); } catch { return; }
+}
+
 export default defineBackground(() => {
   const pendingPlayback = new Map<number, number>();
+  const openingInvitations = new Set<number>();
+  const optionsUrl = browser.runtime.getURL('/options.html');
+
+  async function openInvitation(tab: number, url: string) {
+    if (openingInvitations.has(tab)) return;
+    openingInvitations.add(tab);
+    try {
+      const current = await browser.tabs.get(tab);
+      if ((current.pendingUrl ?? current.url) !== url) return;
+      await browser.tabs.update(tab, { url: `${optionsUrl}#${encodeURIComponent(url)}` });
+    } finally {
+      openingInvitations.delete(tab);
+    }
+  }
+
+  browser.tabs.onUpdated.addListener((tab, change, current) => {
+    const url = change.url ?? (change.status === 'complete' ? current.url : undefined);
+    const invite = invitationAddress(url);
+    if (!url || !invite) return;
+    void browser.permissions.contains({ origins: [`${invite.backend}/*`] }).then(allowed => {
+      if (allowed) return openInvitation(tab, url);
+    }).catch(() => { /* The invitation tab may have closed. */ });
+  });
+
   browser.action.onClicked.addListener(async tab => {
+    const invite = invitationAddress(tab.url);
+    if (tab.id !== undefined && tab.url && invite) {
+      try {
+        await browser.permissions.request({ origins: [`${invite.backend}/*`] });
+      } catch { /* The invitation page offers an explicit permission button. */ }
+      await openInvitation(tab.id, tab.url).catch(() => {});
+      return;
+    }
+
     if (tab.id !== undefined && tab.url && ['https://www.netflix.com', 'https://www.youtube.com'].includes(new URL(tab.url).origin)) {
       try {
         if (await browser.tabs.sendMessage(tab.id, 'toggle-room-panel') === true) return;
       } catch { /* The video page may not have connected yet. */ }
     }
-    let hash = '';
-    try {
-      if (tab.url) {
-        invitation(tab.url);
-        hash = `#${encodeURIComponent(tab.url)}`;
-      }
-    } catch { /* Open settings when the current tab does not hold an invitation. */ }
-    void browser.tabs.create({ url: browser.runtime.getURL('/options.html') + hash });
+    void browser.tabs.create({ url: optionsUrl });
   });
   browser.tabs.onRemoved.addListener(tab => {
     pendingPlayback.delete(tab);

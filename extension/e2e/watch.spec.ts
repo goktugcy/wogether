@@ -147,12 +147,9 @@ async function readInvite(host: Page) {
   return invite;
 }
 
-async function joinGuest(context: BrowserContext, options: string, invite: string) {
+async function joinGuest(context: BrowserContext, invite: string) {
   const guest = await context.newPage();
-  await guest.goto(options);
-  await guest.getByLabel('Display name').fill('Guest');
-  await guest.getByLabel('Invitation link').fill(invite);
-  await guest.getByRole('button', { name: 'Join room' }).click();
+  await guest.goto(invite, { waitUntil: 'commit' });
   await expect(guest).toHaveURL(VIDEO);
   await expect.poll(() => shadowNode(guest, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Play room'))).toBeTruthy();
   return guest;
@@ -168,7 +165,7 @@ async function configureHost(context: BrowserContext, options: string) {
   await settings.close();
 }
 
-test('one native button, two guest sessions, synchronized play, pause, refresh, and fullscreen', async () => {
+test('a direct invitation joins the guest session and synchronizes playback, refresh, and fullscreen', async () => {
   const extension = await setup();
   const { context, options } = extension;
   try {
@@ -187,7 +184,7 @@ test('one native button, two guest sessions, synchronized play, pause, refresh, 
     await expect.poll(() => host.locator('#top-level-buttons-computed > span').count()).toBe(2);
     await extensionButton(host, 'Watch Together');
     await extensionButton(host, 'Invite');
-    const guest = await joinGuest(context, options, await readInvite(host));
+    const guest = await joinGuest(context, await readInvite(host));
     await extensionButton(guest, 'Play room');
     const paused = (page: Page) => page.locator('video').evaluate(video => (video as HTMLVideoElement).paused);
     await expect.poll(() => paused(host)).toBe(false);
@@ -217,6 +214,21 @@ test('one native button, two guest sessions, synchronized play, pause, refresh, 
     await expect(guest).toHaveURL(next);
     expect(errors).toEqual([]);
   } finally { await extension.close(); }
+});
+
+test('an expired invitation displays the room error with a manual retry', async () => {
+  const { context, options, worker, close } = await setup();
+  try {
+    await expect.poll(() => worker.evaluate(origin => {
+      const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
+      return chrome.permissions.contains({ origins: [`${origin}/*`] });
+    }, BACKEND)).toBe(true);
+    const guest = await context.newPage();
+    await guest.goto(`${BACKEND}/join#${'0'.repeat(64)}`, { waitUntil: 'commit' });
+    await expect(guest).toHaveURL(options);
+    await expect(guest.getByRole('status')).toHaveText('This room or invitation has expired.');
+    await expect(guest.getByRole('button', { name: 'Join room' })).toBeEnabled();
+  } finally { await close(); }
 });
 
 test('Netflix chooses the capability-checked page player on a controlled watch page', async () => {
@@ -296,6 +308,12 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
     expect(await video.boundingBox()).toEqual({ x: 0, y: 0, width: expanded.x, height: expanded.height });
     await expect(host.locator('body')).toHaveAttribute('data-played', 'native');
     await expect.poll(() => video.evaluate(node => (node as HTMLVideoElement).paused)).toBe(false);
+
+    await extensionButton(host, 'Invite');
+    const guest = await context.newPage();
+    await guest.goto(await readInvite(host), { waitUntil: 'commit' });
+    await expect(guest).toHaveURL(netflix);
+    await expect(guest.locator('[data-watch-room-panel]')).toBeVisible();
   } finally { await close(); }
 });
 
@@ -387,7 +405,7 @@ test('two room clients play and pause native YouTube playback', async () => {
     await expect(host.locator('#movie_player video')).toBeAttached();
     await extensionButton(host, 'Watch Together');
     await extensionButton(host, 'Invite');
-    const guest = await joinGuest(context, options, await readInvite(host));
+    const guest = await joinGuest(context, await readInvite(host));
     await extensionButton(guest, 'Play room');
     const playing = (page: Page) => page.locator('#movie_player video').first().evaluate(node => {
       const video = node as HTMLVideoElement;

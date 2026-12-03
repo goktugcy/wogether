@@ -11,39 +11,46 @@ function inviteFromHash() {
 }
 
 function Options() {
+  const [initialInvite] = useState(inviteFromHash);
   const [backend, setBackend] = useState('');
   const [name, setName] = useState('Guest');
   const [diagnostics, setDiagnostics] = useState(false);
-  const [link, setLink] = useState(inviteFromHash);
+  const [link, setLink] = useState(initialInvite);
+  const [openingInvite, setOpeningInvite] = useState(!!initialInvite);
+  const [needsPermission, setNeedsPermission] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
 
   useEffect(() => {
     if (location.hash) history.replaceState(null, '', location.pathname);
-    void preferences().then(value => {
+    void preferences().then(async value => {
       setBackend(value.backend);
       setName(value.name);
       setDiagnostics(value.diagnostics);
-    });
-  }, []);
+      if (!initialInvite) return;
 
-  async function authorize(origin: string) {
-    const allowed = await browser.permissions.request({ origins: [`${origin}/*`] });
-    if (!allowed) throw new Error('Permission to connect to this server was declined.');
-    const response = await fetch(`${origin}/api/watch`, {
-      credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(6000),
+      const invite = invitation(initialInvite);
+      const allowed = await browser.permissions.contains({ origins: [`${invite.backend}/*`] });
+      if (allowed) {
+        await enterRoom(invite, value.name.trim() || 'Guest');
+      } else {
+        setNeedsPermission(true);
+        setStatus(`Allow Watch Together to connect to ${invite.backend} to join this room.`);
+        setOpeningInvite(false);
+      }
+    }).catch(error => {
+      setStatus(error instanceof Error ? error.message : 'The room could not be joined.');
+      setOpeningInvite(false);
     });
-    const service = await response.json();
-    if (!response.ok || service?.service !== 'watch-together' || service.version !== VERSION
-        || service.websocket_path !== '/api/watch/socket') throw new Error('This server does not support the required protocol.');
-  }
+  }, [initialInvite]);
 
   async function save(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     try {
       const origin = normalizeBackend(backend);
-      await authorize(origin);
+      await requestAccess(origin);
+      await verifyServer(origin);
       await savePreferences({ backend: origin, name: name.trim(), diagnostics });
       setStatus('Server verified. Settings saved.');
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not reach the server.'); }
@@ -54,18 +61,20 @@ function Options() {
     event.preventDefault();
     setBusy(true);
     try {
-      const { backend, token } = invitation(link);
-      await authorize(backend);
-      const tab = await browser.tabs.getCurrent();
-      if (tab?.id === undefined) throw new Error('Open the invitation from the extension toolbar.');
-      const guest = credential();
-      const state = await exchange(backend, token, guest, name.trim());
-      await saveSession(tab.id, { backend, credential: guest, roomId: state.id });
-      await browser.tabs.update(tab.id, { url: mediaUrl(state.media) });
+      const invite = invitation(link);
+      await requestAccess(invite.backend);
+      setNeedsPermission(false);
+      setStatus('Joining room…');
+      await enterRoom(invite, name.trim());
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'The room could not be joined.');
     } finally { setBusy(false); }
   }
+
+  if (openingInvite) return <main>
+    <h1>{t('watchTogether')}</h1>
+    <p role="status">Joining room…</p>
+  </main>;
 
   return <main>
     <header><h1>{t('watchTogether')}</h1><p>Private watch rooms in Netflix and YouTube.</p></header>
@@ -73,7 +82,7 @@ function Options() {
     <form onSubmit={join}>
       <h2>{t('joinHeading')}</h2>
       <label>{t('invitationLink')}<input type="url" required value={link} onChange={event => setLink(event.target.value)} /></label>
-      <button disabled={busy || !name.trim()}>{t('joinRoom')}</button>
+      <button disabled={busy || !name.trim()}>{needsPermission ? 'Allow and join' : t('joinRoom')}</button>
     </form>
     <form onSubmit={save}>
       <h2>{t('roomServer')}</h2>
@@ -85,6 +94,30 @@ function Options() {
     <p role="status" className="status">{status}</p>
     <footer>Independent extension. No affiliation with Netflix or YouTube.</footer>
   </main>;
+}
+
+async function requestAccess(origin: string) {
+  const allowed = await browser.permissions.request({ origins: [`${origin}/*`] });
+  if (!allowed) throw new Error('Permission to connect to this server was declined.');
+}
+
+async function verifyServer(origin: string) {
+  const response = await fetch(`${origin}/api/watch`, {
+    credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(6000),
+  });
+  const service = await response.json();
+  if (!response.ok || service?.service !== 'watch-together' || service.version !== VERSION
+      || service.websocket_path !== '/api/watch/socket') throw new Error('This server does not support the required protocol.');
+}
+
+async function enterRoom({ backend, token }: ReturnType<typeof invitation>, name: string) {
+  const tab = await browser.tabs.getCurrent();
+  if (tab?.id === undefined) throw new Error('Open the invitation from the extension toolbar.');
+  await verifyServer(backend);
+  const guest = credential();
+  const state = await exchange(backend, token, guest, name);
+  await saveSession(tab.id, { backend, credential: guest, roomId: state.id });
+  location.replace(mediaUrl(state.media));
 }
 
 function exchange(backend: string, invite: string, guest: string, name: string) {
