@@ -1,0 +1,458 @@
+use app::watch::protocol::*;
+use futures_util::{SinkExt, StreamExt};
+use std::net::SocketAddr;
+use std::time::{Duration, Instant};
+use tokio::net::TcpStream;
+use tokio_tungstenite::tungstenite::{Message, client::IntoClientRequest};
+use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
+
+const ORIGIN: &str = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
+
+struct Server {
+    address: SocketAddr,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl Server {
+    async fn start() -> Self {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        drop(listener);
+        let task = tokio::spawn(async move {
+            app::testing::configure().create().serve(address).await.unwrap();
+        });
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while TcpStream::connect(address).await.is_err() {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+        Self { address, task }
+    }
+
+    async fn client(&self) -> Client {
+        let (socket, _) = connect_async(self.request(ORIGIN)).await.unwrap();
+        Client(socket, 0)
+    }
+
+    fn request(&self, origin: &str) -> tokio_tungstenite::tungstenite::http::Request<()> {
+        let mut request = format!("ws://{}/api/watch/socket", self.address)
+            .into_client_request()
+            .unwrap();
+        request.headers_mut().insert("Origin", origin.parse().unwrap());
+        request
+            .headers_mut()
+            .insert("Sec-WebSocket-Protocol", SUBPROTOCOL.parse().unwrap());
+        request
+    }
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+struct Client(WebSocketStream<MaybeTlsStream<TcpStream>>, usize);
+
+impl Client {
+    async fn send(&mut self, command: Command) -> String {
+        self.1 += 1;
+        let id = format!("c-{}", self.1);
+        self.send_id(&id, command).await;
+        id
+    }
+
+    async fn send_id(&mut self, id: &str, command: Command) {
+        let frame = ClientFrame {
+            v: VERSION,
+            id: id.into(),
+            command,
+        };
+        self.0
+            .send(Message::Text(serde_json::to_string(&frame).unwrap().into()))
+            .await
+            .unwrap();
+    }
+
+    async fn find<T>(&mut self, matcher: impl Fn(Event) -> Option<T>) -> T {
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while let Some(frame) = self.0.next().await {
+                if let Message::Text(frame) = frame.unwrap() {
+                    let decoded: ServerFrame = serde_json::from_str(&frame).unwrap();
+                    assert_eq!(decoded.v, VERSION);
+                    if let Some(result) = matcher(decoded.event) {
+                        return result;
+                    }
+                }
+            }
+            panic!("Socket closed before the expected event");
+        })
+        .await
+        .expect("No matching frame")
+    }
+
+    async fn welcome(&mut self) -> (String, RoomState) {
+        self.find(|event| match event {
+            Event::Welcome {
+                participant_id, state, ..
+            } => Some((participant_id, state)),
+            _ => None,
+        })
+        .await
+    }
+
+    async fn state(&mut self, condition: impl Fn(&RoomState) -> bool) -> RoomState {
+        self.find(|event| match event {
+            Event::State { state } if condition(&state) => Some(state),
+            _ => None,
+        })
+        .await
+    }
+
+    async fn error(&mut self, expected: ErrorCode) {
+        self.find(|event| match event {
+            Event::Error { code, .. } if code == expected => Some(()),
+            _ => None,
+        })
+        .await;
+    }
+
+    async fn ready(&mut self, media: &Media, readiness: Readiness) {
+        self.send(Command::Ready {
+            media: media.clone(),
+            readiness,
+        })
+        .await;
+    }
+}
+
+fn media() -> Media {
+    Media {
+        platform: Platform::Youtube,
+        id: "jNQXAC9IVRw".into(),
+    }
+}
+
+async fn create(client: &mut Client, name: &str, credential: &str) -> (String, RoomState) {
+    client
+        .send(Command::Create {
+            credential: credential.into(),
+            name: name.into(),
+            media: media(),
+            position_ms: 0,
+        })
+        .await;
+    client.welcome().await
+}
+
+async fn invite(client: &mut Client) -> String {
+    client.send(Command::Invite).await;
+    client
+        .find(|event| match event {
+            Event::Invite { token, .. } => Some(token),
+            _ => None,
+        })
+        .await
+}
+
+#[tokio::test]
+async fn two_connections_coordinate_strict_playback_and_restore_a_guest() {
+    let server = Server::start().await;
+    let mut host = server.client().await;
+    let mut guest = server.client().await;
+    let (host_id, created) = create(&mut host, "Host", &"a".repeat(64)).await;
+    let token = invite(&mut host).await;
+    guest
+        .send(Command::Join {
+            credential: "b".repeat(64),
+            name: "Guest".into(),
+            invite: token,
+        })
+        .await;
+    let (guest_id, joined) = guest.welcome().await;
+    assert_eq!(joined.id, created.id);
+    assert_eq!(joined.host_id, host_id);
+
+    host.ready(&media(), Readiness::Ready).await;
+    guest.ready(&media(), Readiness::Ready).await;
+    let state = host
+        .state(|state| {
+            state.participants.len() == 2
+                && state
+                    .participants
+                    .iter()
+                    .all(|member| member.readiness == Readiness::Ready)
+        })
+        .await;
+    let revision = state.playback.revision;
+    let sample = Instant::now();
+    let play = host.send(Command::Play { revision }).await;
+    let playing = guest
+        .state(|state| state.playback.phase == PlaybackPhase::Scheduled)
+        .await;
+    assert_eq!(playing.playback.operation.as_deref(), Some(play.as_str()));
+    eprintln!(
+        "Two-client playback command to remote state: {:.2} ms",
+        sample.elapsed().as_secs_f64() * 1000.
+    );
+    guest
+        .send(Command::Seek {
+            revision,
+            position_ms: 12_000,
+        })
+        .await;
+    guest.error(ErrorCode::Stale).await;
+
+    guest.ready(&media(), Readiness::Buffering).await;
+    let blocked = host.state(|state| state.playback.phase == PlaybackPhase::Blocked).await;
+    assert_eq!(blocked.playback.intent, Intent::Play);
+    host.ready(&media(), Readiness::Buffering).await;
+    let blocked = host
+        .state(|state| {
+            state.serial > blocked.serial
+                && state
+                    .participants
+                    .iter()
+                    .all(|member| member.readiness == Readiness::Buffering)
+        })
+        .await;
+    guest.ready(&media(), Readiness::Ready).await;
+    let waiting = host.state(|state| state.serial > blocked.serial).await;
+    assert_eq!(waiting.playback.phase, PlaybackPhase::Blocked);
+    host.send(Command::Pause {
+        revision: waiting.playback.revision,
+    })
+    .await;
+    let paused = guest.state(|state| state.playback.intent == Intent::Pause).await;
+    host.ready(&media(), Readiness::Ready).await;
+    let stayed = guest.state(|state| state.serial > paused.serial).await;
+    assert_eq!(stayed.playback.phase, PlaybackPhase::Paused);
+
+    let seek = guest
+        .send(Command::Seek {
+            revision: stayed.playback.revision,
+            position_ms: 57_000,
+        })
+        .await;
+    let sought = host.state(|state| state.playback.position_ms == 57_000).await;
+    guest
+        .send_id(
+            &seek,
+            Command::Seek {
+                revision: stayed.playback.revision,
+                position_ms: 99_000,
+            },
+        )
+        .await;
+    guest
+        .find(|event| match event {
+            Event::Ack {
+                id,
+                revision: Some(revision),
+            } if id == seek && revision == sought.playback.revision => Some(()),
+            _ => None,
+        })
+        .await;
+    let sample = Instant::now();
+    guest
+        .send(Command::Chat {
+            body: "Hello 🔍".into(),
+        })
+        .await;
+    host.find(|event| match event {
+        Event::Chat { message }
+            if message.participant_id.as_deref() == Some(&guest_id) && message.body == "Hello 🔍" =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    eprintln!(
+        "Two-client chat to remote delivery: {:.2} ms",
+        sample.elapsed().as_secs_f64() * 1000.
+    );
+
+    drop(guest);
+    let disconnected = host
+        .state(|state| {
+            state
+                .participants
+                .iter()
+                .any(|member| member.id == guest_id && member.readiness == Readiness::Disconnected)
+        })
+        .await;
+    let mut guest = server.client().await;
+    guest
+        .send(Command::Resume {
+            credential: "b".repeat(64),
+            room_id: created.id,
+        })
+        .await;
+    let (attached, resumed) = guest.welcome().await;
+    assert_eq!(attached, guest_id);
+    assert!(resumed.serial > disconnected.serial);
+    assert_eq!(resumed.playback.position_ms, 57_000);
+    host.send(Command::Leave).await;
+    let transferred = guest.state(|state| state.host_id == guest_id).await;
+    assert_eq!(transferred.participants.len(), 1);
+}
+
+#[tokio::test]
+async fn private_invites_permissions_origins_and_input_are_enforced() {
+    let server = Server::start().await;
+    let error = connect_async(server.request("https://example.com")).await.unwrap_err();
+    assert!(matches!(error, tokio_tungstenite::tungstenite::Error::Http(response) if response.status() == 403));
+    let mut host = server.client().await;
+    let (_, room) = create(&mut host, "Host", &"a".repeat(64)).await;
+    let stale_token = invite(&mut host).await;
+    let revoked = host.send(Command::Revoke).await;
+    host.find(|event| match event {
+        Event::Ack { id, .. } if id == revoked => Some(()),
+        _ => None,
+    })
+    .await;
+    let mut guest = server.client().await;
+    guest
+        .send(Command::Join {
+            credential: "b".repeat(64),
+            name: "Guest".into(),
+            invite: stale_token,
+        })
+        .await;
+    guest.error(ErrorCode::Expired).await;
+    guest
+        .send(Command::Resume {
+            credential: "c".repeat(64),
+            room_id: room.id,
+        })
+        .await;
+    guest.error(ErrorCode::Unauthorized).await;
+    guest.0.send(Message::Text("invalid JSON".into())).await.unwrap();
+    guest.error(ErrorCode::Invalid).await;
+    let token = invite(&mut host).await;
+    guest
+        .send(Command::Join {
+            credential: "b".repeat(64),
+            name: "Guest".into(),
+            invite: token,
+        })
+        .await;
+    let (_, joined) = guest.welcome().await;
+    guest.send(Command::Close).await;
+    guest.error(ErrorCode::Forbidden).await;
+    host.send(Command::Settings {
+        settings: Settings {
+            host_only: true,
+            ..Settings::default()
+        },
+    })
+    .await;
+    let settings = guest.state(|state| state.settings.host_only).await;
+    guest
+        .send(Command::Play {
+            revision: settings.playback.revision,
+        })
+        .await;
+    guest.error(ErrorCode::Forbidden).await;
+    guest.send(Command::Chat { body: "x".repeat(401) }).await;
+    guest.error(ErrorCode::Invalid).await;
+    host.send(Command::Close).await;
+    guest
+        .find(|event| matches!(event, Event::Closed { .. }).then_some(()))
+        .await;
+    assert_eq!(joined.playback.intent, Intent::Pause);
+}
+
+#[tokio::test]
+#[ignore = "local load measurement"]
+async fn local_loopback_load() {
+    let server = Server::start().await;
+    let mut rooms = Vec::new();
+    for room_index in 0..16 {
+        let mut host = server.client().await;
+        create(&mut host, "Host", &format!("{:064x}", room_index * 4 + 1)).await;
+        let token = invite(&mut host).await;
+        let mut members = vec![host];
+        for member in 1..4 {
+            let mut guest = server.client().await;
+            guest
+                .send(Command::Join {
+                    credential: format!("{:064x}", room_index * 4 + member + 1),
+                    name: format!("Guest {member}"),
+                    invite: token.clone(),
+                })
+                .await;
+            guest.welcome().await;
+            members.push(guest);
+        }
+        for client in &mut members {
+            client.ready(&media(), Readiness::Ready).await;
+        }
+        members[0]
+            .state(|state| {
+                state
+                    .participants
+                    .iter()
+                    .all(|member| member.readiness == Readiness::Ready)
+            })
+            .await;
+        rooms.push(members);
+    }
+
+    let duration = std::env::var("WATCH_LOAD_SECONDS")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(12);
+    let start = Instant::now();
+    let mut tasks = tokio::task::JoinSet::new();
+    for mut members in rooms {
+        tasks.spawn(async move {
+            let (host, guests) = members.split_first_mut().unwrap();
+            let mut latency = Vec::new();
+            while start.elapsed() < Duration::from_secs(duration) {
+                let sample = Instant::now();
+                host.send(Command::Chat {
+                    body: "Local load measurement".into(),
+                })
+                .await;
+                for guest in &mut *guests {
+                    guest
+                        .find(|event| match event {
+                            Event::Chat { message } if message.body == "Local load measurement" => Some(()),
+                            _ => None,
+                        })
+                        .await;
+                    latency.push(sample.elapsed().as_secs_f64() * 1_000.);
+                    guest.send(Command::Ping { client_ms: 1 }).await;
+                }
+                tokio::time::sleep(Duration::from_millis(675)).await;
+            }
+            host.send(Command::Close).await;
+            for guest in guests {
+                guest
+                    .find(|event| matches!(event, Event::Closed { .. }).then_some(()))
+                    .await;
+            }
+            latency
+        });
+    }
+
+    let mut latency = Vec::new();
+    while let Some(result) = tasks.join_next().await {
+        latency.extend(result.unwrap());
+    }
+    latency.sort_by(f64::total_cmp);
+    let percentile = |fraction: f64| latency[((latency.len() - 1) as f64 * fraction) as usize];
+    eprintln!(
+        "64 connections, 16 rooms, {:.2} s, {} chat deliveries, {:.1} deliveries/s, p50 {:.2} ms, p95 {:.2} ms, max {:.2} ms",
+        start.elapsed().as_secs_f64(),
+        latency.len(),
+        latency.len() as f64 / start.elapsed().as_secs_f64(),
+        percentile(0.5),
+        percentile(0.95),
+        latency.last().unwrap(),
+    );
+}

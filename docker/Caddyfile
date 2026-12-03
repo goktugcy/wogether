@@ -1,0 +1,6 @@
+{$WATCH_DOMAIN} {
+    header Strict-Transport-Security "max-age=31536000"
+    reverse_proxy watch:8000 {
+        stream_close_delay 4s
+    }
+}

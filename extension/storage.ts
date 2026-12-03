@@ -1,0 +1,28 @@
+import { browser } from 'wxt/browser';
+
+export interface Preferences { backend: string; name: string; diagnostics: boolean }
+export interface Session { backend: string; credential: string; roomId: string }
+
+export const hostedBackend = import.meta.env.WXT_HOSTED_URL?.trim() || '';
+const sessionKey = (tab: number) => `room:${tab}`;
+
+export async function preferences(): Promise<Preferences> {
+  const data = await browser.storage.local.get('preferences');
+  const saved = data.preferences as Partial<Preferences> | undefined;
+  return { backend: hostedBackend, name: 'Guest', diagnostics: false, ...saved };
+}
+
+export async function savePreferences(value: Preferences) {
+  await browser.storage.local.set({ preferences: value });
+}
+
+export async function tabSession(tab: number): Promise<Session | undefined> {
+  const key = sessionKey(tab);
+  return (await browser.storage.session.get(key))[key] as Session | undefined;
+}
+
+export async function saveSession(tab: number, value?: Session) {
+  const key = sessionKey(tab);
+  if (value) await browser.storage.session.set({ [key]: value });
+  else await browser.storage.session.remove(key);
+}

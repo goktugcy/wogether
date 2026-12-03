@@ -1,0 +1,31 @@
+FROM rust:1.100-bookworm AS build
+WORKDIR /build
+COPY Cargo.toml Cargo.lock build.rs ./
+COPY src ./src
+COPY examples ./examples
+COPY database ./database
+COPY resources/views ./resources/views
+COPY resources/images ./resources/images
+RUN cargo build --release --locked --bin laraparty \
+    && strip target/release/laraparty
+
+FROM debian:bookworm-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && find /var/lib/apt/lists -type f -delete \
+    && groupadd --system --gid 10001 watch \
+    && useradd --system --uid 10001 --gid watch --home-dir /app watch \
+    && install -d -o watch -g watch -m 0700 /app/storage/app
+WORKDIR /app
+COPY --from=build /build/target/release/laraparty /usr/local/bin/laraparty
+COPY --chmod=0755 docker/entrypoint.sh /usr/local/bin/watch-entrypoint
+ENV APP_ENV=production APP_DEBUG=false APP_URL=http://127.0.0.1:8000 \
+    SERVER_HOST=0.0.0.0 SERVER_PORT=8000 SERVER_SHUTDOWN_TIMEOUT=10 \
+    DB_CONNECTION=sqlite DATABASE_URL="sqlite:///app/storage/app/watch.sqlite?mode=rwc" \
+    SESSION_DRIVER=memory CACHE_STORE=memory QUEUE_CONNECTION=sync \
+    LOG_CHANNEL=stderr LOG_FORMAT=json LOG_LEVEL=info
+USER watch
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=4s --start-period=10s CMD curl -fsS http://127.0.0.1:8000/api/watch >/dev/null || exit 1
+ENTRYPOINT ["/usr/local/bin/watch-entrypoint"]
+CMD ["serve"]

@@ -1,0 +1,36 @@
+services:
+  watch:
+    build: .
+    restart: unless-stopped
+    stop_grace_period: 25s
+    environment:
+      APP_URL: ${WATCH_PUBLIC_URL:-http://127.0.0.1:8000}
+      WATCH_EXTENSION_ORIGINS: ${WATCH_EXTENSION_ORIGINS:-}
+      WATCH_CHAT_RETENTION_SECONDS: ${WATCH_CHAT_RETENTION_SECONDS:-900}
+      LOG_LEVEL: ${WATCH_LOG_LEVEL:-info}
+    ports:
+      - "127.0.0.1:${WATCH_PORT:-8000}:8000"
+    volumes:
+      - watch-data:/app/storage/app
+
+  tls:
+    profiles: [tls]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      WATCH_DOMAIN: ${WATCH_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      watch:
+        condition: service_healthy
+
+volumes:
+  watch-data:
+  caddy-data:
+  caddy-config:

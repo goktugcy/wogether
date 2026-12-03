@@ -1,0 +1,253 @@
+import type { Media, Readiness, RoomState } from './protocol/generated';
+import type { MediaAdapter, PlayerEvent, Sample } from './adapters/media';
+import type { Control } from './entrypoints/background';
+import { mediaUrl, sameMedia } from './network';
+
+export function positionAt(playback: RoomState['playback'], now: number): number {
+  if (playback.phase !== 'playing' && playback.phase !== 'scheduled') return playback.position_ms / 1000;
+  return (playback.position_ms + Math.max(0, now - playback.at_ms)) / 1000;
+}
+
+type Effect = 'play' | 'pause' | 'seek';
+
+export class OperationGate {
+  private pending = new Map<Effect, { until: number; position?: number }>();
+
+  expect(effect: Effect, now: number, position?: number) {
+    this.pending.set(effect, { until: now + (effect === 'seek' ? 2500 : 900), position });
+  }
+
+  consume(effect: Effect, now: number, position: number): boolean {
+    const request = this.pending.get(effect);
+    if (!request || request.until < now
+        || (request.position !== undefined && Math.abs(position - request.position) > 0.45)) return false;
+    this.pending.delete(effect);
+    return true;
+  }
+
+  clear() { this.pending.clear(); }
+}
+
+export class Synchronizer {
+  private room?: RoomState;
+  private participant?: string;
+  private connected = false;
+  private offset?: number;
+  private timer?: ReturnType<typeof setInterval>;
+  private scheduled?: ReturnType<typeof setTimeout>;
+  private nextSeek = 0;
+  private lastDrift = 0;
+  private appliedRevision = -1;
+  private reported?: Readiness;
+  private reportedMedia?: Media;
+  private transitioning?: string;
+  private autoplayBlocked = false;
+  private rate?: number;
+  private originalRate?: number;
+  private operation = new OperationGate();
+
+  constructor(
+    private adapter: MediaAdapter,
+    private send: (command: Control, id?: string) => void,
+    private feedback: (text: string) => void,
+    private navigate: (url: string) => void = url => location.assign(url),
+  ) {}
+
+  connection(connected: boolean) {
+    this.connected = connected;
+    if (!connected) {
+      this.offset = undefined;
+      this.cancelScheduled();
+      if (this.room?.settings.strict) this.pause(this.adapter.sample());
+      this.restoreRate();
+    }
+  }
+
+  clock(offset: number) {
+    this.offset = offset;
+    this.schedule();
+  }
+
+  welcome(room: RoomState, participant: string) {
+    this.participant = participant;
+    this.room = undefined;
+    this.reported = undefined;
+    this.appliedRevision = -1;
+    this.transitioning = undefined;
+    this.nextSeek = 0;
+    this.operation.clear();
+    this.state(room, true);
+    this.timer ??= setInterval(() => this.reconcile(), 350);
+  }
+
+  state(room: RoomState, initial = false) {
+    const previous = this.room;
+    if (previous && (previous.id !== room.id || previous.serial > room.serial)) return;
+    const local = room.participants.find(member => member.id === this.participant);
+    if (previous?.playback.revision !== room.playback.revision && local?.readiness === 'seeking') {
+      this.reported = undefined;
+      this.nextSeek = 0;
+    }
+    this.room = room;
+    if (initial || (previous && !sameMedia(previous.media, room.media))) {
+      this.reported = undefined;
+      this.transitioning = undefined;
+      this.autoplayBlocked = false;
+      this.appliedRevision = -1;
+      if (!sameMedia(this.adapter.sample().media, room.media)) {
+        this.navigate(mediaUrl(room.media));
+        return;
+      }
+    }
+    this.reconcile();
+  }
+
+  local(event: PlayerEvent) {
+    if (!this.room) return;
+    const sample = this.adapter.sample();
+    if (event === 'status') { this.reconcile(); return; }
+    if (event !== 'ended' && this.operation.consume(event, performance.now(), sample.position)) return;
+    if (!this.connected || !sameMedia(sample.media, this.room.media) || sample.readiness === 'advertisement') return;
+    if (this.room.settings.host_only && this.participant !== this.room.host_id) {
+      this.reconcile();
+      return;
+    }
+    const revision = this.room.playback.revision;
+    if (event === 'seek' && sample.duration > 0) {
+      this.send({ type: 'seek', revision, position_ms: Math.round(sample.position * 1000) });
+    } else if (event === 'play') {
+      this.autoplayBlocked = false;
+      this.send({ type: 'play', revision });
+      this.pause(sample);
+    } else if (event === 'ended' || (event === 'pause' && sample.readiness === 'ready')) {
+      this.send({ type: 'pause', revision });
+    }
+  }
+
+  retry() {
+    if (!this.room || !this.connected) return;
+    this.autoplayBlocked = false;
+    this.reconcile();
+  }
+
+  reconcile() {
+    this.adapter.refresh();
+    const sample = this.adapter.sample();
+    const room = this.room;
+    if (!room || !this.connected) return;
+    if (!sameMedia(sample.media, room.media)) {
+      if (this.reported !== 'transition') this.report('transition', room.media);
+      if (sample.media && this.participant === room.host_id && sample.media.platform === room.media.platform
+          && sample.media.id !== this.transitioning && sample.readiness === 'ready') {
+        this.transitioning = sample.media.id;
+        this.send({ type: 'media', revision: room.playback.revision, media: sample.media });
+      } else if (sample.media && this.participant !== room.host_id && sample.readiness === 'ready') {
+        this.feedback('Returning to the video selected by the host.');
+        this.navigate(mediaUrl(room.media));
+      }
+      return;
+    }
+
+    if (sample.readiness !== 'ready') this.report(sample.readiness, room.media);
+    if (sample.readiness === 'advertisement' || sample.readiness === 'playback_error') {
+      this.cancelScheduled();
+      return;
+    }
+    const moving = room.playback.phase === 'playing' || room.playback.phase === 'scheduled';
+    const clock = Date.now() + (this.offset ?? 0);
+    const now = performance.now();
+    const start = moving && this.offset !== undefined && clock + 12 >= room.playback.at_ms;
+    const waitingOnSample = sample.readiness !== 'ready';
+    if (!start || waitingOnSample) {
+      this.pause(sample);
+      this.restoreRate();
+    }
+    if (waitingOnSample) return;
+
+    const target = Math.min(positionAt(room.playback, start ? clock : room.playback.at_ms), Math.max(0, sample.duration - 0.05));
+    const drift = target - sample.position;
+    const changed = this.appliedRevision !== room.playback.revision;
+    const aligning = this.reported !== 'ready';
+    const needsSeek = Math.abs(drift) >= (changed || aligning || !moving ? 0.2 : sample.canAdjustRate ? 0.75 : 0.4);
+    if (!needsSeek) this.report('ready', room.media);
+    if (needsSeek && now >= this.nextSeek) {
+      this.operation.expect('seek', now, target);
+      this.nextSeek = now + 1750;
+      try {
+        this.adapter.seek(target);
+      } catch {
+        this.report('playback_error', room.media);
+        this.feedback('The platform player could not apply the room position.');
+      }
+      this.restoreRate();
+      if (aligning) return;
+    } else if (start && !sample.paused && sample.canAdjustRate) {
+      if (Math.abs(drift) > 0.10) {
+        this.originalRate ??= sample.rate;
+        const next = Math.max(0.96, Math.min(1.04, 1 + drift * 0.14));
+        if (Math.abs(next - sample.rate) > 0.007) {
+          this.rate = next;
+          this.adapter.rate(next);
+        }
+      } else if (Math.abs(drift) < 0.055) {
+        this.restoreRate();
+      }
+    }
+    this.appliedRevision = room.playback.revision;
+    if (aligning && needsSeek) return;
+    if (start && sample.paused && !this.autoplayBlocked) {
+      this.operation.expect('play', now);
+      void this.adapter.play().catch(() => {
+        this.autoplayBlocked = true;
+        this.feedback('Your browser blocked remote playback. Use Enable playback to continue.');
+        this.report('playback_error', room.media);
+      });
+    } else if (moving && !start) {
+      this.schedule();
+    }
+    if (start && now - this.lastDrift > 15_000) {
+      this.lastDrift = now;
+      this.send({ type: 'drift', milliseconds: Math.round(Math.max(-30_000, Math.min(30_000, drift * 1000))) });
+    }
+  }
+
+  clear() {
+    this.room = undefined;
+    this.connected = false;
+    this.cancelScheduled();
+    clearInterval(this.timer);
+    this.timer = undefined;
+    this.restoreRate();
+  }
+
+  private schedule() {
+    this.cancelScheduled();
+    if (!this.connected || this.offset === undefined || this.room?.playback.phase !== 'scheduled') return;
+    const delay = this.room.playback.at_ms - (Date.now() + this.offset);
+    if (delay > 12 && delay < 1000) this.scheduled = setTimeout(() => this.reconcile(), delay);
+  }
+
+  private report(readiness: Readiness, media: Media) {
+    if (this.autoplayBlocked && readiness === 'ready') readiness = 'playback_error';
+    if (readiness === this.reported && sameMedia(this.reportedMedia, media)) return;
+    this.reported = readiness;
+    this.reportedMedia = media;
+    this.send({ type: 'ready', readiness, media });
+  }
+
+  private cancelScheduled() { clearTimeout(this.scheduled); }
+
+  private pause(sample: Sample) {
+    if (!sample.paused && sample.readiness !== 'advertisement') {
+      this.operation.expect('pause', performance.now());
+      this.adapter.pause();
+    }
+  }
+
+  private restoreRate() {
+    if (this.rate === undefined || this.originalRate === undefined) return;
+    if (Math.abs(this.adapter.sample().rate - this.rate) < 0.02) this.adapter.rate(this.originalRate);
+    this.rate = undefined;
+    this.originalRate = undefined;
+  }
+}

@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+target
+node_modules
+extension
+storage
+public/hot
+public/build
+.cargo
+docs
+.github
