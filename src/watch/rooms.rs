@@ -1523,6 +1523,30 @@ fn checked_text(text: &str, limit: usize) -> Result<String, ErrorCode> {
     Ok(text.to_owned())
 }
 
+fn unique_name(name: &str, members: &[Member]) -> String {
+    let mut candidate = name.to_owned();
+    let mut index = 2;
+    while members
+        .iter()
+        .any(|member| member.name.to_lowercase() == candidate.to_lowercase())
+    {
+        candidate = format!("{name} ({index})");
+        index += 1;
+    }
+    candidate
+}
+
+pub(super) fn clock_ms() -> u64 {
+    static EPOCH: LazyLock<(u64, Instant)> = LazyLock::new(|| {
+        let epoch = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis() as u64;
+        (epoch, Instant::now())
+    });
+    EPOCH.0 + EPOCH.1.elapsed().as_millis() as u64
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1570,28 +1594,4 @@ mod tests {
         assert_eq!(room.playback.intent, Intent::Play);
         assert_eq!(room.playback.position_ms, 10_000);
     }
-}
-
-fn unique_name(name: &str, members: &[Member]) -> String {
-    let mut candidate = name.to_owned();
-    let mut index = 2;
-    while members
-        .iter()
-        .any(|member| member.name.to_lowercase() == candidate.to_lowercase())
-    {
-        candidate = format!("{name} ({index})");
-        index += 1;
-    }
-    candidate
-}
-
-pub(super) fn clock_ms() -> u64 {
-    static EPOCH: LazyLock<(u64, Instant)> = LazyLock::new(|| {
-        let epoch = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis() as u64;
-        (epoch, Instant::now())
-    });
-    EPOCH.0 + EPOCH.1.elapsed().as_millis() as u64
 }

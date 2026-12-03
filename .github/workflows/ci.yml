@@ -2,6 +2,7 @@ name: CI
 on:
   push:
     branches: [main, master]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -53,17 +54,115 @@ jobs:
           path: extension/.output/*.zip
 
   container:
-    runs-on: ubuntu-latest
+    name: Server package (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0' }}
+      SERVER_ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
       - uses: docker/build-push-action@v7
         with:
-          platforms: linux/amd64,linux/arm64
-          push: false
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - run: docker compose up --build --wait
-      - if: always()
-        run: docker compose down
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          tags: wogether:${{ env.RELEASE_TAG }}
+          cache-from: type=gha,scope=server-${{ matrix.arch }}
+          cache-to: type=gha,scope=server-${{ matrix.arch }},mode=max
+      - name: Package Docker image and installer
+        run: scripts/package-server.sh "$RELEASE_TAG" "$SERVER_ARCH" dist
+      - name: Verify fresh installation and repeat upgrade
+        env:
+          INSTALL_DIRECTORY: ${{ runner.temp }}/wogether
+        run: |
+          installer="dist/wogether-server-$RELEASE_TAG-linux-$SERVER_ARCH.run"
+          sh "$installer" --directory "$INSTALL_DIRECTORY" --port 18191
+          curl -fsS http://127.0.0.1:18191/up >/dev/null
+          curl -fsS http://127.0.0.1:18191/api/watch | jq -e '.service == "wogether" and .version == 1'
+          curl -fsS http://127.0.0.1:18191/admin/login | grep -q 'Yönetici girişi'
+          first_config=$(sha256sum "$INSTALL_DIRECTORY/.env")
+          sh "$installer" --directory "$INSTALL_DIRECTORY"
+          test "$first_config" = "$(sha256sum "$INSTALL_DIRECTORY/.env")"
+          (
+            cd "$INSTALL_DIRECTORY"
+            docker compose --profile tls config --quiet
+            docker compose exec -T watch test -s /app/storage/app/watch.sqlite
+          )
+      - name: Stop smoke test
+        if: always()
+        env:
+          INSTALL_DIRECTORY: ${{ runner.temp }}/wogether
+        run: |
+          if [ -f "$INSTALL_DIRECTORY/compose.yaml" ]; then
+            cd "$INSTALL_DIRECTORY"
+            docker compose down --volumes
+          fi
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: server-${{ matrix.arch }}
+          path: dist/*.run
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [backend, extension, container]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: release
+          merge-multiple: true
+      - name: Publish GitHub Release
+        working-directory: release
+        run: |
+          amd64="wogether-server-$RELEASE_TAG-linux-amd64.run"
+          arm64="wogether-server-$RELEASE_TAG-linux-arm64.run"
+          test -s "$amd64"
+          test -s "$arm64"
+          for browser in chrome edge firefox; do
+            test -s "wogether-extension-${RELEASE_TAG#v}-$browser.zip"
+          done
+          sha256sum -- *.run *.zip > SHA256SUMS
+
+          cat > notes.md <<EOF
+          ## Install the server
+
+          Download the installer for your Linux Docker host from Assets. Run one command:
+
+          ~~~sh
+          sh ./$amd64 --domain watch.example.com
+          ~~~
+
+          Use the arm64 installer on ARM servers. Omit --domain for a loopback install.
+          Public installs need DNS pointing to the server and ports 80 and 443 for Caddy.
+          Docker Engine and Docker Compose v2 are required. The package includes the
+          Wogether image. The installer preserves SQLite storage and writes the
+          administrator password to the private .env file in the installation directory.
+
+          Chrome, Edge, and Firefox extension packages and SHA256SUMS are in Assets.
+          EOF
+          if draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$draft" = "true" ]; then
+              gh release upload "$RELEASE_TAG" --clobber *.run *.zip SHA256SUMS
+              gh release edit "$RELEASE_TAG" --draft=false --latest
+            fi
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --title "Wogether $RELEASE_TAG" \
+              --generate-notes --notes-file notes.md *.run *.zip SHA256SUMS
+          fi

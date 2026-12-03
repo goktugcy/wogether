@@ -4,6 +4,10 @@ Watch native Netflix and YouTube players together in private rooms. The browser 
 
 Wogether is an independent project. Netflix and YouTube are unaffiliated with it.
 
+## Install on a server
+
+Download the installer for your Linux server from [GitHub Releases](https://github.com/goktugcy/wogether/releases/latest) and run it with your domain. The package includes a ready-to-load Docker image. [Installation and HTTPS setup](docs/self-hosting.md#one-command-release-installer)
+
 ## Run a local room server
 
 Install Rust 1.99 or later, Node.js 24 or later, and npm. Run from the repository root on macOS or Linux.

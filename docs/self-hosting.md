@@ -2,6 +2,20 @@
 
 Use one Laravel Rust process per deployment and one persistent SQLite volume. WebSocket upgrades and HTTP use the same port. The extension talks directly to the selected room server.
 
+## One-command release installer
+
+Download the Linux amd64 or arm64 installer from the [GitHub Release](https://github.com/goktugcy/wogether/releases/latest) and copy it to your server. Install Docker Engine and Docker Compose v2 on the server. The installer carries the Wogether image, so the server needs no GitHub access or container registry login to load it. Compare the file with the release's `SHA256SUMS` when verifying a download.
+
+```sh
+sh ./wogether-server-v0.1.0-linux-amd64.run --domain watch.example.com
+```
+
+Substitute the release filename and hostname. For public HTTPS, point that hostname to the server and allow TCP ports 80 and 443. The installer starts Caddy for certificates and proxying. Leave out `--domain` to listen at `http://127.0.0.1:8000` for local testing or an existing proxy. The installer accepts `--port` for the loopback port and `--directory` for the install path. It defaults to `${XDG_DATA_HOME:-$HOME/.local/share}/wogether`.
+
+Open `/admin` on the server origin. The generated `WATCH_ADMIN_PASSWORD` is in the installation directory's private `.env` file. Use the same origin as the server address in the browser extension.
+
+To upgrade, run the new installer with the same directory. It replaces the application container while reusing `.env` and the SQLite volume. Compose runs migrations at startup. Run `docker compose ps` or `docker compose logs watch` from the installation directory to check the service.
+
 ## Containers
 
 Install Docker Engine and Docker Compose v2. Run `docker compose up --build -d` from the repository root. The service publishes port 8000 on loopback by default. `docker compose ps` shows readiness, and `docker compose logs watch` reads JSON logs. The image is built from the locked Rust dependency graph for the selected base-image architecture. Its process uses a non-root user.
