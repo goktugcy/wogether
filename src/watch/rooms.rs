@@ -19,6 +19,7 @@ const MAX_ROOMS: usize = 128;
 const CHAT_LIMIT: usize = 40;
 const CHAT_LENGTH: usize = 400;
 const MINUTE: u64 = 60_000;
+const REACTION_OUTBOX_RESERVE: usize = 4;
 #[derive(Clone)]
 pub(super) struct Outbox {
     pub(super) sender: mpsc::Sender<Arc<str>>,
@@ -79,8 +80,6 @@ struct Member {
     typing_until: u64,
     #[serde(skip)]
     last_chat: u64,
-    #[serde(skip)]
-    last_reaction: u64,
     #[serde(skip)]
     seen: VecDeque<String>,
 }
@@ -300,7 +299,6 @@ impl Rooms {
                 offline_since: 0,
                 typing_until: 0,
                 last_chat: 0,
-                last_reaction: 0,
                 seen: VecDeque::new(),
             });
             room.members.len() - 1
@@ -705,12 +703,13 @@ impl Room {
                 self.members[index].typing_until = if *active { now + 4_000 } else { 0 };
             }
             Command::React { emoji } => {
-                if now.saturating_sub(member.last_reaction) < 1_400 {
-                    return Err(ErrorCode::RateLimited);
-                }
-                self.members[index].last_reaction = now;
                 self.active = now;
-                self.broadcast(Event::Reaction { emoji: *emoji });
+                let event = encode(Event::Reaction { emoji: *emoji });
+                for (_, outbox) in self.members.iter().filter_map(|member| member.connection.as_ref()) {
+                    if outbox.sender.capacity() > REACTION_OUTBOX_RESERVE {
+                        let _ = outbox.sender.try_send(event.clone());
+                    }
+                }
                 return Ok(());
             }
             Command::ScheduleBreak {

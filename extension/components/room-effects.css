@@ -30,19 +30,21 @@
   animation: toast-appear 180ms ease-out both;
 }
 .room-toast strong { color: #c6bbff; font-size: 12px; letter-spacing: .04em; }
-.rain { position: absolute; inset: 0; }
-.particle {
+.floating-emoji {
   position: absolute;
-  left: var(--left);
-  top: -76px;
-  font-size: var(--size);
+  left: clamp(1em, var(--emoji-x), calc(100% - 1em));
+  top: clamp(2em, var(--emoji-y), calc(100% - 1em));
+  translate: -50% -50%;
+  font-size: clamp(24px, 3vw, 38px);
+  line-height: 1;
   font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
-  animation: fall var(--fall) var(--delay) linear both;
+  animation: emoji-float var(--emoji-duration) ease-out both;
 }
-@keyframes fall {
-  0% { opacity: 0; transform: translate3d(-50%, 0, 0); }
-  14%, 80% { opacity: 1; }
-  100% { opacity: 0; transform: translate3d(var(--drift), calc(100dvh + 85px), 0) rotate(var(--spin)); }
+@keyframes emoji-float {
+  0% { opacity: 1; transform: scale(.72); }
+  16% { opacity: 1; transform: scale(1.14); }
+  34%, 70% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(-.7em) scale(.9); }
 }
 @keyframes toast-appear {
   from { opacity: 0; transform: translate(-50%, -6px); }
@@ -50,6 +52,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .room-toast { animation: none; }
-  .particle { display: none; }
-  .particle:first-child { display: block; top: 25%; left: 50%; transform: translateX(-50%); animation: none; }
+  .floating-emoji { animation: none; }
 }

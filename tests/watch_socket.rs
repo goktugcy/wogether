@@ -174,27 +174,26 @@ async fn guests_receive_reactions_and_breaks_but_only_hosts_can_cancel() {
     host.ready(&created.media, Readiness::Ready).await;
     guest.ready(&created.media, Readiness::Ready).await;
 
-    guest
-        .send(Command::React {
-            emoji: ReactionEmoji::Party,
-        })
-        .await;
-    host.find(|event| {
-        matches!(
-            event,
-            Event::Reaction {
-                emoji: ReactionEmoji::Party
-            }
-        )
-        .then_some(())
-    })
-    .await;
-    guest
-        .send(Command::React {
-            emoji: ReactionEmoji::Fire,
-        })
-        .await;
-    guest.error(ErrorCode::RateLimited).await;
+    let reactions = [
+        ReactionEmoji::Party,
+        ReactionEmoji::Fire,
+        ReactionEmoji::Heart,
+        ReactionEmoji::Party,
+    ];
+    for emoji in reactions {
+        guest.send(Command::React { emoji }).await;
+    }
+    for recipient in [&mut host, &mut guest] {
+        for expected in reactions {
+            let emoji = recipient
+                .find(|event| match event {
+                    Event::Reaction { emoji } => Some(emoji),
+                    _ => None,
+                })
+                .await;
+            assert_eq!(emoji, expected);
+        }
+    }
 
     guest
         .send(Command::ScheduleBreak {

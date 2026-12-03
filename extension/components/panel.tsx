@@ -45,7 +45,6 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
   const [displayLink, setDisplayLink] = useState('');
   const [clipboard, setClipboard] = useState('');
   const [body, setBody] = useState('');
-  const [reactionCooldown, setReactionCooldown] = useState(false);
   const conversation = useRef<HTMLOListElement>(null);
   const lastMessage = value.chat.at(-1)?.id;
   useEffect(() => {
@@ -58,11 +57,6 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
     if (value.invite) void inviteLink(value.invite.token).then(link => { if (active) setDisplayLink(link ?? ''); });
     return () => { active = false; };
   }, [value.invite, inviteLink]);
-  useEffect(() => {
-    if (!reactionCooldown) return;
-    const timer = setTimeout(() => setReactionCooldown(false), 1500);
-    return () => clearTimeout(timer);
-  }, [reactionCooldown]);
 
   const room = value.room;
   const host = !!room && room.host_id === value.participant;
@@ -130,10 +124,8 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
       {room.break_plan !== undefined && <div className="reactions" role="group" aria-label={t('emojiRain')}>
         <span className="reaction-title">{t('emojiRain')}</span>
         {(Object.keys(reactions) as ReactionEmoji[]).map(emoji => <button key={emoji} type="button"
-          title={t(emoji)} aria-label={t(emoji)} disabled={!connected || reactionCooldown} onClick={() => {
-            setReactionCooldown(true);
-            send({ type: 'react', emoji });
-          }}>{reactions[emoji]}</button>)}
+          title={t(emoji)} aria-label={t(emoji)} disabled={!connected} onClick={() =>
+            send({ type: 'react', emoji })}>{reactions[emoji]}</button>)}
       </div>}
       <form className="composer" onSubmit={post}>
         <input aria-label={t('messageLabel')} placeholder={t('messagePrompt')} maxLength={400} disabled={!connected}

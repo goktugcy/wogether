@@ -4,7 +4,7 @@ import type { ChatMessage, Media } from '../protocol/generated';
 import { NetflixAdapter, netflixControls, type WatchControl } from '../adapters/netflix';
 import { YoutubeAdapter, youtubeControls } from '../adapters/youtube';
 import { Panel, type PanelState } from '../components/panel';
-import { emojiRain, RoomEffects, type BreakNotice, type RainBurst } from '../components/room-effects';
+import { emojiLifetime, floatingEmoji, RoomEffects, type BreakNotice, type FloatingEmoji } from '../components/room-effects';
 import effectsCss from '../components/room-effects.css?inline';
 import panelCss from '../components/panel.css?inline';
 import '../components/room-layout.css';
@@ -46,7 +46,7 @@ export default defineContentScript({
     const netflix = location.hostname === 'www.netflix.com';
     const Adapter = netflix ? NetflixAdapter : YoutubeAdapter;
     const label = translate('watchTogether');
-    const logo = browser.runtime.getURL('/indir.svg');
+    const logo = browser.runtime.getURL('/logo.svg');
     const metrics = netflix ? document.createElement('canvas').getContext('2d') : null;
     const shell = document.createElement('div');
     shell.setAttribute('data-watch-room-panel', '');
@@ -71,8 +71,8 @@ export default defineContentScript({
     document.body.append(effectsHost);
     const effectsRoot = createRoot(effectsMount);
     let notice: BreakNotice | undefined;
-    let bursts: RainBurst[] = [];
-    const renderEffects = () => effectsRoot.render(<RoomEffects notice={notice} bursts={bursts} />);
+    let emojis: FloatingEmoji[] = [];
+    const renderEffects = () => effectsRoot.render(<RoomEffects notice={notice} emojis={emojis} />);
     const controls = new Map<HTMLElement, { host: HTMLElement; action: WatchControl }>();
     let state: PanelState = { status: 'idle', chat: [], diagnostics: false, pending: false };
     let collapsed = false;
@@ -156,7 +156,7 @@ export default defineContentScript({
         if (updateMessage.status === 'idle') {
           sync.clear();
           notice = undefined;
-          bursts = [];
+          emojis = [];
           renderEffects();
           update({ status: 'idle', room: undefined, invite: undefined, chat: [], pending: false, message: updateMessage.message });
         } else {
@@ -188,10 +188,13 @@ export default defineContentScript({
           }, 7000);
           break;
         case 'reaction': {
-          const burst = emojiRain(event.emoji);
-          bursts = [...bursts.slice(-2), burst];
+          const reaction = floatingEmoji(event.emoji);
+          emojis = [...emojis.slice(-47), reaction];
           renderEffects();
-          ctx.setTimeout(() => { bursts = bursts.filter(item => item.id !== burst.id); renderEffects(); }, 3200);
+          ctx.setTimeout(() => {
+            emojis = emojis.filter(item => item.id !== reaction.id);
+            renderEffects();
+          }, emojiLifetime);
           break;
         }
         case 'invite': update({ invite: { token: event.token, expires: event.expires_at_ms } }); break;

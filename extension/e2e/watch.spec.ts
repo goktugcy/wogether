@@ -62,7 +62,7 @@ function hasLabel(node: Node, label: string) {
   return attributes.some((name, index) => index % 2 === 0 && name === 'aria-label' && attributes[index + 1] === label);
 }
 
-async function clickShadowElement(page: Page, match: (node: Node) => boolean, name: string) {
+async function clickShadowElement(page: Page, match: (node: Node) => boolean, name: string, clicks = 1) {
   const session = await page.context().newCDPSession(page);
   let point: { x: number; y: number } | undefined;
   try {
@@ -93,12 +93,12 @@ async function clickShadowElement(page: Page, match: (node: Node) => boolean, na
       }
     }, { timeout: 8000, message: `${name} is visible and accepts pointer input` }).toBe(true);
     if (!point) throw new Error(`${name} has no clickable position`);
-    await page.mouse.click(point.x, point.y);
+    for (let click = 0; click < clicks; click++) await page.mouse.click(point.x, point.y);
   } finally { await session.detach(); }
 }
 
-function extensionButton(page: Page, name: string) {
-  return clickShadowElement(page, node => node.nodeName === 'BUTTON' && !!(hasText(node, name) || hasLabel(node, name)), name);
+function extensionButton(page: Page, name: string, clicks?: number) {
+  return clickShadowElement(page, node => node.nodeName === 'BUTTON' && !!(hasText(node, name) || hasLabel(node, name)), name, clicks);
 }
 
 async function setup(grantBackend = true) {
@@ -304,10 +304,21 @@ test('two room members see emoji rain, scheduled breaks, notes, and the host can
     await extensionButton(host, 'Invite');
     const guest = await joinGuest(context, await readInvite(host));
 
-    await extensionButton(guest, 'Confetti');
-    const seesRain = (page: Page) => shadowNode(page, node => node.attributes?.includes('particle') === true);
-    await expect.poll(() => seesRain(host)).toBeTruthy();
-    await expect.poll(() => seesRain(guest)).toBeTruthy();
+    const clicks = 5;
+    await extensionButton(guest, 'Confetti', clicks);
+    const emojiPositions = async (page: Page) => {
+      const positions: string[] = [];
+      await shadowNode(page, node => {
+        const attributes = node.attributes ?? [];
+        if (attributes.includes('floating-emoji') && hasText(node, '🎉')) {
+          positions.push(attributes[attributes.indexOf('style') + 1] ?? '');
+        }
+        return false;
+      });
+      return [positions.length, new Set(positions).size];
+    };
+    await expect.poll(() => Promise.all([emojiPositions(host), emojiPositions(guest)]))
+      .toEqual([[clicks, clicks], [clicks, clicks]]);
 
     await extensionButton(guest, 'Take a break');
     await extensionButton(guest, 'In 10 min');

@@ -12,7 +12,7 @@ export default defineConfig({
     minimum_chrome_version: '116',
     permissions: ['storage', 'activeTab', 'webNavigation'],
     optional_host_permissions: ['https://*/*', 'http://localhost/*', 'http://127.0.0.1/*'],
-    web_accessible_resources: [{ resources: ['indir.svg'], matches: ['https://www.netflix.com/*', 'https://www.youtube.com/*'] }],
+    web_accessible_resources: [{ resources: ['logo.svg'], matches: ['https://www.netflix.com/*', 'https://www.youtube.com/*'] }],
     browser_specific_settings: {
       gecko: {
         // Keep the add-on identity for existing installations and host grants.

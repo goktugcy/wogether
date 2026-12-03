@@ -80,13 +80,13 @@ function Options() {
   }
 
   if (openingInvite) return <main>
-    <h1 className="wordmark"><img src="/indir.svg" alt="" width="44" height="44" />{t('watchTogether')}</h1>
+    <h1 className="wordmark"><img src="/logo.svg" alt="" width="44" height="44" />{t('watchTogether')}</h1>
     <p role="status">{t('joiningRoom')}</p>
   </main>;
 
   return <main>
     <header>
-      <h1 className="wordmark"><img src="/indir.svg" alt="" width="44" height="44" />{t('watchTogether')}</h1>
+      <h1 className="wordmark"><img src="/logo.svg" alt="" width="44" height="44" />{t('watchTogether')}</h1>
       <p>{setupInvite ? t('invitationSetup') : 'Private watch rooms in Netflix and YouTube.'}</p>
     </header>
     <label>{t('displayName')}<input required maxLength={32} value={name} onChange={event => setName(event.target.value)} /></label>

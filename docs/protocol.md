@@ -20,7 +20,7 @@ Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a t
 | `settings`, `transfer`, `remove`, `close` | Host manages the room and its members |
 | `leave` | End the current guest membership |
 | `chat`, `typing` | Send plain-text chat or temporary typing status |
-| `react` | Broadcast a short emoji rain to members of the room |
+| `react` | Show one emoji at a random position for members of the room |
 | `schedule_break`, `start_break`, `end_break`, `cancel_break` | Set and manage a shared break. The host can cancel a scheduled or active break |
 | `drift` | Report observed signed playback drift in milliseconds |
 
@@ -28,7 +28,7 @@ Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a t
 
 A playback revision changes when playback transitions or a playback operation succeeds. Other changes can advance the room serial independently. Time values and positions use milliseconds. Position is fixed when the phase is paused or blocked. When playing, advance by the non-negative difference between the estimated server time and the anchor timestamp.
 
-`schedule_break` takes `delay_minutes` (0, 1, 5, 10, 20, or null for a manual start), `end` (`timed` with 5, 10, 15, or 20 minutes, `manual`, or `until_host_resumes`), and an optional plain-text `note` of up to 240 characters. The server applies the pause and any timed resume. `break_notice` announces scheduling, start, end, and cancellation. The current plan appears in room snapshots for reconnecting members. `reaction` is transient and is broadcast only to the current room. Each member can send one reaction every 1.4 seconds.
+`schedule_break` takes `delay_minutes` (0, 1, 5, 10, 20, or null for a manual start), `end` (`timed` with 5, 10, 15, or 20 minutes, `manual`, or `until_host_resumes`), and an optional plain-text `note` of up to 240 characters. The server applies the pause and any timed resume. `break_notice` announces scheduling, start, end, and cancellation. The current plan appears in room snapshots for reconnecting members. Each `react` sends one transient `reaction` to the current room. Reactions share the socket’s command rate limit, and delivery reserves space for playback and room updates.
 
 The server accepts at most 4 KiB per client message, up to 256 sockets and 128 rooms. Each room supports 2–16 members. Invitations expire after 30 minutes and are invalid after a server restart or host revocation. Rooms expire after their configured lifetime, or after 45 minutes without room activity. Command deduplication retains the 128 most recent successful IDs per participant in memory. The chat contract is bounded at 400 Unicode code points per message and the most recent 40 unexpired messages.
 

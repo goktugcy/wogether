@@ -4,22 +4,24 @@ import { reactions } from '../network';
 import { translate as t } from '../i18n';
 
 export type BreakNotice = Extract<Event, { type: 'break_notice' }>;
-export interface RainBurst {
+export interface FloatingEmoji {
   id: string;
   emoji: ReactionEmoji;
-  particles: CSSProperties[];
+  style: CSSProperties;
 }
 
-export function emojiRain(emoji: ReactionEmoji): RainBurst {
-  const particles = Array.from({ length: 16 }, (_, index) => ({
-    '--left': `${((index + Math.random()) / 16) * 100}%`,
-    '--drift': `${Math.round((Math.random() - 0.5) * 120)}px`,
-    '--spin': `${Math.round((Math.random() - 0.5) * 115)}deg`,
-    '--delay': `${Math.round(Math.random() * 620)}ms`,
-    '--fall': `${1700 + Math.round(Math.random() * 680)}ms`,
-    '--size': `${28 + Math.round(Math.random() * 20)}px`,
-  } as CSSProperties));
-  return { id: crypto.randomUUID(), emoji, particles };
+export const emojiLifetime = 1700;
+
+export function floatingEmoji(emoji: ReactionEmoji): FloatingEmoji {
+  return {
+    id: crypto.randomUUID(),
+    emoji,
+    style: {
+      '--emoji-x': `${6 + Math.random() * 88}%`,
+      '--emoji-y': `${10 + Math.random() * 80}%`,
+      '--emoji-duration': `${emojiLifetime}ms`,
+    } as CSSProperties,
+  };
 }
 
 function announcement({ kind, plan }: BreakNotice) {
@@ -32,14 +34,13 @@ function announcement({ kind, plan }: BreakNotice) {
   }
 }
 
-export function RoomEffects({ notice, bursts }: { notice?: BreakNotice; bursts: RainBurst[] }) {
+export function RoomEffects({ notice, emojis }: { notice?: BreakNotice; emojis: FloatingEmoji[] }) {
   return <div className="effects">
     {notice && <div className="room-toast" role="status">
       <strong>Wogether</strong>
       <span>{announcement(notice)}</span>
     </div>}
-    {bursts.map(burst => <div className="rain" key={burst.id} aria-hidden="true">
-      {burst.particles.map((style, index) => <span className="particle" style={style} key={index}>{reactions[burst.emoji]}</span>)}
-    </div>)}
+    {emojis.map(({ id, emoji, style }) => <span className="floating-emoji" key={id}
+      style={style} aria-hidden="true">{reactions[emoji]}</span>)}
   </div>;
 }
