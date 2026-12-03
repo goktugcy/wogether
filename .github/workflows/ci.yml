@@ -23,8 +23,17 @@ jobs:
       - run: cargo test --locked
       - name: Check generated protocol
         run: cargo run --locked --quiet --example export_protocol | diff -u extension/protocol/generated.ts -
-      - run: cargo install cargo-audit --locked
-      - run: cargo audit
+      - name: Scan Rust dependencies with RustSec
+        run: |
+          audit_dir=$(mktemp -d)
+          audit_archive="$audit_dir/cargo-audit.tgz"
+          curl --retry 3 --proto '=https' -fsSL \
+            https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/cargo-audit-x86_64-unknown-linux-gnu-v0.23.0.tgz \
+            -o "$audit_archive"
+          printf '%s  %s\n' b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59 "$audit_archive" | sha256sum -c -
+          tar -xzf "$audit_archive" -C "$audit_dir"
+          audit_binary=$(find "$audit_dir" -type f -name cargo-audit -print -quit)
+          "$audit_binary" audit
 
   extension:
     runs-on: ubuntu-latest
@@ -55,6 +64,8 @@ jobs:
         with:
           name: extension-packages
           path: extension/.output/*.zip
+          include-hidden-files: true
+          if-no-files-found: error
 
   container:
     name: Server package (${{ matrix.arch }})
@@ -129,8 +140,13 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
+          pattern: server-*
           path: release
           merge-multiple: true
+      - uses: actions/download-artifact@v7
+        with:
+          name: extension-packages
+          path: release
       - name: Publish GitHub Release
         working-directory: release
         run: |
