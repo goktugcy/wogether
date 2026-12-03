@@ -1,0 +1,48 @@
+{% from "admin.icons" import icon %}
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Genel bakış{% endblock %} · Wogether</title>
+  <style>{% include "admin.styles" %}</style>
+</head>
+<body>
+{% block shell %}
+<a class="skip-link" href="#main">Ana içeriğe geç</a>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="/admin"><span class="brand-mark"><img src="/wogether.svg" alt="" width="27" height="27"></span><span>Wogether<small>Sunucu yönetimi</small></span></a>
+    <nav class="nav" aria-label="Yönetim paneli">
+      {% for item in [
+        ["overview", "/admin", "Genel bakış", "overview"],
+        ["rooms", "/admin/rooms", "Odalar", "rooms"],
+        ["history", "/admin/history", "Geçmiş", "history"],
+        ["bans", "/admin/bans", "IP engelleri", "shield"],
+        ["settings", "/admin/settings", "Ayarlar", "settings"]
+      ] %}
+      <a href="{{ item[1] }}"{% if section == item[0] %} aria-current="page"{% endif %}>{{ icon(item[3], 19) }}<span>{{ item[2] }}</span></a>
+      {% endfor %}
+    </nav>
+    <form class="sidebar-footer" method="post" action="/admin/logout">
+      {{ csrf_field() }}
+      <button class="logout" type="submit">{{ icon("logout", 18) }}<span>Çıkış yap</span></button>
+    </form>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <span class="breadcrumbs"><a href="/admin">Yönetim</a><span aria-hidden="true">/</span>{% block breadcrumb %}<span>Genel bakış</span>{% endblock %}</span>
+        {% block toolbar %}{% endblock %}
+      </div>
+    </header>
+    <main id="main" class="main">
+      {% if status is defined and status %}<p class="notice" role="status">{{ icon("check", 18) }}{{ status }}</p>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+</body>
+</html>

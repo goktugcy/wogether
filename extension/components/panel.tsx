@@ -45,6 +45,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
   const [displayLink, setDisplayLink] = useState('');
   const [clipboard, setClipboard] = useState('');
   const [body, setBody] = useState('');
+  const [password, setPassword] = useState('');
   const conversation = useRef<HTMLOListElement>(null);
   const lastMessage = value.chat.at(-1)?.id;
   useEffect(() => {
@@ -64,6 +65,8 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
   if (!room && value.status === 'idle' && !value.message) return null;
   const status = value.status === 'connected' && room ? label(room.playback.phase) : label(value.status);
   const typing = room?.participants.filter(member => member.id !== value.participant && member.typing) ?? [];
+  const passwordBytes = new TextEncoder().encode(password).length;
+  const validPassword = passwordBytes >= 4 && passwordBytes <= 72;
   const playable = room && connected && !room.break_plan?.active && (!room.settings.host_only || host);
 
   function post(event: FormEvent) {
@@ -77,6 +80,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
     <header className="room-header">
       <span className="brand-mark"><img src={logo} alt="" width="32" height="32" /></span>
       <div className="room-title"><h2>{t('watchTogether')}</h2>
+        {room?.password_required && <p className="room-status">{t('roomPasswordProtected')}</p>}
         <p className="room-status" data-connected={connected} role="status">{room?.break_plan?.active ? t('breakInProgress') : status}</p>
       </div>
       <button className="icon" title={t('collapseRoom')} aria-label={t('collapseRoom')} onClick={() => collapse(true)}>−</button>
@@ -150,8 +154,26 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
           <label>Room lifetime <select value={room.settings.lifetime_minutes} disabled={!connected} onChange={event => send({
             type: 'settings', settings: { ...room.settings, lifetime_minutes: Number(event.target.value) },
           })}>
+            {![30, 60, 240, 720].includes(room.settings.lifetime_minutes) && <option value={room.settings.lifetime_minutes}>{room.settings.lifetime_minutes} min</option>}
             <option value={30}>30 minutes</option><option value={60}>1 hour</option><option value={240}>4 hours</option><option value={720}>12 hours</option>
           </select></label>
+          {room.password_required !== undefined && <form className="room-password" onSubmit={event => {
+            event.preventDefault();
+            if (!validPassword || !connected) return;
+            send({ type: 'set_password', password });
+            setPassword('');
+          }}>
+            <label>{t('roomPassword')}<input type="password" autoComplete="new-password" disabled={!connected} maxLength={72}
+              value={password} onChange={event => setPassword(event.target.value)} /></label>
+            {password && !validPassword && <small>{t('roomPasswordLength')}</small>}
+            <div className="actions">
+              <button disabled={!connected || !validPassword}>{t('roomPasswordSave')}</button>
+              {room.password_required && <button type="button" disabled={!connected} onClick={() => {
+                send({ type: 'set_password', password: null });
+                setPassword('');
+              }}>{t('roomPasswordClear')}</button>}
+            </div>
+          </form>}
           <button disabled={!connected} onClick={() => { setDisplayLink(''); send({ type: 'revoke' }); }}>Revoke invitation</button>
           <button disabled={!connected} onClick={() => { if (window.confirm('Close this room for everyone?')) send({ type: 'close' }); }}>{t('closeRoom')}</button>
         </div>}

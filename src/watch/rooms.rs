@@ -1,10 +1,15 @@
+use super::management::{
+    self, HistoryTotals, IpBan, MediaHistory, ParticipantHistory, RecentWatch, RoomRecord, ServerSettings, Usage,
+};
 use super::protocol::*;
 use crate::config::watch::Watch;
 use laravel::db::{self, AnyConnection};
 use laravel::prelude::Inject;
+use laravel::rate_limit::{self, Limit};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, VecDeque};
+use std::net::IpAddr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -15,7 +20,6 @@ const DISCONNECT_GRACE: u64 = 90_000;
 
 const IDLE_LIFETIME: u64 = 45 * 60 * 1000;
 const INVITE_LIFETIME: u64 = 30 * 60 * 1000;
-const MAX_ROOMS: usize = 128;
 const CHAT_LIMIT: usize = 40;
 const CHAT_LENGTH: usize = 400;
 const MINUTE: u64 = 60_000;
@@ -37,8 +41,11 @@ type Outcome = Result<(), ErrorCode>;
 pub struct Rooms {
     rooms: Arc<Mutex<BTreeMap<String, Room>>>,
     pub(super) connections: Arc<Semaphore>,
+    password_workers: Arc<Semaphore>,
     pub(super) extension_origins: Arc<Vec<String>>,
-    chat_retention_ms: u64,
+    settings: Arc<Mutex<ServerSettings>>,
+    bans: Arc<Mutex<BTreeMap<IpAddr, IpBan>>>,
+    pending_history: Arc<Mutex<BTreeMap<String, RoomRecord>>>,
     storage: AnyConnection,
     persistence: Arc<tokio::sync::Mutex<()>>,
     pub(super) metrics: Arc<Metrics>,
@@ -70,6 +77,8 @@ struct Member {
     id: String,
     name: String,
     credential: [u8; 32],
+    #[serde(default)]
+    ip: Option<IpAddr>,
     #[serde(skip)]
     connection: Option<(u64, Outbox)>,
     #[serde(skip)]
@@ -99,6 +108,10 @@ struct Room {
     settings: Settings,
     playback: Playback,
     #[serde(default)]
+    password_hash: Option<String>,
+    #[serde(default)]
+    usage: Usage,
+    #[serde(default)]
     room_break: Option<RoomBreak>,
     members: Vec<Member>,
     host: String,
@@ -118,9 +131,19 @@ impl Rooms {
         let config = laravel::config();
         let policy = config.section::<Watch>();
         let storage = db::default_connection()?;
+        let settings = management::settings(
+            &storage,
+            ServerSettings {
+                chat_retention_seconds: policy.chat_retention_seconds.clamp(60, 3600),
+                ..ServerSettings::default()
+            },
+        )
+        .await?;
+        let bans = management::load_bans(&storage).await?;
         let rooms = Self {
             rooms: Arc::new(Mutex::new(BTreeMap::new())),
             connections: Arc::new(Semaphore::new(256)),
+            password_workers: Arc::new(Semaphore::new(4)),
             extension_origins: Arc::new(
                 policy
                     .extension_origins
@@ -129,7 +152,9 @@ impl Rooms {
                     .filter(|origin| !origin.is_empty())
                     .collect(),
             ),
-            chat_retention_ms: policy.chat_retention_seconds.clamp(60, 3600) * 1_000,
+            settings: Arc::new(Mutex::new(settings)),
+            bans: Arc::new(Mutex::new(bans)),
+            pending_history: Arc::new(Mutex::new(BTreeMap::new())),
             storage: storage.clone(),
             persistence: Arc::new(tokio::sync::Mutex::new(())),
             metrics: Arc::new(Metrics::default()),
@@ -147,17 +172,36 @@ impl Rooms {
                     continue;
                 }
             };
-            if !room.expired(now) {
-                for member in &mut room.members {
-                    member.readiness = Readiness::Disconnected;
-                    member.offline_since = now;
-                }
-                room.playback.phase = PlaybackPhase::Blocked;
-                room.playback.at_ms = now;
-                room.playback.revision += 1;
-                room.serial += 1;
-                rooms.rooms.lock().unwrap().insert(room.id.clone(), room);
+            let restored_at = room.usage.at_ms.max(room.active);
+            for member in &mut room.members {
+                member.readiness = Readiness::Disconnected;
+                member.offline_since = now;
             }
+            room.usage.at_ms = restored_at;
+            room.record_usage(restored_at);
+            if room.expired(now) {
+                let expires_at = room.expires_at().max(room.usage.at_ms);
+                rooms.archive(&mut room, expires_at, "Room expired.");
+                continue;
+            }
+            {
+                let bans = rooms.bans.lock().unwrap();
+                for index in (0..room.members.len()).rev() {
+                    if room.members[index].ip.is_some_and(|ip| bans.contains_key(&ip)) {
+                        room.remove(index, "An administrator blocked your IP address.", restored_at);
+                    }
+                }
+            }
+            if room.members.is_empty() {
+                rooms.archive(&mut room, restored_at, "All participants left.");
+                continue;
+            }
+            room.usage.at_ms = now;
+            room.playback.phase = PlaybackPhase::Blocked;
+            room.playback.at_ms = now;
+            room.playback.revision += 1;
+            room.serial += 1;
+            rooms.rooms.lock().unwrap().insert(room.id.clone(), room);
         }
         Ok(rooms)
     }
@@ -178,19 +222,26 @@ impl Rooms {
     async fn checkpoint(&self) -> laravel::Result<()> {
         let _writing = self.persistence.lock().await;
         let now = clock_ms();
-        let checkpoints = {
+        let settings = self.server_settings();
+        let (checkpoints, records, closed) = {
             let mut rooms = self.rooms.lock().unwrap();
             rooms.retain(|_, room| {
                 if room.expired(now) {
+                    self.archive(room, room.expires_at().max(room.usage.at_ms), "Room expired.");
                     room.broadcast(Event::Closed {
                         reason: "Room expired.".into(),
                     });
                     return false;
                 }
-                room.sweep(now, self.chat_retention_ms);
-                !room.members.is_empty()
+                room.record_usage(now);
+                room.sweep(now, settings.chat_retention_seconds * 1000);
+                if room.members.is_empty() {
+                    self.archive(room, now, "All participants left.");
+                    return false;
+                }
+                true
             });
-            rooms
+            let checkpoints = rooms
                 .values()
                 .map(|room| {
                     let mut state = serde_json::to_value(room).expect("finite room state");
@@ -202,8 +253,14 @@ impl Rooms {
                         state: state.to_string(),
                     }
                 })
-                .collect::<Vec<_>>()
+                .collect::<Vec<_>>();
+            let mut records: Vec<_> = rooms.values().map(|room| room.record(now, None)).collect();
+            let pending = self.pending_history.lock().unwrap();
+            let closed = pending.keys().cloned().collect::<Vec<_>>();
+            records.extend(pending.values().cloned());
+            (checkpoints, records, closed)
         };
+        let cutoff = now.saturating_sub(u64::from(settings.history_retention_days) * 86_400_000);
         self.storage
             .transaction(async |tx| {
                 db::query!(&mut *tx, "DELETE FROM watch_room_checkpoints")
@@ -217,19 +274,68 @@ impl Rooms {
                     .insert()
                     .await?;
                 }
+                management::write_history(tx, &records, cutoff).await?;
                 Ok(())
             })
-            .await
+            .await?;
+        let mut pending = self.pending_history.lock().unwrap();
+        for id in closed {
+            pending.remove(&id);
+        }
+        Ok(())
     }
 
-    pub(super) fn authenticate(
+    pub(super) async fn authenticate(
         &self,
         connection: u64,
         out: &Outbox,
         command: Command,
         now: u64,
+        ip: IpAddr,
     ) -> Result<Principal, ErrorCode> {
+        if self.bans.lock().unwrap().contains_key(&ip) {
+            return Err(ErrorCode::Banned);
+        }
+        let verified_hash = if let Command::Join { invite, password, .. } = &command {
+            let invite = hash_token(invite)?;
+            let (room_id, password_hash) = {
+                let rooms = self.rooms.lock().unwrap();
+                let room = rooms
+                    .values()
+                    .find(|room| room.invitation_hash == Some(invite) && room.invite_until > now && !room.expired(now))
+                    .ok_or(ErrorCode::Expired)?;
+                (room.id.clone(), room.password_hash.clone())
+            };
+            if let Some(hash) = &password_hash {
+                let password = password
+                    .as_deref()
+                    .filter(|password| !password.is_empty())
+                    .ok_or(ErrorCode::PasswordRequired)?;
+                if password.len() > 72 {
+                    return Err(ErrorCode::IncorrectPassword);
+                }
+                let _worker = self
+                    .password_workers
+                    .try_acquire()
+                    .map_err(|_| ErrorCode::RateLimited)?;
+                rate_limit::attempt(&format!("room-password:{room_id}:{ip}"), Limit::per_minute(10))
+                    .await
+                    .map_err(|_| ErrorCode::Unavailable)?
+                    .map_err(|_| ErrorCode::RateLimited)?;
+                if !laravel::hash::check(password, hash).await {
+                    return Err(ErrorCode::IncorrectPassword);
+                }
+            }
+            password_hash
+        } else {
+            None
+        };
+        let now = now.max(clock_ms());
+        let settings = self.server_settings();
         let mut rooms = self.rooms.lock().unwrap();
+        if self.bans.lock().unwrap().contains_key(&ip) {
+            return Err(ErrorCode::Banned);
+        }
         let (room, credential, name) = match command {
             Command::Create {
                 credential,
@@ -249,12 +355,21 @@ impl Rooms {
                 let id = if let Some(id) = existing {
                     id
                 } else {
-                    if rooms.len() >= MAX_ROOMS {
+                    if !settings.allow_room_creation {
+                        return Err(ErrorCode::CreationDisabled);
+                    }
+                    if rooms.len() >= usize::from(settings.max_rooms) {
                         return Err(ErrorCode::Capacity);
                     }
                     let room = Room::new(media, position_ms, now)?;
                     let id = room.id.clone();
-                    rooms.insert(id.clone(), room);
+                    rooms.insert(
+                        id.clone(),
+                        Room {
+                            settings: settings.for_room(),
+                            ..room
+                        },
+                    );
                     id
                 };
                 (rooms.get_mut(&id).unwrap(), credential, Some(name))
@@ -263,6 +378,7 @@ impl Rooms {
                 credential,
                 invite,
                 name,
+                ..
             } => {
                 let credential = hash_token(&credential)?;
                 let invite = hash_token(&invite)?;
@@ -271,6 +387,9 @@ impl Rooms {
                     .values_mut()
                     .find(|room| room.invitation_hash == Some(invite) && room.invite_until > now)
                     .ok_or(ErrorCode::Expired)?;
+                if room.password_hash != verified_hash {
+                    return Err(ErrorCode::PasswordRequired);
+                }
                 (room, credential, Some(name))
             }
             Command::Resume { credential, room_id } => {
@@ -283,6 +402,7 @@ impl Rooms {
         if room.expired(now) {
             return Err(ErrorCode::Expired);
         }
+        room.record_usage(now);
         let member_index = if let Some(index) = room.members.iter().position(|m| m.credential == credential) {
             index
         } else {
@@ -294,6 +414,7 @@ impl Rooms {
                 id: token()?[..24].to_owned(),
                 name: unique_name(&name, &room.members),
                 credential,
+                ip: Some(ip),
                 connection: None,
                 readiness: Readiness::Initializing,
                 offline_since: 0,
@@ -304,6 +425,7 @@ impl Rooms {
             room.members.len() - 1
         };
         let member = &mut room.members[member_index];
+        member.ip = Some(ip);
         let joined = member.connection.is_none() && member.offline_since == 0;
         let replaced = member.connection.replace((connection, out.clone()));
         if let Some((_, old)) = replaced {
@@ -323,9 +445,10 @@ impl Rooms {
             room.host.clone_from(&participant);
         }
         room.active = now;
+        room.record_usage(now);
         room.reconcile(now, None, None);
         room.serial += 1;
-        room.prune_chat(now, self.chat_retention_ms);
+        room.prune_chat(now, settings.chat_retention_seconds * 1000);
         if joined {
             room.notice(format!("{name} joined the room."), now);
         }
@@ -343,6 +466,36 @@ impl Rooms {
     }
 
     pub(super) async fn command(&self, principal: &Principal, frame: ClientFrame, now: u64, out: &Outbox) {
+        let password_update = if let Command::SetPassword { password } = &frame.command {
+            if !self.affects_stored_access(principal, &frame.command, now) {
+                let _ = out.try_send(encode(Event::Error {
+                    id: Some(frame.id),
+                    code: ErrorCode::Forbidden,
+                }));
+                return;
+            }
+            let Ok(_worker) = self.password_workers.try_acquire() else {
+                let _ = out.try_send(encode(Event::Error {
+                    id: Some(frame.id),
+                    code: ErrorCode::RateLimited,
+                }));
+                return;
+            };
+            match encode_room_password(password.as_deref()).await {
+                Ok(hash) => Some(hash),
+                Err(code) => {
+                    let _ = out.try_send(encode(Event::Error {
+                        id: Some(frame.id),
+                        code,
+                    }));
+                    return;
+                }
+            }
+        } else {
+            None
+        };
+        let now = now.max(clock_ms());
+        let retention = self.server_settings().chat_retention_seconds * 1000;
         let _writing = if self.affects_stored_access(principal, &frame.command, now) {
             let writing = self.persistence.lock().await;
             let id = &principal.room;
@@ -376,13 +529,22 @@ impl Rooms {
             }));
             return;
         };
+        room.record_usage(now);
         room.advance_break(now);
         let duplicate = room.members[index].seen.contains(&frame.id);
         let close = !duplicate && matches!(frame.command, Command::Close) && principal.participant == room.host;
         let result = if duplicate {
             Ok(())
+        } else if let Some(hash) = password_update {
+            if principal.participant == room.host {
+                room.password_hash = hash;
+                room.changed(now);
+                Ok(())
+            } else {
+                Err(ErrorCode::Forbidden)
+            }
         } else {
-            room.apply(index, &frame, now, out, self.chat_retention_ms, &self.metrics)
+            room.apply(index, &frame, now, out, retention, &self.metrics)
         };
         let event = match result {
             Ok(()) => {
@@ -409,12 +571,24 @@ impl Rooms {
             });
         }
         if close || room.members.is_empty() {
+            self.archive(
+                room,
+                now,
+                if close {
+                    "The host closed the room."
+                } else {
+                    "All participants left."
+                },
+            );
             rooms.remove(&principal.room);
         }
     }
 
     fn affects_stored_access(&self, principal: &Principal, command: &Command, now: u64) -> bool {
-        if !matches!(command, Command::Leave | Command::Remove { .. } | Command::Close) {
+        if !matches!(
+            command,
+            Command::Leave | Command::Remove { .. } | Command::Close | Command::SetPassword { .. }
+        ) {
             return false;
         }
         let rooms = self.rooms.lock().unwrap();
@@ -436,6 +610,7 @@ impl Rooms {
         let Some(room) = rooms.get_mut(&principal.room) else {
             return;
         };
+        room.record_usage(now);
         let Some(member) = room.members.iter_mut().find(|m| {
             m.id == principal.participant && m.connection.as_ref().is_some_and(|(id, _)| *id == principal.connection)
         }) else {
@@ -454,6 +629,217 @@ impl Rooms {
             self.rooms.lock().unwrap().len(),
             256 - self.connections.available_permits(),
         )
+    }
+
+    pub fn server_settings(&self) -> ServerSettings {
+        *self.settings.lock().unwrap()
+    }
+
+    pub async fn update_server_settings(&self, settings: ServerSettings) -> laravel::Result<()> {
+        if !settings.valid() {
+            laravel::abort!(422);
+        }
+        let _writing = self.persistence.lock().await;
+        management::save_settings(&self.storage, settings).await?;
+        *self.settings.lock().unwrap() = settings;
+        Ok(())
+    }
+
+    fn archive(&self, room: &mut Room, now: u64, reason: &str) {
+        room.record_usage(now);
+        let record = room.record(now, Some(reason));
+        self.pending_history.lock().unwrap().insert(record.id.clone(), record);
+    }
+
+    fn history_cutoff(&self) -> u64 {
+        clock_ms().saturating_sub(u64::from(self.server_settings().history_retention_days) * 86_400_000)
+    }
+
+    pub fn active_rooms(&self) -> Vec<RoomRecord> {
+        let now = clock_ms();
+        let mut rooms = self.rooms.lock().unwrap();
+        let mut records = rooms
+            .values_mut()
+            .filter(|room| !room.expired(now))
+            .map(|room| {
+                room.record_usage(now);
+                room.record(now, None)
+            })
+            .collect::<Vec<_>>();
+        records.sort_by_key(|record| std::cmp::Reverse((record.updated_at_ms, record.created_at_ms)));
+        records
+    }
+
+    pub async fn room_history(&self, page: u32, ip: Option<IpAddr>) -> laravel::Result<Vec<RoomRecord>> {
+        management::history_page(&self.storage, page, self.history_cutoff(), ip).await
+    }
+
+    pub async fn recent_watches(&self, active: &[RoomRecord]) -> laravel::Result<Vec<RecentWatch>> {
+        let mut recent = management::recent_watches(&self.storage, self.history_cutoff()).await?;
+        recent.retain(|watch| !active.iter().any(|room| room.id == watch.room_id));
+        for room in active {
+            recent.extend(room.history.iter().filter(|item| item.watched_ms > 0).map(|item| {
+                RecentWatch {
+                    room_id: room.id.clone(),
+                    entry: item.clone(),
+                    activity_ms: item
+                        .last_watched_at_ms
+                        .unwrap_or(room.updated_at_ms.max(item.started_at_ms)),
+                }
+            }));
+        }
+        recent.sort_unstable_by_key(|watch| std::cmp::Reverse(watch.activity_ms));
+        recent.truncate(12);
+        Ok(recent)
+    }
+
+    pub async fn history_totals(&self, live: &[RoomRecord]) -> laravel::Result<HistoryTotals> {
+        management::totals(&self.storage, live, self.history_cutoff()).await
+    }
+
+    pub async fn room_record(&self, id: &str) -> laravel::Result<Option<RoomRecord>> {
+        {
+            let now = clock_ms();
+            let mut rooms = self.rooms.lock().unwrap();
+            if let Some(room) = rooms.get_mut(id) {
+                room.record_usage(now);
+                return Ok(Some(room.record(now, None)));
+            }
+            if let Some(record) = self.pending_history.lock().unwrap().get(id) {
+                return Ok(Some(record.clone()));
+            }
+        }
+        management::room_record(&self.storage, id, self.history_cutoff()).await
+    }
+
+    pub fn ip_bans(&self) -> Vec<IpBan> {
+        self.bans.lock().unwrap().values().cloned().collect()
+    }
+
+    pub async fn ban_ip(&self, ip: IpAddr, reason: String) -> laravel::Result<()> {
+        let ip = ip.to_canonical();
+        let now = clock_ms();
+        let ban = IpBan {
+            ip,
+            reason,
+            created_at_ms: now,
+        };
+        let writing = self.persistence.lock().await;
+        management::put_ban(&self.storage, &ban).await?;
+        {
+            let mut rooms = self.rooms.lock().unwrap();
+            self.bans.lock().unwrap().insert(ip, ban);
+            rooms.retain(|_, room| {
+                for index in (0..room.members.len()).rev() {
+                    if room.members[index].ip == Some(ip) {
+                        room.remove(index, "An administrator blocked your IP address.", now);
+                        room.changed(now);
+                    }
+                }
+                if room.members.is_empty() {
+                    self.archive(room, now, "All participants left.");
+                    return false;
+                }
+                true
+            });
+        }
+        drop(writing);
+        self.checkpoint().await
+    }
+
+    pub async fn unban_ip(&self, ip: IpAddr) -> laravel::Result<()> {
+        let ip = ip.to_canonical();
+        let _writing = self.persistence.lock().await;
+        management::delete_ban(&self.storage, ip).await?;
+        self.bans.lock().unwrap().remove(&ip);
+        Ok(())
+    }
+
+    pub async fn admin_close_room(&self, id: &str) -> laravel::Result<()> {
+        let writing = self.persistence.lock().await;
+        db::query!(&self.storage, "DELETE FROM watch_room_checkpoints WHERE id = {id}")
+            .delete()
+            .await?;
+        {
+            let Some(mut room) = self.rooms.lock().unwrap().remove(id) else {
+                laravel::abort!(404);
+            };
+            let reason = "An administrator closed the room.";
+            self.archive(&mut room, clock_ms(), reason);
+            room.broadcast(Event::Closed { reason: reason.into() });
+        }
+        drop(writing);
+        self.checkpoint().await
+    }
+
+    pub async fn admin_remove_participant(&self, id: &str, participant: &str) -> laravel::Result<()> {
+        let writing = self.persistence.lock().await;
+        if !self
+            .rooms
+            .lock()
+            .unwrap()
+            .get(id)
+            .is_some_and(|room| room.members.iter().any(|member| member.id == participant))
+        {
+            laravel::abort!(404);
+        }
+        db::query!(&self.storage, "DELETE FROM watch_room_checkpoints WHERE id = {id}")
+            .delete()
+            .await?;
+        {
+            let now = clock_ms();
+            let mut rooms = self.rooms.lock().unwrap();
+            let Some(room) = rooms.get_mut(id) else {
+                laravel::abort!(404);
+            };
+            let Some(index) = room.members.iter().position(|member| member.id == participant) else {
+                laravel::abort!(404);
+            };
+            room.remove(index, "An administrator removed you from the room.", now);
+            room.changed(now);
+            if room.members.is_empty() {
+                self.archive(room, now, "All participants left.");
+                rooms.remove(id);
+            }
+        }
+        drop(writing);
+        self.checkpoint().await
+    }
+
+    pub async fn admin_room_settings(&self, id: &str, settings: Settings) -> laravel::Result<()> {
+        {
+            let mut rooms = self.rooms.lock().unwrap();
+            let Some(room) = rooms.get_mut(id) else {
+                laravel::abort!(404);
+            };
+            let now = clock_ms();
+            room.record_usage(now);
+            if room.set_settings(settings, now).is_err() {
+                laravel::abort!(422);
+            }
+            room.changed(now);
+        }
+        self.checkpoint().await
+    }
+
+    pub async fn admin_room_password(&self, id: &str, password: Option<&str>) -> laravel::Result<()> {
+        let Ok(hash) = encode_room_password(password).await else {
+            laravel::abort!(422);
+        };
+        let writing = self.persistence.lock().await;
+        db::query!(&self.storage, "DELETE FROM watch_room_checkpoints WHERE id = {id}")
+            .delete()
+            .await?;
+        {
+            let mut rooms = self.rooms.lock().unwrap();
+            let Some(room) = rooms.get_mut(id) else {
+                laravel::abort!(404);
+            };
+            room.password_hash = hash;
+            room.changed(clock_ms());
+        }
+        drop(writing);
+        self.checkpoint().await
     }
 }
 
@@ -476,6 +862,11 @@ impl Room {
                 revision: 0,
                 operation: None,
             },
+            password_hash: None,
+            usage: Usage {
+                at_ms: now,
+                ..Usage::default()
+            },
             room_break: None,
             members: Vec::new(),
             host: String::new(),
@@ -491,6 +882,117 @@ impl Room {
             0
         };
         (self.playback.position_ms + elapsed).min(86_400_000)
+    }
+
+    fn record_usage(&mut self, now: u64) {
+        let elapsed = now.saturating_sub(self.usage.at_ms.max(self.created));
+        let watched = if matches!(self.playback.phase, PlaybackPhase::Scheduled | PlaybackPhase::Playing) {
+            now.saturating_sub(self.usage.at_ms.max(self.playback.at_ms).max(self.created))
+        } else {
+            0
+        };
+        self.usage.watched_ms += watched;
+        if self.usage.media.last().is_none_or(|entry| entry.media != self.media) {
+            if let Some(previous) = self.usage.media.last_mut() {
+                previous.ended_at_ms = Some(now);
+            }
+            if self.usage.media.len() == 256 {
+                self.usage.media.remove(0);
+            }
+            self.usage.media.push(MediaHistory {
+                media: self.media.clone(),
+                started_at_ms: now,
+                ended_at_ms: None,
+                last_watched_at_ms: None,
+                watched_ms: 0,
+            });
+        }
+        if watched > 0
+            && let Some(media) = self.usage.media.last_mut()
+        {
+            media.watched_ms += watched;
+            media.last_watched_at_ms = Some(now);
+        }
+        for member in &self.members {
+            let connected = member.connection.is_some();
+            let entry = self
+                .usage
+                .participants
+                .entry(member.id.clone())
+                .or_insert_with(|| ParticipantHistory {
+                    id: member.id.clone(),
+                    name: member.name.clone(),
+                    ip: member.ip,
+                    joined_at_ms: now,
+                    last_seen_at_ms: now,
+                    connected_ms: 0,
+                    watched_ms: 0,
+                    readiness: member.readiness,
+                    connected,
+                });
+            entry.ip = member.ip;
+            entry.readiness = member.readiness;
+            entry.connected = connected;
+            if connected {
+                entry.last_seen_at_ms = now;
+                entry.connected_ms += elapsed;
+                if member.readiness == Readiness::Ready {
+                    entry.watched_ms += watched;
+                }
+            }
+        }
+        if self.usage.participants.len() > 256
+            && let Some(oldest) = self
+                .usage
+                .participants
+                .values()
+                .filter(|guest| !guest.connected)
+                .min_by_key(|guest| guest.last_seen_at_ms)
+                .map(|guest| guest.id.clone())
+        {
+            self.usage.participants.remove(&oldest);
+        }
+        self.usage.at_ms = self.usage.at_ms.max(now);
+    }
+
+    fn record(&self, now: u64, closed: Option<&str>) -> RoomRecord {
+        let mut history = self.usage.media.clone();
+        if let (Some(_), Some(last)) = (closed, history.last_mut()) {
+            last.ended_at_ms = Some(now);
+        }
+        let mut participants = self.usage.participants.values().cloned().collect::<Vec<_>>();
+        participants.sort_by_key(|guest| (std::cmp::Reverse(guest.connected), guest.joined_at_ms));
+        if closed.is_some() {
+            for guest in &mut participants {
+                guest.connected = false;
+            }
+        }
+        RoomRecord {
+            id: self.id.clone(),
+            media: self.media.clone(),
+            host_id: self.host.clone(),
+            created_at_ms: self.created,
+            updated_at_ms: closed.map_or(self.active, |_| now),
+            closed_at_ms: closed.map(|_| now),
+            close_reason: closed.map(str::to_owned),
+            password_required: self.password_hash.is_some(),
+            settings: self.settings,
+            watched_ms: self.usage.watched_ms,
+            participants,
+            history,
+        }
+    }
+
+    fn set_settings(&mut self, settings: Settings, now: u64) -> Outcome {
+        if !(2..=16).contains(&settings.capacity)
+            || usize::from(settings.capacity) < self.members.len()
+            || !(15..=720).contains(&settings.lifetime_minutes)
+        {
+            return Err(ErrorCode::Invalid);
+        }
+        self.settings = settings;
+        self.reconcile(now, None, None);
+        Ok(())
     }
 
     fn reconcile(&mut self, now: u64, position: Option<u64>, operation: Option<String>) {
@@ -627,6 +1129,7 @@ impl Room {
                     return Ok(());
                 }
                 self.media.clone_from(media);
+                self.record_usage(now);
                 for member in &mut self.members {
                     if member.connection.is_some() {
                         member.readiness = Readiness::Transition;
@@ -635,14 +1138,7 @@ impl Room {
                 self.reconcile(now, Some(0), Some(frame.id.clone()));
             }
             Command::Settings { settings } if host => {
-                if !(2..=16).contains(&settings.capacity)
-                    || usize::from(settings.capacity) < self.members.len()
-                    || !(15..=720).contains(&settings.lifetime_minutes)
-                {
-                    return Err(ErrorCode::Invalid);
-                }
-                self.settings = *settings;
-                self.reconcile(now, None, None);
+                self.set_settings(*settings, now)?;
             }
             Command::Invite if host => {
                 if self.invitation.is_none() || self.invite_until <= now {
@@ -837,8 +1333,10 @@ impl Room {
             return;
         };
         if plan.active && plan.ends_at_ms.is_some_and(|at| at <= now) {
+            self.record_usage(now);
             self.finish_break(now, BreakNoticeKind::Ended, false);
         } else if !plan.active && plan.starts_at_ms.is_some_and(|at| at <= now) {
+            self.record_usage(now);
             self.start_break(now);
         } else {
             return;
@@ -846,9 +1344,12 @@ impl Room {
         self.changed(now);
     }
 
+    fn expires_at(&self) -> u64 {
+        (self.created + u64::from(self.settings.lifetime_minutes) * MINUTE).min(self.active + IDLE_LIFETIME)
+    }
+
     fn expired(&self, now: u64) -> bool {
-        now.saturating_sub(self.created) >= u64::from(self.settings.lifetime_minutes) * 60_000
-            || now.saturating_sub(self.active) >= IDLE_LIFETIME
+        now >= self.expires_at()
     }
 
     fn sweep(&mut self, now: u64, retention: u64) {
@@ -880,7 +1381,11 @@ impl Room {
     }
 
     fn remove(&mut self, index: usize, reason: &str, now: u64) {
+        self.record_usage(now);
         let member = self.members.remove(index);
+        if let Some(guest) = self.usage.participants.get_mut(&member.id) {
+            guest.connected = false;
+        }
         if let Some((_, sender)) = member.connection {
             let _ = sender.try_send(encode(Event::Closed { reason: reason.into() }));
         }
@@ -919,6 +1424,7 @@ impl Room {
                 })
                 .collect(),
             settings: self.settings,
+            password_required: Some(self.password_hash.is_some()),
             break_plan: self.room_break.as_ref().map(|value| value.plan.clone()),
             serial: self.serial,
             created_at_ms: self.created,
@@ -971,6 +1477,19 @@ impl Room {
         self.history
             .retain(|message| now.saturating_sub(message.at_ms) < retention);
     }
+}
+
+async fn encode_room_password(password: Option<&str>) -> Result<Option<String>, ErrorCode> {
+    let Some(password) = password else {
+        return Ok(None);
+    };
+    if !(4..=72).contains(&password.len()) || password.chars().any(char::is_control) {
+        return Err(ErrorCode::Invalid);
+    }
+    laravel::hash::make(password)
+        .await
+        .map(|hash| Some(hash.into_string()))
+        .map_err(|_| ErrorCode::Unavailable)
 }
 
 fn hash_token(value: &str) -> Result<[u8; 32], ErrorCode> {

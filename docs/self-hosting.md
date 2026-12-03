@@ -21,12 +21,24 @@ Set the extension server address to the HTTPS origin. If using an existing rever
 | `WATCH_PORT` | `8000` | Loopback host port in Compose or the local script |
 | `WATCH_DOMAIN` | `localhost` | Host served by the optional TLS profile |
 | `WATCH_EXTENSION_ORIGINS` | empty | Comma-separated exact extension origins. Empty accepts syntactically valid Chrome and Firefox extension origins |
+| `WATCH_ADMIN_PASSWORD` | empty | Operator password for `/admin` (16–72 bytes) |
+| `WATCH_TRUSTED_PROXIES` | unset for direct deployments | Comma-separated trusted reverse proxy IPs or CIDRs |
 | `WATCH_CHAT_RETENTION_SECONDS` | `900` | Memory-only chat retention, clamped to 60–3600 seconds |
 | `WATCH_LOG_LEVEL` | `info` | Compose application log level |
 | `DATABASE_URL` | volume-local SQLite file | Custom SQLite URL for direct deployment |
 | `APP_KEY` | generated and saved on first container startup | Laravel application key. Supply a secret through the deployment environment to override it |
 
 `GET /up` is the Laravel liveness check. `GET /api/watch` checks that the room store initialized and reports protocol version and aggregate counters. A reverse proxy may restrict metrics access if desired, but the extension needs the capability endpoint for setup. SQLite startup migrations run before the container starts accepting requests.
+
+## Administration
+
+Set `WATCH_ADMIN_PASSWORD` to a strong password between 16 and 72 bytes in the server environment or local `.env` file. Restart the server and open `/admin` on the same origin as the room service. A blank or invalid password disables the admin routes. Compose applies migrations at startup. Direct installations should run `cargo run --locked -- migrate` before starting the updated server. Set the production application URL to the HTTPS origin so session cookies are secure.
+
+If a reverse proxy terminates connections, configure `WATCH_TRUSTED_PROXIES` with the immediate proxy's IP or controlled CIDR. This lets Laravel resolve the participant's IP. Without trusted proxies, the panel shows the connecting peer's IP, which can be the proxy. Compose trusts its bundled Caddy's static address by default. If the default Docker subnet overlaps another network, set `WATCH_PROXY_SUBNET` and a `WATCH_CADDY_IP` within it. To use a different reverse proxy in Compose, explicitly set `WATCH_TRUSTED_PROXIES`.
+
+The dashboard lists active and recently watched rooms. Each room shows its content timeline, participants, connection IPs and timestamps, connected time, and playback duration. Playback duration measures elapsed synchronized playback time and excludes paused or blocked intervals and skipped portions. Room passwords are stored as hashes. Administrators can replace or remove them, change room settings, and close rooms. An IP ban removes matching participants from open rooms and blocks new room connections from that address, including reconnects.
+
+The dashboard also manages new room creation, concurrent room limits, default room capacity and lifetime, playback controls, and history and chat retention. These preferences are stored in SQLite. History defaults to 30 days from the room's last activity and starts when the updated server runs. Previously closed rooms cannot be reconstructed.
 
 ## Storage and recovery
 

@@ -1,0 +1,28 @@
+{% extends "admin.layout" %}
+{% from "admin.icons" import icon %}
+{% from "admin.components" import empty, media_label %}
+{% block title %}Son izlenenler{% endblock %}
+{% block breadcrumb %}<span>Geçmiş</span>{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>İzleme geçmişi</h1><p>Odalarda en son izlenen içerikleri, sürelerini ve oda ayrıntılarını gör.</p></div></div>
+{% with history_tab = "watch" %}{% include "admin.history_tabs" %}{% endwith %}
+<section class="section" aria-labelledby="recent-title">
+  <div class="section-head"><h2 id="recent-title">Son izlenenler</h2>{% if recent %}<small>{{ recent|length }} kayıt</small>{% endif %}</div>
+  {% if recent %}
+  <div class="scroll" tabindex="0" role="region" aria-label="Son izlenen içerikler">
+    <table>
+      <thead><tr><th scope="col">İçerik</th><th scope="col">İzleme süresi</th><th scope="col">Son izleme (UTC)</th><th scope="col" class="table-actions">Oda</th></tr></thead>
+      <tbody>{% for item in recent %}
+        <tr>
+          <td>{{ media_label(item.media, item.media.url, true) }}</td>
+          <td class="nowrap">{{ item.watched }}</td><td class="nowrap">{{ item.watch_date }}</td>
+          <td class="table-actions"><a class="button compact" href="/admin/rooms/{{ item.room }}">Oda ayrıntıları{{ icon("arrow", 14) }}</a></td>
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty("history", "Henüz izleme kaydı yok", "İzlenen içerikler oynatma süresiyle birlikte burada görünür.") }}
+  {% endif %}
+</section>
+{% endblock %}

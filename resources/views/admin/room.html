@@ -1,0 +1,89 @@
+{% extends "admin.layout" %}
+{% from "admin.icons" import icon %}
+{% from "admin.components" import empty, media_label, room_badges %}
+{% block title %}Oda ayrıntıları{% endblock %}
+{% block breadcrumb %}
+  {% if room.open %}<a href="/admin/rooms">Odalar</a>{% else %}<a href="/admin/history/rooms">Oda geçmişi</a>{% endif %}
+  <span aria-hidden="true">/</span><span>Oda ayrıntıları</span>
+{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>{{ room.media.platform }} odası</h1><p><code>{{ room.id }}</code></p></div>
+  <div class="actions">
+    {{ room_badges(room) }}
+    <a class="button" href="{{ room.media.url }}" target="_blank" rel="noopener noreferrer">İçeriği aç{{ icon("external", 16) }}</a>
+  </div>
+</div>
+<div class="stats" aria-label="Oda istatistikleri">
+  <div class="card"><span class="stat-icon">{{ icon("clock", 17) }}</span><small>İzleme süresi</small><strong>{{ room.watched }}</strong></div>
+  <div class="card"><span class="stat-icon teal">{{ icon("users", 17) }}</span><small>Katılımcılar</small><strong>{{ room.connected }} bağlı · {{ room.members }} kayıtlı</strong></div>
+  <div class="card"><span class="stat-icon">{{ icon("rooms", 17) }}</span><small>Oluşturulma (UTC)</small><span>{{ created }}</span></div>
+  <div class="card"><span class="stat-icon">{{ icon("history", 17) }}</span><small>{% if closed %}Kapanış (UTC){% else %}Son etkinlik (UTC){% endif %}</small><span>{{ closed or room.updated }}</span></div>
+</div>
+{% if reason %}<p class="muted">{{ reason }}</p>{% endif %}
+<section class="section" aria-labelledby="participants-title">
+  <h2 id="participants-title">Katılımcılar</h2>
+  {% if participants %}
+  <div class="scroll" tabindex="0" role="region" aria-label="Katılımcı listesi">
+  <table><thead><tr><th scope="col">Katılımcı</th><th scope="col">IP adresi</th><th scope="col">Durum</th><th scope="col">Katılma / Son bağlantı (UTC)</th><th scope="col">Bağlı / İzledi</th>{% if room.open %}<th scope="col" class="table-actions">İşlemler</th>{% endif %}</tr></thead>
+    <tbody>{% for member in participants %}<tr>
+      <td><span class="stack"><strong>{{ member.name }}</strong><code>{{ member.id }}</code>{% if member.host %}<small>Oda sahibi</small>{% endif %}</span></td>
+      <td>{% if member.ip %}<a href="/admin/{% if room.open %}rooms{% else %}history/rooms{% endif %}?ip={{ member.ip }}">{{ member.ip }}</a>{% else %}—{% endif %}</td>
+      <td><span class="badge{% if member.connected %} live{% endif %}"><span class="dot"></span>{% if member.connected %}{{ member.readiness }}{% else %}Çevrimdışı{% endif %}</span></td>
+      <td><span class="stack"><span>{{ member.joined }}</span><small>{{ member.seen }}</small></span></td>
+      <td><span class="stack"><span>{{ member.connected_time }}</span><small>{{ member.watched }}</small></span></td>
+      {% if room.open %}<td class="table-actions"><div class="actions">
+        {% if member.connected %}<form method="post" action="/admin/rooms/{{ room.id }}/participants/{{ member.id }}/remove">{{ csrf_field() }}<button type="submit" class="compact">Çıkar</button></form>{% endif %}
+        {% if member.ip %}<a class="button compact danger" href="/admin/bans?ip={{ member.ip }}">IP engelini yönet</a>{% endif %}
+      </div></td>{% endif %}
+    </tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}{{ empty("users", "Katılımcı kaydı bulunamadı", "") }}{% endif %}
+</section>
+<section class="section" aria-labelledby="history-title">
+  <h2 id="history-title">İçerik geçmişi</h2>
+  {% if history %}
+  <div class="scroll" tabindex="0" role="region" aria-label="İçerik geçmişi">
+  <table><thead><tr><th scope="col">İçerik</th><th scope="col">Başlama (UTC)</th><th scope="col">Bitiş (UTC)</th><th scope="col">İzlendi</th></tr></thead>
+    <tbody>{% for item in history %}<tr><td>{{ media_label(item.media, item.media.url, true) }}</td><td>{{ item.started }}</td><td>{{ item.ended or "—" }}</td><td>{{ item.watched }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}{{ empty("history", "İçerik geçmişi bulunamadı", "") }}{% endif %}
+</section>
+{% if room.open %}
+<section class="section" id="settings">
+  <h2>Oda ayarları</h2>
+  <form method="post" action="/admin/rooms/{{ room.id }}/settings" class="form-grid">
+    {{ csrf_field() }}
+    <div class="fields">
+      <label>Kapasite<input type="number" name="capacity" min="2" max="16" value="{{ settings.capacity }}" required></label>
+      <label>Oda ömrü (dk)<input type="number" name="lifetime_minutes" min="15" max="720" value="{{ settings.lifetime_minutes }}" required></label>
+      <label>Başlamak için herkes hazır olmalı<select name="strict"><option value="true"{% if settings.strict %} selected{% endif %}>Evet</option><option value="false"{% if not settings.strict %} selected{% endif %}>Hayır</option></select></label>
+      <label>Oynatma kontrolü<select name="host_only"><option value="false"{% if not settings.host_only %} selected{% endif %}>Tüm katılımcılar</option><option value="true"{% if settings.host_only %} selected{% endif %}>Yalnızca oda sahibi</option></select></label>
+    </div>
+    <button type="submit" class="primary">Oda ayarlarını kaydet</button>
+  </form>
+</section>
+<div class="two-columns">
+<section class="section">
+  <h2>Oda şifresi</h2>
+  <p class="muted small">Yeni katılımcılar davet bağlantısına ek olarak oda şifresini girer. Bağlı katılımcılar odada kalır.</p>
+  <div class="actions">
+    <form method="post" action="/admin/rooms/{{ room.id }}/password" class="form-grid">
+      {{ csrf_field() }}<label>Yeni oda şifresi<input type="password" name="password" autocomplete="new-password" minlength="4" maxlength="72" required></label>
+      <button type="submit">Şifreyi kaydet</button>
+    </form>
+    {% if room.protected %}<form method="post" action="/admin/rooms/{{ room.id }}/password/remove">{{ csrf_field() }}<button type="submit">Şifreyi kaldır</button></form>{% endif %}
+  </div>
+</section>
+<section class="section">
+  <h2>Odayı kapat</h2>
+  <details class="confirm">
+    <summary>Kapatma seçenekleri</summary>
+    <p class="muted small">Oda kapatıldığında tüm katılımcılar çıkarılır ve davet bağlantısı geçersiz olur.</p>
+    <form method="post" action="/admin/rooms/{{ room.id }}/close">{{ csrf_field() }}<button type="submit" class="danger">Odayı kapat</button></form>
+  </details>
+</section>
+</div>
+{% endif %}
+{% endblock %}

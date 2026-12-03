@@ -1,0 +1,34 @@
+{% extends "admin.layout" %}
+{% block title %}Sunucu ayarları{% endblock %}
+{% block breadcrumb %}<span>Ayarlar</span>{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Sunucu ayarları</h1><p>Oda sınırlarını, oynatma varsayılanlarını ve kayıtların saklama sürelerini düzenle.</p></div></div>
+<form method="post" action="/admin/settings" class="section form-grid">
+  {{ csrf_field() }}
+  <fieldset class="field-group">
+    <legend>Oda oluşturma ve kapasite</legend>
+    <div class="fields">
+      <label>Yeni oda oluşturma<select name="allow_room_creation"><option value="true"{% if settings.allow_room_creation %} selected{% endif %}>Açık</option><option value="false"{% if not settings.allow_room_creation %} selected{% endif %}>Kapalı</option></select></label>
+      <label>Eşzamanlı oda sınırı<input type="number" name="max_rooms" min="1" max="128" value="{{ settings.max_rooms }}" required></label>
+      <label>Varsayılan oda kapasitesi<input type="number" name="room_capacity" min="2" max="16" value="{{ settings.room_capacity }}" required></label>
+      <label>Varsayılan oda ömrü (dk)<input type="number" name="room_lifetime_minutes" min="15" max="720" value="{{ settings.room_lifetime_minutes }}" required></label>
+    </div>
+  </fieldset>
+  <fieldset class="field-group">
+    <legend>Oynatma</legend>
+    <div class="fields">
+      <label>Başlamak için herkes hazır olmalı<select name="strict_playback"><option value="true"{% if settings.strict_playback %} selected{% endif %}>Evet</option><option value="false"{% if not settings.strict_playback %} selected{% endif %}>Hayır</option></select></label>
+      <label>Oynatma kontrolü<select name="host_only"><option value="false"{% if not settings.host_only %} selected{% endif %}>Tüm katılımcılar</option><option value="true"{% if settings.host_only %} selected{% endif %}>Yalnızca oda sahibi</option></select></label>
+    </div>
+    <small>Oynatma varsayılanları yeni odalara uygulanır.</small>
+  </fieldset>
+  <fieldset class="field-group">
+    <legend>Veri saklama</legend>
+    <div class="fields">
+      <label>Oda geçmişi saklama (gün)<input type="number" name="history_retention_days" min="1" max="365" value="{{ settings.history_retention_days }}" required></label>
+      <label>Sohbet saklama (sn)<input type="number" name="chat_retention_seconds" min="60" max="3600" value="{{ settings.chat_retention_seconds }}" required></label>
+    </div>
+  </fieldset>
+  <button type="submit" class="primary">Ayarları kaydet</button>
+</form>
+{% endblock %}

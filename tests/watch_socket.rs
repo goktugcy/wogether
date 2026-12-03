@@ -1,5 +1,6 @@
 use app::watch::protocol::*;
 use futures_util::{SinkExt, StreamExt};
+use laravel::testing::prelude::*;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 use tokio::net::TcpStream;
@@ -15,11 +16,15 @@ struct Server {
 
 impl Server {
     async fn start() -> Self {
+        Self::start_for(app::testing::configure().create()).await
+    }
+
+    async fn start_for(app: Application) -> Self {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
         drop(listener);
         let task = tokio::spawn(async move {
-            app::testing::configure().create().serve(address).await.unwrap();
+            app.serve(address).await.unwrap();
         });
         tokio::time::timeout(Duration::from_secs(5), async {
             while TcpStream::connect(address).await.is_err() {
@@ -33,6 +38,13 @@ impl Server {
 
     async fn client(&self) -> Client {
         let (socket, _) = connect_async(self.request(ORIGIN)).await.unwrap();
+        Client(socket, 0)
+    }
+
+    async fn proxied_client(&self, ip: &str) -> Client {
+        let mut request = self.request(ORIGIN);
+        request.headers_mut().insert("X-Forwarded-For", ip.parse().unwrap());
+        let (socket, _) = connect_async(request).await.unwrap();
         Client(socket, 0)
     }
 
@@ -165,6 +177,7 @@ async fn guests_receive_reactions_and_breaks_but_only_hosts_can_cancel() {
     let (_, created) = create(&mut host, "Host", &"a".repeat(64)).await;
     guest
         .send(Command::Join {
+            password: None,
             credential: "b".repeat(64),
             invite: invite(&mut host).await,
             name: "Guest".into(),
@@ -280,6 +293,7 @@ async fn two_connections_coordinate_strict_playback_and_restore_a_guest() {
     let token = invite(&mut host).await;
     guest
         .send(Command::Join {
+            password: None,
             credential: "b".repeat(64),
             name: "Guest".into(),
             invite: token,
@@ -431,6 +445,7 @@ async fn private_invites_permissions_origins_and_input_are_enforced() {
     let mut guest = server.client().await;
     guest
         .send(Command::Join {
+            password: None,
             credential: "b".repeat(64),
             name: "Guest".into(),
             invite: stale_token,
@@ -449,6 +464,7 @@ async fn private_invites_permissions_origins_and_input_are_enforced() {
     let token = invite(&mut host).await;
     guest
         .send(Command::Join {
+            password: None,
             credential: "b".repeat(64),
             name: "Guest".into(),
             invite: token,
@@ -494,6 +510,7 @@ async fn local_loopback_load() {
             let mut guest = server.client().await;
             guest
                 .send(Command::Join {
+                    password: None,
                     credential: format!("{:064x}", room_index * 4 + member + 1),
                     name: format!("Guest {member}"),
                     invite: token.clone(),
@@ -646,6 +663,7 @@ async fn a_process_restart_restores_a_checkpoint_and_expires_old_invitations() {
     let mut guest = test_handle.client().await;
     guest
         .send(Command::Join {
+            password: None,
             credential: "f".repeat(64),
             name: "Guest".into(),
             invite: token,
@@ -662,4 +680,175 @@ async fn a_process_restart_restores_a_checkpoint_and_expires_old_invitations() {
     assert_eq!(resumed_id, host_id);
     assert_eq!(resumed.playback.position_ms, 13_500);
     assert_eq!(resumed.playback.intent, Intent::Pause);
+}
+
+#[tokio::test]
+async fn protected_invites_require_the_password_and_only_hosts_can_change_it() {
+    let server = Server::start().await;
+    let mut host = server.client().await;
+    let mut guest = server.client().await;
+    let (_, room) = create(&mut host, "Host", &"a".repeat(64)).await;
+    let token = invite(&mut host).await;
+    host.send(Command::SetPassword {
+        password: Some("screening-room".into()),
+    })
+    .await;
+    host.state(|state| state.password_required == Some(true)).await;
+
+    for (password, expected) in [
+        (None, ErrorCode::PasswordRequired),
+        (Some("another-password"), ErrorCode::IncorrectPassword),
+    ] {
+        guest
+            .send(Command::Join {
+                invite: token.clone(),
+                credential: "b".repeat(64),
+                name: "Guest".into(),
+                password: password.map(str::to_owned),
+            })
+            .await;
+        guest.error(expected).await;
+    }
+
+    guest
+        .send(Command::Join {
+            invite: token.clone(),
+            credential: "b".repeat(64),
+            name: "Guest".into(),
+            password: Some("screening-room".into()),
+        })
+        .await;
+    assert_eq!(guest.welcome().await.1.id, room.id);
+    guest.send(Command::SetPassword { password: None }).await;
+    guest.error(ErrorCode::Forbidden).await;
+
+    host.send(Command::SetPassword { password: None }).await;
+    host.state(|state| state.password_required == Some(false)).await;
+    let mut other_guest = server.client().await;
+    other_guest
+        .send(Command::Join {
+            invite: token,
+            credential: "c".repeat(64),
+            name: "Other guest".into(),
+            password: None,
+        })
+        .await;
+    assert_eq!(other_guest.welcome().await.1.id, room.id);
+}
+
+const OPERATOR_PASSWORD: &str = "test-operator-password";
+
+fn with_admin_and_proxy() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("WATCH_ADMIN_PASSWORD", OPERATOR_PASSWORD),
+            ("WATCH_TRUSTED_PROXIES", "127.0.0.1"),
+        ])
+        .create()
+}
+
+#[laravel::test(app = with_admin_and_proxy)]
+async fn the_operator_can_moderate_active_connections_and_review_archived_watch_time(app: Application) {
+    let server = Server::start_for(app.clone()).await;
+    let mut host = server.proxied_client("203.0.113.9").await;
+    let mut guest = server.proxied_client("198.51.100.4").await;
+    let (_, room) = create(&mut host, "Room host", &"a".repeat(64)).await;
+    let invite = invite(&mut host).await;
+    guest
+        .send(Command::Join {
+            invite: invite.clone(),
+            credential: "b".repeat(64),
+            name: "Banned guest".into(),
+            password: None,
+        })
+        .await;
+    guest.welcome().await;
+
+    let login = app.post("/admin/login").form([("password", OPERATOR_PASSWORD)]).await;
+    login.assert_redirect_to("/admin");
+    let detail = format!("/admin/rooms/{}", room.id);
+    app.get(&detail)
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .assert_see("203.0.113.9")
+        .assert_see("198.51.100.4");
+    app.post(format!("{detail}/password"))
+        .with_cookies_from(&login)
+        .form([("password", "moderated-room")])
+        .await
+        .assert_redirect_to(&detail);
+    host.state(|state| state.password_required == Some(true)).await;
+    app.get(&detail)
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .assert_see("Şifreli")
+        .assert_dont_see("moderated-room");
+    app.post("/admin/bans")
+        .with_cookies_from(&login)
+        .form([("ip", "198.51.100.4"), ("reason", "Spam")])
+        .await
+        .assert_redirect_to("/admin/bans");
+    guest
+        .find(|event| matches!(event, Event::Closed { .. }).then_some(()))
+        .await;
+
+    let mut banned = server.proxied_client("198.51.100.4").await;
+    banned
+        .send(Command::Join {
+            invite,
+            credential: "c".repeat(64),
+            name: "Banned guest".into(),
+            password: None,
+        })
+        .await;
+    banned.error(ErrorCode::Banned).await;
+
+    host.ready(&room.media, Readiness::Ready).await;
+    let ready = host
+        .state(|state| state.participants.len() == 1 && state.participants[0].readiness == Readiness::Ready)
+        .await;
+    host.send(Command::Seek {
+        revision: ready.playback.revision,
+        position_ms: 3_600_000,
+    })
+    .await;
+    host.state(|state| state.playback.position_ms == 3_600_000).await;
+    host.ready(&room.media, Readiness::Ready).await;
+    let seek = host
+        .state(|state| state.participants[0].readiness == Readiness::Ready)
+        .await;
+    host.send(Command::Play {
+        revision: seek.playback.revision,
+    })
+    .await;
+    let moving = host
+        .state(|state| state.playback.phase == PlaybackPhase::Scheduled)
+        .await;
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    host.send(Command::Pause {
+        revision: moving.playback.revision,
+    })
+    .await;
+    host.state(|state| state.playback.phase == PlaybackPhase::Paused).await;
+
+    app.post(format!("{detail}/close"))
+        .with_cookies_from(&login)
+        .await
+        .assert_redirect_to(&detail);
+    app.get(&detail)
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .assert_see("Kapalı")
+        .assert_see("Banned guest")
+        .assert_see("jNQXAC9IVRw")
+        .assert_see("1 sn")
+        .assert_dont_see("1 sa");
+    app.get("/admin/history/rooms?ip=198.51.100.4")
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .assert_see(&detail);
 }

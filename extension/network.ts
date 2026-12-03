@@ -104,6 +104,7 @@ function validRoom(value: unknown): boolean {
       || !integer(value.serial) || !integer(value.created_at_ms) || !validMedia(value.media)) return false;
   const { playback, settings, participants } = value;
   return (value.break_plan == null || validBreak(value.break_plan))
+    && (value.password_required === undefined || typeof value.password_required === 'boolean')
     && record(playback) && ['play', 'pause'].includes(String(playback.intent))
     && PHASES.includes(String(playback.phase)) && integer(playback.revision) && integer(playback.at_ms)
     && integer(playback.position_ms) && playback.position_ms <= 86_400_000
@@ -135,6 +136,10 @@ export const errorText: Record<string, string> = {
   unavailable: 'The room service is unavailable.',
   break_pending: 'This room already has a planned break.',
   break_active: 'Playback is paused for the room break.',
+  password_required: 'This room requires a password.',
+  incorrect_password: 'That room password is incorrect.',
+  banned: 'This IP address is blocked by the room server.',
+  creation_disabled: 'New rooms are disabled on this server.',
 };
 
 export function serverEvent(raw: unknown): Event | undefined {

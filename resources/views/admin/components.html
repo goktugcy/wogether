@@ -1,0 +1,39 @@
+{% from "admin.icons" import icon %}
+
+{% macro empty(symbol, title, message) %}
+<div class="empty">
+  <span class="empty-icon">{{ icon(symbol) }}</span>
+  <h3>{{ title }}</h3>
+  {% if message %}<p>{{ message }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro media_label(media, url, external=false) %}
+<div class="media">
+  <span class="provider-icon {{ media.platform|lower }}">{{ icon("play", 17) }}</span>
+  <span class="stack">
+    <a href="{{ url }}"{% if external %} target="_blank" rel="noopener noreferrer"{% endif %}><strong>{{ media.platform }}</strong></a>
+    <code>{{ media.id }}</code>
+  </span>
+</div>
+{% endmacro %}
+
+{% macro room_badges(room) %}
+<span class="badges">
+  <span class="badge{% if room.open %} live{% endif %}"><span class="dot"></span>{% if room.open %}Açık{% else %}Kapalı{% endif %}</span>
+  {% if room.protected %}<span class="badge protected">{{ icon("lock", 12) }}Şifreli</span>{% endif %}
+</span>
+{% endmacro %}
+
+{% macro ip_filter(action, ip, alternate, alternate_label) %}
+<form method="get" action="{{ action }}" class="filter-form" role="search">
+  <label>Katılımcı IP adresi<input type="text" name="ip" placeholder="203.0.113.8" value="{{ ip or '' }}" maxlength="45" spellcheck="false" required></label>
+  <div class="actions">
+    <button type="submit">{{ icon("search", 17) }}Ara</button>
+    {% if ip %}
+      <a class="button" href="{{ action }}">Temizle</a>
+      <a class="link-action" href="{{ alternate }}?ip={{ ip }}">{{ alternate_label }}{{ icon("arrow", 15) }}</a>
+    {% endif %}
+  </div>
+</form>
+{% endmacro %}

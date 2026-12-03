@@ -1,13 +1,26 @@
 use laravel::time::ToSpan;
 use laravel::{Application, foundation::ApplicationBuilder};
 
-use crate::{routes, watch::Rooms};
+use crate::{config::watch::Watch, http::handlers::admin_session::AdminAccess, routes, watch::Rooms};
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(laravel::db::migrations!("database/migrations"))
+        .with_middleware(|middleware, config| {
+            let watch = config.section::<Watch>();
+            if !watch.trusted_proxies.is_empty() {
+                middleware.trust_proxies(
+                    watch
+                        .trusted_proxies
+                        .iter()
+                        .map(|proxy| proxy.trim())
+                        .filter(|proxy| !proxy.is_empty() && *proxy != "*"),
+                );
+            }
+        })
         .with_services(|services| {
             services.singleton(async |_| Rooms::load().await);
+            services.singleton(async |_| AdminAccess::load().await);
         })
         .with_ticks(|ticks, _| {
             ticks

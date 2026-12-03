@@ -160,6 +160,9 @@ pub enum Command {
         credential: String,
         invite: String,
         name: String,
+        #[serde(default)]
+        #[ts(optional)]
+        password: Option<String>,
     },
     Resume {
         credential: String,
@@ -191,6 +194,9 @@ pub enum Command {
     },
     Settings {
         settings: Settings,
+    },
+    SetPassword {
+        password: Option<String>,
     },
     Invite,
     Revoke,
@@ -259,6 +265,9 @@ pub struct RoomState {
     pub playback: Playback,
     pub participants: Vec<Presence>,
     pub settings: Settings,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub password_required: Option<bool>,
     #[serde(default)]
     #[ts(optional = nullable)]
     pub break_plan: Option<BreakPlan>,
@@ -292,6 +301,10 @@ pub enum ErrorCode {
     Unavailable,
     BreakPending,
     BreakActive,
+    PasswordRequired,
+    IncorrectPassword,
+    Banned,
+    CreationDisabled,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]

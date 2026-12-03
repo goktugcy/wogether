@@ -1,0 +1,50 @@
+{% extends "admin.layout" %}
+{% from "admin.icons" import icon %}
+{% from "admin.components" import empty, media_label %}
+{% block toolbar %}<a class="button compact" href="/admin">{{ icon("refresh", 15) }}Yenile</a>{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Genel bakış</h1><p>Açık odaları ve son {{ retention }} günün izleme etkinliğini takip et.</p></div>
+</div>
+<div class="stats" aria-label="Sunucu istatistikleri">
+  <div class="card"><span class="stat-icon teal">{{ icon("rooms", 17) }}</span><small>Açık odalar</small><strong>{{ live_count }}</strong></div>
+  <div class="card"><span class="stat-icon teal">{{ icon("users", 17) }}</span><small>Bağlı katılımcılar</small><strong>{{ connected }}</strong></div>
+  <div class="card"><span class="stat-icon">{{ icon("archive", 17) }}</span><small>Kayıtlı odalar</small><strong>{{ total_rooms }}</strong></div>
+  <div class="card"><span class="stat-icon">{{ icon("clock", 17) }}</span><small>Toplam izleme süresi</small><strong>{{ total_watched }}</strong></div>
+</div>
+<div class="overview-grid">
+  <section class="section" aria-labelledby="recent-title">
+    <div class="section-head">
+      <h2 id="recent-title">Son izlenenler</h2>
+      <a class="link-action" href="/admin/history">Geçmişi aç{{ icon("arrow", 15) }}</a>
+    </div>
+    {% if recent %}
+      <ul class="recent-list">
+        {% for item in recent %}
+          <li>{{ media_label(item.media, "/admin/rooms/" ~ item.room) }}<span class="stack"><strong>{{ item.watched }}</strong><small>{{ item.watch_date }} UTC</small></span></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      {{ empty("history", "Henüz izleme kaydı yok", "Odada oynatma başladığında içerik ve izleme süresi burada görünür.") }}
+    {% endif %}
+  </section>
+  <section class="section distribution" aria-labelledby="platform-title">
+    <div class="stack"><h2 id="platform-title">Platform dağılımı</h2><small>Son izleme kayıtlarının süreleri</small></div>
+    <div class="ring{% if not sample_count %} empty-ring{% endif %}" style="--share: {{ platforms[0].share }}%" aria-hidden="true"><div><strong>{{ sample_count }}</strong><small>kayıt</small></div></div>
+    <ul class="legend">
+      {% for platform in platforms %}<li><span><i class="dot {{ platform.name|lower }}" aria-hidden="true"></i>{{ platform.name }}</span><strong>{{ platform.watched }}</strong></li>{% endfor %}
+    </ul>
+  </section>
+</div>
+<section class="section" aria-labelledby="rooms-title">
+  <div class="section-head">
+    <h2 id="rooms-title">Açık odalar</h2>
+    <a class="link-action" href="/admin/rooms">Tüm odalar{{ icon("arrow", 15) }}</a>
+  </div>
+  {% if active %}
+    {% with rows = active %}{% include "admin.room_table" %}{% endwith %}
+  {% else %}
+    {{ empty("rooms", "Şu anda açık oda yok", "Oda oluşturulduğunda ayrıntıları burada görünür.") }}
+  {% endif %}
+</section>
+{% endblock %}

@@ -546,3 +546,35 @@ test('two room clients play and pause native YouTube playback', async () => {
     await expect.poll(() => host.locator('#movie_player video').first().evaluate(node => (node as HTMLVideoElement).paused)).toBe(true);
   } finally { await close(); }
 });
+
+test('a protected invite prompts for the room password before opening the video', async () => {
+  const { context, options, close } = await setup();
+  try {
+    await fixture(context);
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    await clickShadowElement(host, node => node.nodeName === 'SUMMARY' && !!hasText(node, 'Room settings'), 'Room settings');
+    await clickShadowElement(host, node => node.nodeName === 'INPUT' && node.attributes?.includes('password') === true, 'Room password');
+    await host.keyboard.type('screening-room');
+    await extensionButton(host, 'Save password');
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'P' && !!hasText(node, 'Password protected'))).toBeTruthy();
+    await extensionButton(host, 'Invite');
+
+    const guest = await context.newPage();
+    await guest.goto(await readInvite(host), { waitUntil: 'commit' });
+    await expect(guest).toHaveURL(options);
+    const password = guest.getByLabel('Room password');
+    await expect(password).toBeVisible();
+    await password.fill('wrong-password');
+    await guest.getByRole('button', { name: 'Join room' }).click();
+    await expect(guest.getByRole('status')).toHaveText('That room password is incorrect.');
+    await expect(password).toHaveValue('');
+
+    await password.fill('screening-room');
+    await guest.getByRole('button', { name: 'Join room' }).click();
+    await expect(guest).toHaveURL(VIDEO);
+    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Play room'))).toBeTruthy();
+  } finally { await close(); }
+});

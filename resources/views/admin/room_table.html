@@ -1,0 +1,19 @@
+{% from "admin.icons" import icon %}
+{% from "admin.components" import media_label, room_badges %}
+<div class="scroll" tabindex="0" role="region" aria-label="Oda tablosu">
+  <table>
+    <thead><tr><th scope="col">İçerik</th><th scope="col">Durum</th><th scope="col">Katılımcılar</th><th scope="col">İzleme süresi</th><th scope="col">Son etkinlik (UTC)</th><th scope="col" class="table-actions">İşlem</th></tr></thead>
+    <tbody>
+      {% for room in rows %}
+      <tr>
+        <td>{{ media_label(room.media, "/admin/rooms/" ~ room.id) }}</td>
+        <td>{{ room_badges(room) }}</td>
+        <td class="nowrap">{% if room.open %}{{ room.connected }} bağlı · {% endif %}{{ room.members }} kayıtlı</td>
+        <td class="nowrap">{{ room.watched }}</td>
+        <td class="nowrap">{{ room.updated }}</td>
+        <td class="table-actions"><a class="button compact" href="/admin/rooms/{{ room.id }}">Ayrıntılar{{ icon("arrow", 14) }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

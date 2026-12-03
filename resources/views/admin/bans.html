@@ -1,0 +1,37 @@
+{% extends "admin.layout" %}
+{% from "admin.components" import empty %}
+{% block title %}IP engelleri{% endblock %}
+{% block breadcrumb %}<span>IP engelleri</span>{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>IP engelleri</h1><p>Engellenen IP’lerden gelen oturumlar sonlandırılır. Engel kaldırılana kadar yeni bağlantılar reddedilir.</p></div></div>
+<div class="two-columns">
+  <section class="section" aria-labelledby="ban-title">
+    <h2 id="ban-title">IP engelle</h2>
+    <form method="post" action="/admin/bans" class="form-grid">
+      {{ csrf_field() }}
+      <label>IP adresi<input name="ip" required maxlength="45" value="{{ ip or '' }}" placeholder="203.0.113.8" spellcheck="false"></label>
+      <label>Gerekçe <small>İsteğe bağlı</small><input name="reason" maxlength="160"></label>
+      <button type="submit" class="danger">IP’yi engelle</button>
+    </form>
+  </section>
+  <section class="section" aria-labelledby="blocked-title">
+    <div class="section-head"><h2 id="blocked-title">Engellenen adresler</h2><small>{{ bans|length }} kayıt</small></div>
+    {% if bans %}
+    <div class="scroll" tabindex="0" role="region" aria-label="Engellenen IP adresleri">
+      <table>
+        <thead><tr><th scope="col">IP ve gerekçe</th><th scope="col">Eklenme (UTC)</th><th scope="col" class="table-actions">İşlem</th></tr></thead>
+        <tbody>{% for ban in bans %}
+        <tr>
+          <td><span class="stack"><a class="mono" href="/admin/history/rooms?ip={{ ban.ip }}">{{ ban.ip }}</a><small>{{ ban.reason or "—" }}</small></span></td>
+          <td>{{ ban.created }}</td>
+          <td class="table-actions"><form method="post" action="/admin/bans/remove">{{ csrf_field() }}<input type="hidden" name="ip" value="{{ ban.ip }}"><button class="compact" type="submit">Engeli kaldır</button></form></td>
+        </tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty("shield", "Engellenen IP adresi yok", "") }}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

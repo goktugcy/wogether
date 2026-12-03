@@ -229,5 +229,12 @@
   },
   "messageLabel": {
     "message": "Mesaj"
-  }
+  },
+  "roomPassword": { "message": "Oda şifresi" },
+  "roomPasswordProtected": { "message": "Şifreli oda" },
+  "roomPasswordSave": { "message": "Şifreyi kaydet" },
+  "roomPasswordClear": { "message": "Şifreyi kaldır" },
+  "roomPasswordRequired": { "message": "Bu odaya katılmak için şifreyi gir." },
+  "roomPasswordIncorrect": { "message": "Oda şifresi yanlış." },
+  "roomPasswordLength": { "message": "4 ile 72 bayt arasında bir şifre gir." }
 }

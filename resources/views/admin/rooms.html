@@ -1,0 +1,21 @@
+{% extends "admin.layout" %}
+{% from "admin.components" import empty, ip_filter %}
+{% block title %}Odalar{% endblock %}
+{% block breadcrumb %}<span>Odalar</span>{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Odalar</h1><p>Açık odaları ve bağlı katılımcıları yönet.</p></div>
+  <span class="badge{% if live_count %} live{% endif %}"><span class="dot"></span>{{ live_count }} açık oda</span>
+</div>
+<section class="section" aria-labelledby="rooms-title">
+  <div class="section-head"><h2 id="rooms-title">Açık odalar</h2>{% if ip %}<small>{{ rows|length }} eşleşme</small>{% endif %}</div>
+  {{ ip_filter("/admin/rooms", ip, "/admin/history/rooms", "Bu IP’nin oda geçmişi") }}
+  {% if rows %}
+    {% include "admin.room_table" %}
+  {% elif ip %}
+    {{ empty("search", "Eşleşen açık oda yok", "Geçmiş bağlantıları görmek için bu IP’nin oda geçmişine bak.") }}
+  {% else %}
+    {{ empty("rooms", "Şu anda açık oda yok", "Oda oluşturulduğunda katılımcıları ve ayarları burada görebilirsin.") }}
+  {% endif %}
+</section>
+{% endblock %}

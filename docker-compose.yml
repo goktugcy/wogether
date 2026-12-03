@@ -5,6 +5,8 @@ services:
     stop_grace_period: 25s
     environment:
       APP_URL: ${WATCH_PUBLIC_URL:-http://127.0.0.1:8000}
+      WATCH_ADMIN_PASSWORD: ${WATCH_ADMIN_PASSWORD:-}
+      WATCH_TRUSTED_PROXIES: ${WATCH_TRUSTED_PROXIES-${WATCH_CADDY_IP:-172.30.225.2}}
       WATCH_EXTENSION_ORIGINS: ${WATCH_EXTENSION_ORIGINS:-}
       WATCH_CHAT_RETENTION_SECONDS: ${WATCH_CHAT_RETENTION_SECONDS:-900}
       LOG_LEVEL: ${WATCH_LOG_LEVEL:-info}
@@ -31,6 +33,9 @@ services:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+    networks:
+      default:
+        ipv4_address: ${WATCH_CADDY_IP:-172.30.225.2}
     depends_on:
       watch:
         condition: service_healthy
@@ -39,3 +44,9 @@ volumes:
   watch-data:
   caddy-data:
   caddy-config:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${WATCH_PROXY_SUBNET:-172.30.225.0/28}

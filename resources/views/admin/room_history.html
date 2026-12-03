@@ -1,0 +1,22 @@
+{% extends "admin.layout" %}
+{% from "admin.components" import empty, ip_filter %}
+{% block title %}Oda geçmişi{% endblock %}
+{% block breadcrumb %}<a href="/admin/history">Geçmiş</a><span aria-hidden="true">/</span><span>Oda geçmişi</span>{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Oda geçmişi</h1><p>Oda kayıtları son etkinlikten itibaren {{ retention }} gün saklanır.</p></div></div>
+{% with history_tab = "rooms" %}{% include "admin.history_tabs" %}{% endwith %}
+<section class="section" aria-labelledby="room-history-title">
+  <div class="section-head"><h2 id="room-history-title">Oda kayıtları</h2></div>
+  {{ ip_filter("/admin/history/rooms", ip, "/admin/rooms", "Bu IP’nin açık odaları") }}
+  {% if rows %}{% include "admin.room_table" %}{% else %}
+    {{ empty("archive", "Oda kaydı bulunamadı", "Filtreyi temizleyebilir veya önceki sayfaya dönebilirsin." if ip or previous else "Oda etkinlikleri kaydedildikçe burada görünür.") }}
+  {% endif %}
+  {% if previous or next %}
+  <nav class="pagination" aria-label="Geçmiş sayfaları">
+    {% if previous %}<a class="button compact" href="/admin/history/rooms?page={{ previous }}{{ ip_query }}">Önceki</a>{% endif %}
+    <small>Sayfa {{ page }}</small>
+    {% if next %}<a class="button compact" href="/admin/history/rooms?page={{ next }}{{ ip_query }}">Sonraki</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

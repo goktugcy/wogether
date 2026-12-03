@@ -107,6 +107,9 @@ time, .typing, .diagnostics, .system, .reaction-title { font-size: 12px; }
 .actions button { font-size: 11px; }
 summary { padding: 4px 0; color: #eae2fa; }
 summary span { color: #ede0ff; background: #48396a; padding: 1px 6px; border-radius: 6px; }
+.room-password { display: grid; gap: 6px; width: 100%; }
+.settings-list .room-password label { display: grid; }
+.room-password .actions { flex-wrap: wrap; }
 .settings-list { display: grid; gap: 6px; margin: 6px 0; justify-items: start; }
 .notice { background: #372943; border-radius: 9px; padding: 8px; overflow-wrap: anywhere; }
 @media (max-width: 620px) {

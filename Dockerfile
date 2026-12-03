@@ -20,6 +20,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=build /out/wogether /usr/local/bin/wogether
 COPY public/wogether.svg /app/public/wogether.svg
+COPY resources/views/admin /app/resources/views/admin
 COPY --chmod=0755 docker/entrypoint.sh /usr/local/bin/watch-entrypoint
 ENV APP_NAME=Wogether APP_ENV=production APP_DEBUG=false APP_URL=http://127.0.0.1:8000 \
     SERVER_HOST=0.0.0.0 SERVER_PORT=8000 SERVER_SHUTDOWN_TIMEOUT=10 \

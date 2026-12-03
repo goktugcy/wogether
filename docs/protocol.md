@@ -17,7 +17,7 @@ Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a t
 | `play`, `pause`, `seek` | Apply a transition using the current playback revision |
 | `media` | Host selects another media ID on the same platform |
 | `invite`, `revoke` | Host requests or invalidates the current invitation |
-| `settings`, `transfer`, `remove`, `close` | Host manages the room and its members |
+| `settings`, `set_password`, `transfer`, `remove`, `close` | Host manages the room and its members |
 | `leave` | End the current guest membership |
 | `chat`, `typing` | Send plain-text chat or temporary typing status |
 | `react` | Show one emoji at a random position for members of the room |
@@ -32,4 +32,4 @@ A playback revision changes when playback transitions or a playback operation su
 
 The server accepts at most 4 KiB per client message, up to 256 sockets and 128 rooms. Each room supports 2–16 members. Invitations expire after 30 minutes and are invalid after a server restart or host revocation. Rooms expire after their configured lifetime, or after 45 minutes without room activity. Command deduplication retains the 128 most recent successful IDs per participant in memory. The chat contract is bounded at 400 Unicode code points per message and the most recent 40 unexpired messages.
 
-An invitation uses `/join#<token>`. The fragment is passed from the user’s local browser UI to the extension and is exchanged on the authenticated transport. It stays out of the initial HTTP request and referrer. A bearer invitation can be shared with anyone who has the link, up to the configured room capacity.
+An invitation uses `/join#<token>`. The fragment is passed from the user’s local browser UI to the extension and is exchanged on the authenticated transport. It stays out of the initial HTTP request and referrer. A guest with a valid invitation can join an open room, up to capacity. In a password-protected room, the join command also needs `password`. Missing and incorrect values return `password_required` and `incorrect_password`. Room hosts send `set_password` with a new value (4–72 bytes) or null to clear it. Room snapshots report `password_required`. Existing members resume with their existing credential. An IP blocked by the operator receives `banned` when it tries to authenticate.

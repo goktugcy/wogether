@@ -8,6 +8,12 @@ import { translate as t } from '../../i18n';
 
 type Invitation = ReturnType<typeof invitation>;
 
+class RoomPasswordError extends Error {
+  constructor(incorrect: boolean) {
+    super(t(incorrect ? 'roomPasswordIncorrect' : 'roomPasswordRequired'));
+  }
+}
+
 function inviteFromHash() {
   try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; }
 }
@@ -20,6 +26,8 @@ function Options() {
   const [link, setLink] = useState(initialInvite);
   const [openingInvite, setOpeningInvite] = useState(!!initialInvite);
   const [setupInvite, setSetupInvite] = useState<Invitation>();
+  const [protectedInvite, setProtectedInvite] = useState<Invitation>();
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
 
@@ -35,7 +43,13 @@ function Options() {
       const allowed = await browser.permissions.contains({ origins: [`${invite.backend}/*`] });
       if (allowed && value.savedBackend === invite.backend) {
         await verifyServer(invite.backend);
-        await enterRoom(invite, value.name.trim() || 'Guest');
+        try {
+          await enterRoom(invite, value.name.trim() || 'Guest');
+        } catch (error) {
+          if (error instanceof RoomPasswordError) setProtectedInvite(invite);
+          setStatus(error instanceof Error ? error.message : 'The room could not be joined.');
+          setOpeningInvite(false);
+        }
       } else {
         setBackend(invite.backend);
         setSetupInvite(invite);
@@ -47,6 +61,11 @@ function Options() {
     });
   }, [initialInvite]);
 
+  function showJoinError(error: unknown, invite?: Invitation) {
+    if (error instanceof RoomPasswordError) setProtectedInvite(invite);
+    setStatus(error instanceof Error ? error.message : 'The room could not be joined.');
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -57,7 +76,8 @@ function Options() {
       await savePreferences({ backend: origin, name: name.trim(), diagnostics });
       if (setupInvite) {
         setStatus(t('joiningRoom'));
-        await enterRoom(setupInvite, name.trim());
+        try { await enterRoom(setupInvite, name.trim()); }
+        catch (error) { showJoinError(error, setupInvite); }
       } else {
         setStatus('Server verified. Settings saved.');
       }
@@ -68,15 +88,21 @@ function Options() {
   async function join(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
+    let invite = protectedInvite;
     try {
-      const invite = invitation(link);
-      await requestAccess(invite.backend);
+      if (!invite) {
+        invite = invitation(link);
+        await requestAccess(invite.backend);
+        await verifyServer(invite.backend);
+      }
       setStatus(t('joiningRoom'));
-      await verifyServer(invite.backend);
-      await enterRoom(invite, name.trim());
+      await enterRoom(invite, name.trim(), protectedInvite ? password : undefined);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'The room could not be joined.');
-    } finally { setBusy(false); }
+      showJoinError(error, invite);
+    } finally {
+      setBusy(false);
+      setPassword('');
+    }
   }
 
   if (openingInvite) return <main>
@@ -87,22 +113,28 @@ function Options() {
   return <main>
     <header>
       <h1 className="wordmark"><img src="/logo.svg" alt="" width="44" height="44" />{t('watchTogether')}</h1>
-      <p>{setupInvite ? t('invitationSetup') : 'Private watch rooms in Netflix and YouTube.'}</p>
+      {!protectedInvite && <p>{setupInvite ? t('invitationSetup') : 'Private watch rooms in Netflix and YouTube.'}</p>}
     </header>
     <label>{t('displayName')}<input required maxLength={32} value={name} onChange={event => setName(event.target.value)} /></label>
-    {!setupInvite && <form onSubmit={join}>
+    {protectedInvite && <form onSubmit={join}>
+      <h2>{t('joinHeading')}</h2>
+      <label>{t('roomPassword')}<input type="password" required autoFocus autoComplete="off" maxLength={72}
+        value={password} onChange={event => setPassword(event.target.value)} /></label>
+      <button disabled={busy || !name.trim() || !password}>{t('joinRoom')}</button>
+    </form>}
+    {!protectedInvite && !setupInvite && <form onSubmit={join}>
       <h2>{t('joinHeading')}</h2>
       <label>{t('invitationLink')}<input type="url" required value={link} onChange={event => setLink(event.target.value)} /></label>
       <button disabled={busy || !name.trim()}>{t('joinRoom')}</button>
     </form>}
-    <form onSubmit={save}>
+    {!protectedInvite && <form onSubmit={save}>
       <h2>{t('roomServer')}</h2>
       <label>{t('serverAddress')}<input type="url" required readOnly={!!setupInvite} placeholder="https://watch.example.com"
         value={backend} onChange={event => setBackend(event.target.value)} /></label>
       {!setupInvite && hostedBackend && <button type="button" className="secondary" onClick={() => setBackend(hostedBackend)}>Use hosted server</button>}
       <label className="check"><input type="checkbox" checked={diagnostics} onChange={event => setDiagnostics(event.target.checked)} /> Show connection diagnostics inside rooms</label>
       <button disabled={busy || !name.trim()}>{t('verifyAndSave')}</button>
-    </form>
+    </form>}
     <p role="status" className="status">{status}</p>
     <footer>Independent extension. No affiliation with Netflix or YouTube.</footer>
   </main>;
@@ -122,17 +154,17 @@ async function verifyServer(origin: string) {
       || service.websocket_path !== '/api/watch/socket') throw new Error('This server does not support the required protocol.');
 }
 
-async function enterRoom({ backend, token }: Invitation, name: string) {
+async function enterRoom({ backend, token }: Invitation, name: string, password?: string) {
   const tab = await browser.tabs.getCurrent();
   if (tab?.id === undefined) throw new Error('Open the invitation from the extension toolbar.');
   const guest = credential();
-  const state = await exchange(backend, token, guest, name);
+  const state = await exchange(backend, token, guest, name, password);
   await saveSession(tab.id, { backend, credential: guest, roomId: state.id });
   location.replace(mediaUrl(state.media));
 }
 
-function exchange(backend: string, invite: string, guest: string, name: string) {
-  const command = frame({ type: 'join', credential: guest, invite, name });
+function exchange(backend: string, invite: string, guest: string, name: string, password?: string) {
+  const command = frame({ type: 'join', credential: guest, invite, name, password });
   return new Promise<Extract<NonNullable<ReturnType<typeof serverEvent>>, { type: 'welcome' }>['state']>((resolve, reject) => {
     const socket = openSocket(backend);
     const timeout = setTimeout(() => { socket.close(); reject(new Error('The room did not answer.')); }, 8000);
@@ -144,7 +176,10 @@ function exchange(backend: string, invite: string, guest: string, name: string) 
         clearTimeout(timeout);
         socket.close();
       } else if (event?.type === 'error' && event.id === command.id) {
-        reject(new Error(errorText[event.code]));
+        const code = event.code;
+        reject(code === 'password_required' || code === 'incorrect_password'
+          ? new RoomPasswordError(code === 'incorrect_password')
+          : new Error(errorText[code]));
         clearTimeout(timeout);
         socket.close();
       }

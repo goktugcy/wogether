@@ -1,0 +1,19 @@
+{% extends "admin.layout" %}
+{% block title %}Yönetici girişi{% endblock %}
+{% block shell %}
+<main class="login-shell">
+  <section class="login" aria-labelledby="login-title">
+    <a class="brand" href="/admin"><span class="brand-mark"><img src="/wogether.svg" alt="" width="27" height="27"></span>Wogether</a>
+    <div class="page-heading"><div>
+      <h1 id="login-title">Yönetici girişi</h1>
+      <p>Sunucunuzu yönetmek için yönetici parolanızı girin.</p>
+    </div></div>
+    {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/admin/login" class="form-grid">
+      {{ csrf_field() }}
+      <label>Yönetici parolası<input type="password" name="password" autocomplete="current-password" required autofocus></label>
+      <button class="primary" type="submit">Giriş yap</button>
+    </form>
+  </section>
+</main>
+{% endblock %}

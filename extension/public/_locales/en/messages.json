@@ -229,5 +229,12 @@
   },
   "messageLabel": {
     "message": "Message"
-  }
+  },
+  "roomPassword": { "message": "Room password" },
+  "roomPasswordProtected": { "message": "Password protected" },
+  "roomPasswordSave": { "message": "Save password" },
+  "roomPasswordClear": { "message": "Remove password" },
+  "roomPasswordRequired": { "message": "This room requires a password." },
+  "roomPasswordIncorrect": { "message": "That room password is incorrect." },
+  "roomPasswordLength": { "message": "Use a password between 4 and 72 bytes." }
 }

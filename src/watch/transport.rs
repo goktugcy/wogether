@@ -4,7 +4,8 @@ use axum::Json;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{Html, IntoResponse, Response};
-use laravel::prelude::Inject;
+use laravel::context::Context;
+use laravel::prelude::{Inject, Request};
 use serde_json::json;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -35,7 +36,12 @@ pub async fn capabilities(rooms: Inject<Rooms>) -> Response {
         .into_response()
 }
 
-pub async fn connect(rooms: Inject<Rooms>, headers: HeaderMap, upgrade: WebSocketUpgrade) -> Response {
+pub async fn connect(
+    rooms: Inject<Rooms>,
+    headers: HeaderMap,
+    upgrade: WebSocketUpgrade,
+    request: Request,
+) -> Response {
     let origin = headers.get(header::ORIGIN).and_then(|value| value.to_str().ok());
     if !origin.is_some_and(|origin| valid_origin(origin, &rooms.extension_origins)) {
         return StatusCode::FORBIDDEN.into_response();
@@ -55,6 +61,8 @@ pub async fn connect(rooms: Inject<Rooms>, headers: HeaderMap, upgrade: WebSocke
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     let rooms = (*rooms).clone();
+    let ip = request.ip().to_canonical();
+    let context = Context::current().expect("handling a WebSocket request");
     upgrade
         .protocols([SUBPROTOCOL, LEGACY_SUBPROTOCOL])
         .max_frame_size(FRAME_LIMIT)
@@ -64,7 +72,7 @@ pub async fn connect(rooms: Inject<Rooms>, headers: HeaderMap, upgrade: WebSocke
         .max_write_buffer_size(96 * 1024)
         .on_upgrade(move |socket| async move {
             let _permit = permit;
-            serve(socket, rooms).await;
+            context.scope(serve(socket, rooms, ip)).await;
         })
 }
 
@@ -87,7 +95,7 @@ fn valid_origin(origin: &str, configured: &[String]) -> bool {
     })
 }
 
-async fn serve(mut socket: WebSocket, rooms: Rooms) {
+async fn serve(mut socket: WebSocket, rooms: Rooms, ip: std::net::IpAddr) {
     let id = NEXT_CONNECTION.fetch_add(1, Ordering::Relaxed);
     let cancel = CancellationToken::new();
     let (sender, mut queue) = mpsc::channel(24);
@@ -154,7 +162,7 @@ async fn serve(mut socket: WebSocket, rooms: Rooms) {
                     rooms.command(identity, frame, now, &out).await;
                     continue;
                 }
-                match rooms.authenticate(id, &out, frame.command, now) {
+                match rooms.authenticate(id, &out, frame.command, now, ip).await {
                     Ok(identity) => {
                         principal = Some(identity);
                         deadline = tokio::time::Instant::now() + HEARTBEAT_TIMEOUT;
