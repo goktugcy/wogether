@@ -1,4 +1,4 @@
-import type { ClientFrame, Command, Event, Media } from './protocol/generated';
+import type { ClientFrame, Command, Event, Media, ReactionEmoji } from './protocol/generated';
 
 export const VERSION = 1;
 const TOKEN = /^[0-9a-f]{64}$/;
@@ -6,6 +6,9 @@ const ROOM_ID = /^[0-9a-f]{32}$/;
 const MEMBER_ID = /^[0-9a-f]{24}$/;
 const READINESS = ['initializing', 'ready', 'buffering', 'seeking', 'advertisement', 'transition', 'playback_error', 'disconnected'];
 const PHASES = ['waiting', 'paused', 'blocked', 'scheduled', 'playing'];
+export const reactions = {
+  heart: '❤️', laugh: '😂', fire: '🔥', clap: '👏', surprise: '😮', party: '🎉',
+} satisfies Record<ReactionEmoji, string>;
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -33,7 +36,7 @@ export function invitation(value: string): { backend: string; token: string } {
   const url = new URL(value.trim());
   const token = url.hash.slice(1);
   if (url.pathname !== '/join' || url.search || url.username || url.password || !TOKEN.test(token)) {
-    throw new Error('Enter a valid Watch Together invitation link.');
+    throw new Error('Enter a valid Wogether invitation link.');
   }
   return { backend: normalizeBackend(url.origin), token };
 }
@@ -75,7 +78,7 @@ export function frame(command: Command, id: string = crypto.randomUUID()): Clien
 export function openSocket(backend: string): WebSocket {
   const url = new URL('/api/watch/socket', normalizeBackend(backend));
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-  return new WebSocket(url, 'watch-together.v1');
+  return new WebSocket(url, ['wogether.v1', 'watch-together.v1']);
 }
 
 function validMedia(value: unknown): boolean {
@@ -83,11 +86,25 @@ function validMedia(value: unknown): boolean {
     || value.platform === 'youtube' && matches(value.id, /^[\w-]{11}$/));
 }
 
+function validBreak(value: unknown): boolean {
+  if (!record(value) || !matches(value.id, MEMBER_ID) || !matches(value.planner_id, MEMBER_ID)
+      || typeof value.planner_name !== 'string' || value.planner_name.length > 64
+      || ![null, 0, 1, 5, 10, 20].includes(value.delay_minutes as number | null)
+      || !(value.note === null || typeof value.note === 'string' && value.note.length <= 480)
+      || typeof value.active !== 'boolean'
+      || !(value.starts_at_ms === null || integer(value.starts_at_ms))
+      || !(value.ends_at_ms === null || integer(value.ends_at_ms))) return false;
+  const end = value.end;
+  return record(end) && (end.type === 'manual' || end.type === 'until_host_resumes'
+    || end.type === 'timed' && integer(end.minutes) && [5, 10, 15, 20].includes(end.minutes));
+}
+
 function validRoom(value: unknown): boolean {
   if (!record(value) || !matches(value.id, ROOM_ID) || !matches(value.host_id, MEMBER_ID)
       || !integer(value.serial) || !integer(value.created_at_ms) || !validMedia(value.media)) return false;
   const { playback, settings, participants } = value;
-  return record(playback) && ['play', 'pause'].includes(String(playback.intent))
+  return (value.break_plan == null || validBreak(value.break_plan))
+    && record(playback) && ['play', 'pause'].includes(String(playback.intent))
     && PHASES.includes(String(playback.phase)) && integer(playback.revision) && integer(playback.at_ms)
     && integer(playback.position_ms) && playback.position_ms <= 86_400_000
     && (playback.operation === null || typeof playback.operation === 'string')
@@ -116,6 +133,8 @@ export const errorText: Record<string, string> = {
   stale: 'Playback changed before your command arrived. The room was refreshed.',
   rate_limited: 'Too many requests. Wait a moment and try again.',
   unavailable: 'The room service is unavailable.',
+  break_pending: 'This room already has a planned break.',
+  break_active: 'Playback is paused for the room break.',
 };
 
 export function serverEvent(raw: unknown): Event | undefined {
@@ -130,6 +149,9 @@ export function serverEvent(raw: unknown): Event | undefined {
         && Array.isArray(event.history) && event.history.length <= 40 && event.history.every(validChat); break;
       case 'state': valid = validRoom(event.state); break;
       case 'chat': valid = validChat(event.message); break;
+      case 'reaction': valid = typeof event.emoji === 'string' && Object.hasOwn(reactions, event.emoji); break;
+      case 'break_notice': valid = typeof event.kind === 'string'
+        && ['scheduled', 'started', 'ended', 'cancelled'].includes(event.kind) && validBreak(event.plan); break;
       case 'pong': valid = integer(event.server_ms) && integer(event.client_ms); break;
       case 'ack': valid = typeof event.id === 'string' && (event.revision === null || integer(event.revision)); break;
       case 'invite': valid = matches(event.token, TOKEN) && integer(event.expires_at_ms); break;

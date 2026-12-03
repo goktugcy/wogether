@@ -1,0 +1,55 @@
+:host { all: initial; pointer-events: none; }
+.effects {
+  position: fixed;
+  inset: 0 var(--watch-room-width, 0px) 0 0;
+  overflow: clip;
+  z-index: 2147483001;
+  pointer-events: none;
+}
+.room-toast {
+  position: absolute;
+  z-index: 1;
+  top: clamp(18px, 5vh, 56px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(30rem, calc(100% - 2rem));
+  box-sizing: border-box;
+  display: grid;
+  gap: 2px;
+  color: #f7f4ff;
+  background: #201c32;
+  border: 1px solid #8070ae;
+  border-top: 2px solid #baa9ff;
+  border-radius: 14px;
+  padding: 10px 20px 12px;
+  box-shadow: 0 12px 42px #080510b3;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font: 500 15px/1.45 system-ui, sans-serif;
+  animation: toast-appear 180ms ease-out both;
+}
+.room-toast strong { color: #c6bbff; font-size: 12px; letter-spacing: .04em; }
+.rain { position: absolute; inset: 0; }
+.particle {
+  position: absolute;
+  left: var(--left);
+  top: -76px;
+  font-size: var(--size);
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  animation: fall var(--fall) var(--delay) linear both;
+}
+@keyframes fall {
+  0% { opacity: 0; transform: translate3d(-50%, 0, 0); }
+  14%, 80% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--drift), calc(100dvh + 85px), 0) rotate(var(--spin)); }
+}
+@keyframes toast-appear {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-toast { animation: none; }
+  .particle { display: none; }
+  .particle:first-child { display: block; top: 25%; left: 50%; transform: translateX(-50%); animation: none; }
+}

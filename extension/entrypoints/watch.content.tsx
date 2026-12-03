@@ -4,6 +4,8 @@ import type { ChatMessage, Media } from '../protocol/generated';
 import { NetflixAdapter, netflixControls, type WatchControl } from '../adapters/netflix';
 import { YoutubeAdapter, youtubeControls } from '../adapters/youtube';
 import { Panel, type PanelState } from '../components/panel';
+import { emojiRain, RoomEffects, type BreakNotice, type RainBurst } from '../components/room-effects';
+import effectsCss from '../components/room-effects.css?inline';
 import panelCss from '../components/panel.css?inline';
 import '../components/room-layout.css';
 import watchButtonCss from '../components/watch-button.css?inline';
@@ -44,6 +46,7 @@ export default defineContentScript({
     const netflix = location.hostname === 'www.netflix.com';
     const Adapter = netflix ? NetflixAdapter : YoutubeAdapter;
     const label = translate('watchTogether');
+    const logo = browser.runtime.getURL('/indir.svg');
     const metrics = netflix ? document.createElement('canvas').getContext('2d') : null;
     const shell = document.createElement('div');
     shell.setAttribute('data-watch-room-panel', '');
@@ -58,6 +61,18 @@ export default defineContentScript({
     }
     document.body.append(shell);
     const root = createRoot(mount);
+    const effectsHost = document.createElement('div');
+    effectsHost.setAttribute('data-wogether-effects', '');
+    const effectsShadow = effectsHost.attachShadow({ mode: 'closed' });
+    const effectsStyle = document.createElement('style');
+    effectsStyle.textContent = effectsCss;
+    const effectsMount = document.createElement('div');
+    effectsShadow.append(effectsStyle, effectsMount);
+    document.body.append(effectsHost);
+    const effectsRoot = createRoot(effectsMount);
+    let notice: BreakNotice | undefined;
+    let bursts: RainBurst[] = [];
+    const renderEffects = () => effectsRoot.render(<RoomEffects notice={notice} bursts={bursts} />);
     const controls = new Map<HTMLElement, { host: HTMLElement; action: WatchControl }>();
     let state: PanelState = { status: 'idle', chat: [], diagnostics: false, pending: false };
     let collapsed = false;
@@ -108,10 +123,16 @@ export default defineContentScript({
       if (visible) document.documentElement.dataset.watchRoomLayout = 'expanded';
       else delete document.documentElement.dataset.watchRoomLayout;
     }
+    function fullscreenChanged() {
+      const fullscreen = document.fullscreenElement;
+      const host = fullscreen && !(fullscreen instanceof HTMLVideoElement) ? fullscreen : document.body;
+      host.append(effectsHost);
+      renderLayout();
+    }
     const collapse = (value: boolean) => { collapsed = value; render(); };
     function render() {
       renderLayout();
-      root.render(<Panel value={state} collapsed={collapsed} collapse={collapse}
+      root.render(<Panel value={state} logo={logo} collapsed={collapsed} collapse={collapse}
         send={send} retry={retry} options={options} inviteLink={inviteLink} />);
     }
 
@@ -127,13 +148,16 @@ export default defineContentScript({
       }
       if (updateMessage.kind === 'clock') {
         sync.clock(updateMessage.offset);
-        if (state.diagnostics) update({ latency: updateMessage.latency });
+        update({ clockOffset: updateMessage.offset, latency: state.diagnostics ? updateMessage.latency : undefined });
         return;
       }
       if (updateMessage.kind === 'connection') {
         sync.connection(updateMessage.status === 'connected');
         if (updateMessage.status === 'idle') {
           sync.clear();
+          notice = undefined;
+          bursts = [];
+          renderEffects();
           update({ status: 'idle', room: undefined, invite: undefined, chat: [], pending: false, message: updateMessage.message });
         } else {
           update({ status: updateMessage.status, message: updateMessage.message });
@@ -154,6 +178,22 @@ export default defineContentScript({
           }
           break;
         case 'chat': recordChat(event.message); break;
+        case 'break_notice':
+          notice = event;
+          renderEffects();
+          ctx.setTimeout(() => {
+            if (notice !== event) return;
+            notice = undefined;
+            renderEffects();
+          }, 7000);
+          break;
+        case 'reaction': {
+          const burst = emojiRain(event.emoji);
+          bursts = [...bursts.slice(-2), burst];
+          renderEffects();
+          ctx.setTimeout(() => { bursts = bursts.filter(item => item.id !== burst.id); renderEffects(); }, 3200);
+          break;
+        }
         case 'invite': update({ invite: { token: event.token, expires: event.expires_at_ms } }); break;
         case 'error':
           if (event.id === pendingChat) { pendingChat = undefined; update({ pending: false }); }
@@ -168,7 +208,7 @@ export default defineContentScript({
 
     function connect() {
       if (ctx.isInvalid) return;
-      const connection = browser.runtime.connect({ name: 'watch-together' });
+      const connection = browser.runtime.connect({ name: 'wogether' });
       port = connection;
       connection.onMessage.addListener(consume);
       connection.onDisconnect.addListener(() => {
@@ -286,7 +326,7 @@ export default defineContentScript({
     ctx.addEventListener(window, 'wxt:locationchange', markDirty);
     ctx.addEventListener(window, 'resize', markDirty);
     ctx.addEventListener(document, 'yt-navigate-finish', markDirty);
-    ctx.addEventListener(document, 'fullscreenchange', renderLayout);
+    ctx.addEventListener(document, 'fullscreenchange', fullscreenChanged);
     ctx.addEventListener(window, 'pageshow', () => { if (!port) connect(); markDirty(); });
     ctx.onInvalidated(() => {
       clearTimeout(reconnect);
@@ -298,6 +338,8 @@ export default defineContentScript({
       adapter.destroy();
       root.unmount();
       shell.remove();
+      effectsRoot.unmount();
+      effectsHost.remove();
       delete document.documentElement.dataset.watchRoomLayout;
       for (const { host } of controls.values()) host.remove();
     });

@@ -1,5 +1,5 @@
 html[data-watch-room-layout] {
-  --watch-room-width: min(340px, max(240px, 28vw), 44vw);
+  --watch-room-width: min(366px, max(255px, 29vw), 44vw);
 }
 
 html[data-watch-room-layout] :is(#appMountPoint, ytd-app) {
@@ -32,8 +32,8 @@ html[data-watch-room-layout] [data-watch-room-panel]:not([hidden]) {
   width: var(--watch-room-width);
   box-sizing: border-box;
   display: block;
-  background: #191a23;
-  border-inline-start: 1px solid #414358;
+  background: #14141f;
+  border-inline-start: 1px solid #39334d;
 }
 
 [data-watch-room-panel][hidden] {

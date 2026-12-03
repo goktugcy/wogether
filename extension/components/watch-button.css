@@ -5,9 +5,9 @@
 }
 
 button {
-  border: 1px solid #625a74;
+  border: 1px solid #8070a8;
   border-radius: 18px;
-  background: #282431;
+  background: #33294a;
   color: #faf5ff;
   padding: 7px 12px;
   min-height: 32px;
@@ -16,7 +16,7 @@ button {
   cursor: pointer;
 }
 
-button:hover { background: #3c334a; }
+button:hover { background: #4a3964; }
 button:focus-visible { outline: 2px solid #dec9ff; outline-offset: 2px; }
 
 :host(.compact), :host(.match-play) { margin: 0; flex: none; align-self: center; }
@@ -48,7 +48,7 @@ button:focus-visible { outline: 2px solid #dec9ff; outline-offset: 2px; }
   padding: 0;
   border: 2px solid rgb(255 255 255 / 55%);
   border-radius: var(--watch-control-border-radius, 50%);
-  background: #242126;
+  background: #312641;
 }
 
 :host(.compact) button:hover {

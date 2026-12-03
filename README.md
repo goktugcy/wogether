@@ -1,8 +1,8 @@
-# Watch Together
+# Wogether
 
-Watch native Netflix and YouTube players together in private rooms. The browser extension adds a Watch Together action and an in-page room panel. Each participant uses their own access to the streaming site. Your room server coordinates playback, chat, and presence.
+Watch native Netflix and YouTube players together in private rooms. The browser extension adds a Wogether action and an in-page room panel. Each participant uses their own access to the streaming site. Your room server coordinates playback, chat, and presence.
 
-Watch Together is an independent project. Netflix and YouTube are unaffiliated with it. The name is a working project identifier.
+Wogether is an independent project. Netflix and YouTube are unaffiliated with it.
 
 ## Run a local room server
 
@@ -24,10 +24,11 @@ npm ci
 npm run build
 ```
 
-1. In Chrome, Edge, or Brave, open the browser’s extensions page, enable developer mode, and load `extension/.output/chrome-mv3` as an unpacked extension. For Edge-specific packaging use `npm run zip:edge`.
-2. Open **Watch Together** from the toolbar. Enter `http://127.0.0.1:8000`, set your display name, and select **Verify and save**. Grant permission for the selected server.
-3. On Netflix, select **Watch Together** next to **Play** on the featured title or in the title details. In a compact preview, use the icon to the left of **My List**. You can also start a Netflix or YouTube video and use **Watch Together** on the video page. The room opens paused in a column beside the player. Select **Invite**, then **Copy**. Hide the panel with its minimize button and reopen it from the extension toolbar.
-4. Your guest opens the link. If they have already approved the room server, the extension takes them directly to the video. On first use, they select **Watch Together** in the toolbar and approve the server. Guests can also paste an invite into the extension settings. Once the participants are ready, select **Play room** or use the player controls.
+1. Build the package for your browser from `extension/`. Run `npm run zip:edge` for Edge and load `extension/.output/edge-mv3` from `edge://extensions`. For Chrome or Brave, run `npm run zip` and load `extension/.output/chrome-mv3`. Enable developer mode before loading the unpacked extension. After updating the package, reload the extension in the same browser.
+2. Open **Wogether** from the toolbar. Enter `http://127.0.0.1:8000`, set your display name, and select **Verify and save**. Grant permission for the selected server.
+3. On Netflix, select **Wogether** next to **Play** on the featured title or in the title details. In a compact preview, use the icon to the left of **My List**. You can also start a Netflix or YouTube video and use **Wogether** on the video page. The room opens paused in a column beside the player. Select **Invite**, then **Copy**. Hide the panel with its minimize button and reopen it from the extension toolbar.
+4. Your guest opens the link. On first use, Wogether opens setup with the server address filled in. They select **Verify and save** and approve the server to join. Later invitations from the saved server open the video directly. Guests can also paste an invite into the extension settings. Once the participants are ready, select **Play room** or use the player controls.
+5. Use **Take a break** to pause now, schedule a pause, or start it manually. Optional details stay in the room panel. The host can cancel a plan or end an active break. Choose an emoji in the room panel to send emoji rain to everyone.
 
 For Firefox, build with `npm run zip:firefox` and temporarily load `extension/.output/firefox-mv3/manifest.json` through `about:debugging#/runtime/this-firefox`. A normal Firefox installation requires an add-on signed by Mozilla. The project does not publish or sign packages automatically. See [Development and browser installation](docs/development.md).
 

@@ -6,10 +6,10 @@ export interface Session { backend: string; credential: string; roomId: string }
 export const hostedBackend = import.meta.env.WXT_HOSTED_URL?.trim() || '';
 const sessionKey = (tab: number) => `room:${tab}`;
 
-export async function preferences(): Promise<Preferences> {
+export async function preferences(): Promise<Preferences & { savedBackend?: string }> {
   const data = await browser.storage.local.get('preferences');
   const saved = data.preferences as Partial<Preferences> | undefined;
-  return { backend: hostedBackend, name: 'Guest', diagnostics: false, ...saved };
+  return { backend: hostedBackend, name: 'Guest', diagnostics: false, ...saved, savedBackend: saved?.backend };
 }
 
 export async function savePreferences(value: Preferences) {

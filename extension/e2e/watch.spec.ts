@@ -6,6 +6,7 @@ import type { browser } from 'wxt/browser';
 
 const BACKEND = 'http://127.0.0.1:8787';
 const VIDEO = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
+const BUNDLE = process.env.WATCH_TEST_BUNDLE === 'edge' ? 'edge-mv3' : 'chrome-mv3';
 
 function silentMedia() {
   const samples = 8000 * 20;
@@ -61,7 +62,7 @@ function hasLabel(node: Node, label: string) {
   return attributes.some((name, index) => index % 2 === 0 && name === 'aria-label' && attributes[index + 1] === label);
 }
 
-async function extensionButton(page: Page, name: string) {
+async function clickShadowElement(page: Page, match: (node: Node) => boolean, name: string) {
   const session = await page.context().newCDPSession(page);
   let point: { x: number; y: number } | undefined;
   try {
@@ -69,7 +70,7 @@ async function extensionButton(page: Page, name: string) {
     await expect.poll(async () => {
       const { root } = await session.send('DOM.getDocument', { depth: -1, pierce: true });
       function find(node: Node): number | undefined {
-        if (node.nodeName === 'BUTTON' && (hasText(node, name) || hasLabel(node, name))) return node.nodeId;
+        if (match(node)) return node.nodeId;
         for (const child of [...(node.children ?? []), ...(node.shadowRoots ?? [])]) {
           const result = find(child);
           if (result) return result;
@@ -96,17 +97,24 @@ async function extensionButton(page: Page, name: string) {
   } finally { await session.detach(); }
 }
 
-async function setup() {
+function extensionButton(page: Page, name: string) {
+  return clickShadowElement(page, node => node.nodeName === 'BUTTON' && !!(hasText(node, name) || hasLabel(node, name)), name);
+}
+
+async function setup(grantBackend = true) {
   const directory = await mkdtemp(join(tmpdir(), 'watch-chromium-'));
   const bundle = join(directory, 'extension');
-  await cp(resolve('.output/chrome-mv3'), bundle, { recursive: true });
+  await cp(resolve('.output', BUNDLE), bundle, { recursive: true });
+  // Keep label assertions consistent with Chromium's platform locale.
+  await rm(join(bundle, '_locales', 'tr'), { recursive: true, force: true });
   const manifestPath = join(bundle, 'manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   // Grant this fixture's loopback origin so headless Chromium has no permission dialog.
-  manifest.host_permissions = ['http://127.0.0.1/*'];
+  if (grantBackend) manifest.host_permissions = ['http://127.0.0.1/*'];
   await writeFile(manifestPath, JSON.stringify(manifest));
   const context = await chromium.launchPersistentContext(join(directory, 'profile'), {
     channel: 'chromium',
+    locale: 'en-US',
     timeout: 10_000,
     args: [`--disable-extensions-except=${bundle}`, `--load-extension=${bundle}`, '--autoplay-policy=no-user-gesture-required'],
   });
@@ -175,14 +183,14 @@ test('a direct invitation joins the guest session and synchronizes playback, ref
     const errors: string[] = [];
     host.on('pageerror', error => errors.push(error.message));
     await host.goto(VIDEO);
-    await expect.poll(() => shadowNode(host, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Watch Together'))).toBeTruthy();
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Wogether'))).toBeTruthy();
     await host.evaluate(() => {
       const buttons = document.querySelector('#top-level-buttons-computed')!;
       buttons.append(document.createElement('span'));
       document.dispatchEvent(new Event('yt-navigate-finish'));
     });
     await expect.poll(() => host.locator('#top-level-buttons-computed > span').count()).toBe(2);
-    await extensionButton(host, 'Watch Together');
+    await extensionButton(host, 'Wogether');
     await extensionButton(host, 'Invite');
     const guest = await joinGuest(context, await readInvite(host));
     await extensionButton(guest, 'Play room');
@@ -223,11 +231,108 @@ test('an expired invitation displays the room error with a manual retry', async 
       const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
       return chrome.permissions.contains({ origins: [`${origin}/*`] });
     }, BACKEND)).toBe(true);
+    await configureHost(context, options);
     const guest = await context.newPage();
     await guest.goto(`${BACKEND}/join#${'0'.repeat(64)}`, { waitUntil: 'commit' });
     await expect(guest).toHaveURL(options);
     await expect(guest.getByRole('status')).toHaveText('This room or invitation has expired.');
     await expect(guest.getByRole('button', { name: 'Join room' })).toBeEnabled();
+  } finally { await close(); }
+});
+
+test('a fresh install opens the server setup from an invite without host access', async () => {
+  const { context, options, worker, close } = await setup(false);
+  try {
+    await expect.poll(() => worker.evaluate(() => {
+      const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
+      return chrome.webNavigation.onCommitted.hasListeners();
+    })).toBe(true);
+    const guest = await context.newPage();
+    await guest.goto(`${BACKEND}/join#${'0'.repeat(64)}`, { waitUntil: 'commit' });
+    await expect(guest).toHaveURL(options);
+    await expect(guest.getByLabel('Server address')).toHaveValue(BACKEND);
+    await expect(guest.getByRole('button', { name: 'Verify and save' })).toBeEnabled();
+    await expect(guest.getByRole('button', { name: 'Join room' })).toHaveCount(0);
+    const allowed = await worker.evaluate(origin => {
+      const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
+      return chrome.permissions.contains({ origins: [`${origin}/*`] });
+    }, BACKEND);
+    expect(allowed).toBe(false);
+  } finally { await close(); }
+});
+
+test('first-time server setup keeps the Netflix invitation and saves access for later links', async () => {
+  const hostExtension = await setup();
+  try {
+    const guestExtension = await setup();
+    try {
+      const netflix = 'https://www.netflix.com/watch/80057281';
+      for (const context of [hostExtension.context, guestExtension.context]) {
+        await context.route(netflix, route => route.fulfill({ contentType: 'text/html', body: '<main data-uia="player"></main>' }));
+      }
+      await configureHost(hostExtension.context, hostExtension.options);
+      const host = await hostExtension.context.newPage();
+      await host.goto(netflix);
+      await extensionButton(host, 'Wogether');
+      await extensionButton(host, 'Invite');
+      const invite = await readInvite(host);
+
+      const guest = await guestExtension.context.newPage();
+      await guest.goto(invite, { waitUntil: 'commit' });
+      await expect(guest).toHaveURL(guestExtension.options);
+      await expect(guest.getByLabel('Server address')).toHaveValue(BACKEND);
+      await guest.getByRole('button', { name: 'Verify and save' }).click();
+      await expect(guest).toHaveURL(netflix);
+      await expect(guest.locator('[data-watch-room-panel]')).toBeVisible();
+
+      const next = await guestExtension.context.newPage();
+      await next.goto(invite, { waitUntil: 'commit' });
+      await expect(next).toHaveURL(netflix);
+      await expect(next.locator('[data-watch-room-panel]')).toBeVisible();
+    } finally { await guestExtension.close(); }
+  } finally { await hostExtension.close(); }
+});
+
+test('two room members see emoji rain, scheduled breaks, notes, and the host cancellation', async () => {
+  const { context, options, close } = await setup();
+  try {
+    await fixture(context);
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    await extensionButton(host, 'Invite');
+    const guest = await joinGuest(context, await readInvite(host));
+
+    await extensionButton(guest, 'Confetti');
+    const seesRain = (page: Page) => shadowNode(page, node => node.attributes?.includes('particle') === true);
+    await expect.poll(() => seesRain(host)).toBeTruthy();
+    await expect.poll(() => seesRain(guest)).toBeTruthy();
+
+    await extensionButton(guest, 'Take a break');
+    await extensionButton(guest, 'In 10 min');
+    await clickShadowElement(guest, node => node.nodeName === 'INPUT' && node.attributes?.includes('break-note') === true, 'Break details');
+    await guest.keyboard.type('Tea and snacks');
+    await extensionButton(guest, 'Schedule break');
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'SPAN'
+      && node.children?.some(child => child.nodeValue.includes('scheduled a break in 10 min.')) === true)).toBeTruthy();
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'P' && !!hasText(node, 'Tea and snacks'))).toBeTruthy();
+    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'P' && !!hasText(node, 'Tea and snacks'))).toBeTruthy();
+    expect(await shadowNode(guest, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Cancel break'))).toBeUndefined();
+    await extensionButton(host, 'Cancel break');
+    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'SPAN' && !!hasText(node, 'The host cancelled the break.'))).toBeTruthy();
+
+    await extensionButton(host, 'Play room');
+    const paused = (page: Page) => page.locator('video').evaluate(video => (video as HTMLVideoElement).paused);
+    await expect.poll(() => paused(host)).toBe(false);
+    await expect.poll(() => paused(guest)).toBe(false);
+    await extensionButton(host, 'Take a break');
+    await extensionButton(host, 'Start break');
+    await expect.poll(() => paused(host)).toBe(true);
+    await expect.poll(() => paused(guest)).toBe(true);
+    await extensionButton(host, 'End break');
+    await expect.poll(() => paused(host)).toBe(false);
+    await expect.poll(() => paused(guest)).toBe(false);
   } finally { await close(); }
 });
 
@@ -272,9 +377,9 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
     await expect(control).toBeVisible();
     expect(await control.boundingBox()).toMatchObject({ width: original!.width, height: original!.height });
     await expect(control).toHaveCSS('--watch-control-border-radius', '4px');
-    await expect.poll(() => shadowNode(host, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Watch Together'))).toBeTruthy();
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Wogether'))).toBeTruthy();
     await expect(host.locator('.previewModal--container > span')).toHaveCount(0);
-    await extensionButton(host, 'Watch Together');
+    await extensionButton(host, 'Wogether');
     await expect(host).toHaveURL(netflix);
     await extensionButton(host, 'Play room');
     const panel = host.locator('[data-watch-room-panel]');
@@ -295,7 +400,7 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
     await extensionButton(host, 'Collapse room');
     await expect(panel).toBeHidden();
     expect((await player.boundingBox())!.width).toBe(await host.evaluate(() => innerWidth));
-    await extensionButton(host, 'Watch Together');
+    await extensionButton(host, 'Wogether');
     await expect(host.locator('html')).toHaveAttribute('data-watch-room-layout', 'expanded');
     await extensionButton(host, 'Collapse room');
     const toggled = await worker.evaluate(async () => {
@@ -339,11 +444,11 @@ test('Netflix compact preview puts an accessible icon immediately before My List
     const placement = host.locator('#preview-actions > span.compact');
     await expect(placement).toBeVisible();
     await expect(host.locator('span.compact + #my-list')).toHaveCount(1);
-    await expect.poll(() => shadowNode(host, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Watch Together')
-      && !hasText(node, 'Watch Together'))).toBeTruthy();
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Wogether')
+      && !hasText(node, 'Wogether'))).toBeTruthy();
     expect(await placement.boundingBox()).toMatchObject({ width: 40, height: 40 });
     await expect(placement).toHaveCSS('--watch-control-border-radius', '50%');
-    await extensionButton(host, 'Watch Together');
+    await extensionButton(host, 'Wogether');
     await expect(host).toHaveURL(episode);
     await extensionButton(host, 'Invite');
   } finally { await close(); }
@@ -367,7 +472,7 @@ test('Netflix homepage adds a room button beside native Play and follows SPA pla
     await expect(control).toBeVisible();
     expect(await control.boundingBox()).toMatchObject({ width: 116, height: 48 });
     await expect(control).toHaveCSS('--watch-control-border-radius', '24px');
-    await extensionButton(host, 'Watch Together');
+    await extensionButton(host, 'Wogether');
     await expect(host).toHaveURL('https://www.netflix.com/watch/81661161');
     await extensionButton(host, 'Invite');
   } finally { await close(); }
@@ -378,7 +483,7 @@ async function diagnose(page: Page) {
   try {
     const { root } = await session.send('DOM.getDocument', { depth: -1, pierce: true });
     function panel(node: Node, inRoom = false): string[] {
-      const room = inRoom || node.attributes?.includes('Watch Together room');
+      const room = inRoom || node.attributes?.includes('Wogether room');
       if (room && node.nodeName === '#text' && node.nodeValue && node.nodeValue.trim().length < 90) return [node.nodeValue];
       return [...(node.children ?? []), ...(node.shadowRoots ?? [])].flatMap(child => panel(child, room));
     }
@@ -403,7 +508,7 @@ test('two room clients play and pause native YouTube playback', async () => {
     const host = await context.newPage();
     await host.goto(VIDEO, { waitUntil: 'domcontentloaded' });
     await expect(host.locator('#movie_player video')).toBeAttached();
-    await extensionButton(host, 'Watch Together');
+    await extensionButton(host, 'Wogether');
     await extensionButton(host, 'Invite');
     const guest = await joinGuest(context, await readInvite(host));
     await extensionButton(guest, 'Play room');

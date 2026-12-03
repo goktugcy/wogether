@@ -11,8 +11,12 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_ticks(|ticks, _| {
             ticks
+                .every(1.seconds(), Rooms::advance_breaks)
+                .name("wogether-room-breaks")
+                .when(|host| host.is_server());
+            ticks
                 .every(4.seconds(), Rooms::flush)
-                .name("watch-room-checkpoints")
+                .name("wogether-room-checkpoints")
                 .when(|host| host.is_server())
                 .immediately()
                 .run_on_shutdown();

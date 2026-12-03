@@ -1,4 +1,5 @@
 {
+    "name": "wogether",
     "private": true,
     "type": "module",
     "scripts": {

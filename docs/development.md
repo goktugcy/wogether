@@ -27,6 +27,8 @@ npx playwright install chromium
 npm run build
 npm run test:e2e
 WATCH_LIVE=1 npm run test:e2e
+npm run zip:edge
+WATCH_TEST_BUNDLE=edge npm run test:e2e
 ```
 
 The suite starts a temporary Laravel application on loopback port 8787, uses SQLite, and uses a separate Chromium profile. It grants the fixture server permission in a temporary copy of the extension manifest. The default suite uses deterministic page fixtures with a native media element. The opt-in suite reaches real YouTube and is subject to platform and network availability. Manual Firefox, Edge, Brave, and signed-in Netflix validation use the [manual test matrix](testing.md).

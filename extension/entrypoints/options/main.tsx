@@ -6,6 +6,8 @@ import { hostedBackend, preferences, savePreferences, saveSession } from '../../
 import './options.css';
 import { translate as t } from '../../i18n';
 
+type Invitation = ReturnType<typeof invitation>;
+
 function inviteFromHash() {
   try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; }
 }
@@ -17,7 +19,7 @@ function Options() {
   const [diagnostics, setDiagnostics] = useState(false);
   const [link, setLink] = useState(initialInvite);
   const [openingInvite, setOpeningInvite] = useState(!!initialInvite);
-  const [needsPermission, setNeedsPermission] = useState(false);
+  const [setupInvite, setSetupInvite] = useState<Invitation>();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
 
@@ -31,11 +33,12 @@ function Options() {
 
       const invite = invitation(initialInvite);
       const allowed = await browser.permissions.contains({ origins: [`${invite.backend}/*`] });
-      if (allowed) {
+      if (allowed && value.savedBackend === invite.backend) {
+        await verifyServer(invite.backend);
         await enterRoom(invite, value.name.trim() || 'Guest');
       } else {
-        setNeedsPermission(true);
-        setStatus(`Allow Watch Together to connect to ${invite.backend} to join this room.`);
+        setBackend(invite.backend);
+        setSetupInvite(invite);
         setOpeningInvite(false);
       }
     }).catch(error => {
@@ -52,7 +55,12 @@ function Options() {
       await requestAccess(origin);
       await verifyServer(origin);
       await savePreferences({ backend: origin, name: name.trim(), diagnostics });
-      setStatus('Server verified. Settings saved.');
+      if (setupInvite) {
+        setStatus(t('joiningRoom'));
+        await enterRoom(setupInvite, name.trim());
+      } else {
+        setStatus('Server verified. Settings saved.');
+      }
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not reach the server.'); }
     finally { setBusy(false); }
   }
@@ -63,8 +71,8 @@ function Options() {
     try {
       const invite = invitation(link);
       await requestAccess(invite.backend);
-      setNeedsPermission(false);
-      setStatus('Joining room…');
+      setStatus(t('joiningRoom'));
+      await verifyServer(invite.backend);
       await enterRoom(invite, name.trim());
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'The room could not be joined.');
@@ -72,22 +80,26 @@ function Options() {
   }
 
   if (openingInvite) return <main>
-    <h1>{t('watchTogether')}</h1>
-    <p role="status">Joining room…</p>
+    <h1 className="wordmark"><img src="/indir.svg" alt="" width="44" height="44" />{t('watchTogether')}</h1>
+    <p role="status">{t('joiningRoom')}</p>
   </main>;
 
   return <main>
-    <header><h1>{t('watchTogether')}</h1><p>Private watch rooms in Netflix and YouTube.</p></header>
+    <header>
+      <h1 className="wordmark"><img src="/indir.svg" alt="" width="44" height="44" />{t('watchTogether')}</h1>
+      <p>{setupInvite ? t('invitationSetup') : 'Private watch rooms in Netflix and YouTube.'}</p>
+    </header>
     <label>{t('displayName')}<input required maxLength={32} value={name} onChange={event => setName(event.target.value)} /></label>
-    <form onSubmit={join}>
+    {!setupInvite && <form onSubmit={join}>
       <h2>{t('joinHeading')}</h2>
       <label>{t('invitationLink')}<input type="url" required value={link} onChange={event => setLink(event.target.value)} /></label>
-      <button disabled={busy || !name.trim()}>{needsPermission ? 'Allow and join' : t('joinRoom')}</button>
-    </form>
+      <button disabled={busy || !name.trim()}>{t('joinRoom')}</button>
+    </form>}
     <form onSubmit={save}>
       <h2>{t('roomServer')}</h2>
-      <label>{t('serverAddress')}<input type="url" required placeholder="https://watch.example.com" value={backend} onChange={event => setBackend(event.target.value)} /></label>
-      {hostedBackend && <button type="button" className="secondary" onClick={() => setBackend(hostedBackend)}>Use hosted server</button>}
+      <label>{t('serverAddress')}<input type="url" required readOnly={!!setupInvite} placeholder="https://watch.example.com"
+        value={backend} onChange={event => setBackend(event.target.value)} /></label>
+      {!setupInvite && hostedBackend && <button type="button" className="secondary" onClick={() => setBackend(hostedBackend)}>Use hosted server</button>}
       <label className="check"><input type="checkbox" checked={diagnostics} onChange={event => setDiagnostics(event.target.checked)} /> Show connection diagnostics inside rooms</label>
       <button disabled={busy || !name.trim()}>{t('verifyAndSave')}</button>
     </form>
@@ -106,14 +118,13 @@ async function verifyServer(origin: string) {
     credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(6000),
   });
   const service = await response.json();
-  if (!response.ok || service?.service !== 'watch-together' || service.version !== VERSION
+  if (!response.ok || !['wogether', 'watch-together'].includes(service?.service) || service.version !== VERSION
       || service.websocket_path !== '/api/watch/socket') throw new Error('This server does not support the required protocol.');
 }
 
-async function enterRoom({ backend, token }: ReturnType<typeof invitation>, name: string) {
+async function enterRoom({ backend, token }: Invitation, name: string) {
   const tab = await browser.tabs.getCurrent();
   if (tab?.id === undefined) throw new Error('Open the invitation from the extension toolbar.');
-  await verifyServer(backend);
   const guest = credential();
   const state = await exchange(backend, token, guest, name);
   await saveSession(tab.id, { backend, credential: guest, roomId: state.id });

@@ -27,30 +27,31 @@ export default defineBackground(() => {
     if (openingInvitations.has(tab)) return;
     openingInvitations.add(tab);
     try {
-      const current = await browser.tabs.get(tab);
-      if ((current.pendingUrl ?? current.url) !== url) return;
+      const current = await browser.webNavigation.getFrame({ tabId: tab, frameId: 0 });
+      if (current?.url !== url || current.errorOccurred) return;
       await browser.tabs.update(tab, { url: `${optionsUrl}#${encodeURIComponent(url)}` });
     } finally {
       openingInvitations.delete(tab);
     }
   }
 
-  browser.tabs.onUpdated.addListener((tab, change, current) => {
-    const url = change.url ?? (change.status === 'complete' ? current.url : undefined);
-    const invite = invitationAddress(url);
-    if (!url || !invite) return;
-    void browser.permissions.contains({ origins: [`${invite.backend}/*`] }).then(allowed => {
-      if (allowed) return openInvitation(tab, url);
-    }).catch(() => { /* The invitation tab may have closed. */ });
-  });
+  const inviteFilter = { url: [
+    { schemes: ['https'], pathEquals: '/join' },
+    { schemes: ['http'], hostEquals: 'localhost', pathEquals: '/join' },
+    { schemes: ['http'], hostEquals: '127.0.0.1', pathEquals: '/join' },
+  ] };
+  function onInvitationNavigation({ frameId, tabId, url, transitionQualifiers }: {
+    frameId: number; tabId: number; url: string; transitionQualifiers?: string[];
+  }) {
+    if (frameId !== 0 || transitionQualifiers?.includes('forward_back') || !invitationAddress(url)) return;
+    void openInvitation(tabId, url).catch(() => { /* The invitation tab may have closed. */ });
+  }
+  browser.webNavigation.onCommitted.addListener(onInvitationNavigation, inviteFilter);
+  browser.webNavigation.onReferenceFragmentUpdated.addListener(onInvitationNavigation, inviteFilter);
 
   browser.action.onClicked.addListener(async tab => {
-    const invite = invitationAddress(tab.url);
-    if (tab.id !== undefined && tab.url && invite) {
-      try {
-        await browser.permissions.request({ origins: [`${invite.backend}/*`] });
-      } catch { /* The invitation page offers an explicit permission button. */ }
-      await openInvitation(tab.id, tab.url).catch(() => {});
+    if (tab.id !== undefined && tab.url && invitationAddress(tab.url)) {
+      await openInvitation(tab.id, tab.url).catch(() => { /* The invitation tab may have closed. */ });
       return;
     }
 
@@ -68,7 +69,7 @@ export default defineBackground(() => {
   browser.runtime.onConnect.addListener(port => {
     const tab = port.sender?.tab?.id;
     const url = port.sender?.url;
-    if (port.name !== 'watch-together' || tab === undefined || !url || port.sender?.frameId !== 0
+    if (port.name !== 'wogether' || tab === undefined || !url || port.sender?.frameId !== 0
         || !['https://www.netflix.com', 'https://www.youtube.com'].includes(new URL(url).origin)) {
       port.disconnect();
       return;

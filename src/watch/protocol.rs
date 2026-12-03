@@ -2,7 +2,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 pub const VERSION: u8 = 1;
-pub const SUBPROTOCOL: &str = "watch-together.v1";
+pub const SUBPROTOCOL: &str = "wogether.v1";
+pub const LEGACY_SUBPROTOCOL: &str = "watch-together.v1";
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -90,6 +91,49 @@ const fn default_lifetime() -> u16 {
     720
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum ReactionEmoji {
+    Heart,
+    Laugh,
+    Fire,
+    Clap,
+    Surprise,
+    Party,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum BreakEnd {
+    Timed { minutes: u8 },
+    Manual,
+    UntilHostResumes,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+pub struct BreakPlan {
+    pub id: String,
+    pub planner_id: String,
+    pub planner_name: String,
+    pub delay_minutes: Option<u8>,
+    pub end: BreakEnd,
+    pub note: Option<String>,
+    pub active: bool,
+    #[ts(type = "number | null")]
+    pub starts_at_ms: Option<u64>,
+    #[ts(type = "number | null")]
+    pub ends_at_ms: Option<u64>,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum BreakNoticeKind {
+    Scheduled,
+    Started,
+    Ended,
+    Cancelled,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct ClientFrame {
@@ -164,6 +208,23 @@ pub enum Command {
     Typing {
         active: bool,
     },
+    React {
+        emoji: ReactionEmoji,
+    },
+    ScheduleBreak {
+        delay_minutes: Option<u8>,
+        end: BreakEnd,
+        note: Option<String>,
+    },
+    StartBreak {
+        break_id: String,
+    },
+    EndBreak {
+        break_id: String,
+    },
+    CancelBreak {
+        break_id: String,
+    },
     Drift {
         milliseconds: i32,
     },
@@ -198,6 +259,9 @@ pub struct RoomState {
     pub playback: Playback,
     pub participants: Vec<Presence>,
     pub settings: Settings,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub break_plan: Option<BreakPlan>,
     #[ts(type = "number")]
     pub serial: u64,
     #[ts(type = "number")]
@@ -226,6 +290,8 @@ pub enum ErrorCode {
     Stale,
     RateLimited,
     Unavailable,
+    BreakPending,
+    BreakActive,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -263,6 +329,13 @@ pub enum Event {
     },
     Chat {
         message: ChatMessage,
+    },
+    Reaction {
+        emoji: ReactionEmoji,
+    },
+    BreakNotice {
+        kind: BreakNoticeKind,
+        plan: BreakPlan,
     },
     Error {
         id: Option<String>,

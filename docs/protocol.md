@@ -1,6 +1,6 @@
 # WebSocket protocol v1
 
-Connect to `/api/watch/socket` using the `watch-together.v1` subprotocol. Production backends use WSS via TLS termination. The extension sends its browser extension origin. Application authentication occurs inside the socket before room operations.
+Connect to `/api/watch/socket` using the `wogether.v1` subprotocol. The server also accepts the previous `watch-together.v1` identifier so existing clients can reconnect. Production backends use WSS via TLS termination. The extension sends its browser extension origin. Application authentication occurs inside the socket before room operations.
 
 Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a typed `command`. Server frames have `v` and a typed `event`. Rust definitions and generated TypeScript are described in [Protocol generation](../protocol/README.md).
 
@@ -20,11 +20,15 @@ Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a t
 | `settings`, `transfer`, `remove`, `close` | Host manages the room and its members |
 | `leave` | End the current guest membership |
 | `chat`, `typing` | Send plain-text chat or temporary typing status |
+| `react` | Broadcast a short emoji rain to members of the room |
+| `schedule_break`, `start_break`, `end_break`, `cancel_break` | Set and manage a shared break. The host can cancel a scheduled or active break |
 | `drift` | Report observed signed playback drift in milliseconds |
 
 `welcome` identifies the authenticated participant and delivers a room snapshot and recent history. `state` replaces the room snapshot, subject to its monotonically increasing serial. `ack` matches the command ID. `chat` delivers a message with a server-generated message ID and timestamp. `invite` carries a private token and expiry. `error` has an optional command ID and stable code. `closed` ends membership on the current connection. `pong` echoes the client timestamp and supplies server epoch time.
 
 A playback revision changes when playback transitions or a playback operation succeeds. Other changes can advance the room serial independently. Time values and positions use milliseconds. Position is fixed when the phase is paused or blocked. When playing, advance by the non-negative difference between the estimated server time and the anchor timestamp.
+
+`schedule_break` takes `delay_minutes` (0, 1, 5, 10, 20, or null for a manual start), `end` (`timed` with 5, 10, 15, or 20 minutes, `manual`, or `until_host_resumes`), and an optional plain-text `note` of up to 240 characters. The server applies the pause and any timed resume. `break_notice` announces scheduling, start, end, and cancellation. The current plan appears in room snapshots for reconnecting members. `reaction` is transient and is broadcast only to the current room. Each member can send one reaction every 1.4 seconds.
 
 The server accepts at most 4 KiB per client message, up to 256 sockets and 128 rooms. Each room supports 2–16 members. Invitations expire after 30 minutes and are invalid after a server restart or host revocation. Rooms expire after their configured lifetime, or after 45 minutes without room activity. Command deduplication retains the 128 most recent successful IDs per participant in memory. The chat contract is bounded at 400 Unicode code points per message and the most recent 40 unexpired messages.
 

@@ -18,6 +18,7 @@ const INVITE_LIFETIME: u64 = 30 * 60 * 1000;
 const MAX_ROOMS: usize = 128;
 const CHAT_LIMIT: usize = 40;
 const CHAT_LENGTH: usize = 400;
+const MINUTE: u64 = 60_000;
 #[derive(Clone)]
 pub(super) struct Outbox {
     pub(super) sender: mpsc::Sender<Arc<str>>,
@@ -79,6 +80,8 @@ struct Member {
     #[serde(skip)]
     last_chat: u64,
     #[serde(skip)]
+    last_reaction: u64,
+    #[serde(skip)]
     seen: VecDeque<String>,
 }
 
@@ -96,11 +99,19 @@ struct Room {
     active: u64,
     settings: Settings,
     playback: Playback,
+    #[serde(default)]
+    room_break: Option<RoomBreak>,
     members: Vec<Member>,
     host: String,
     serial: u64,
     #[serde(skip)]
     history: VecDeque<ChatMessage>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct RoomBreak {
+    plan: BreakPlan,
+    resume_playback: bool,
 }
 
 impl Rooms {
@@ -154,6 +165,15 @@ impl Rooms {
 
     pub async fn flush(rooms: Inject<Self>) -> laravel::Result<()> {
         rooms.checkpoint().await
+    }
+
+    pub async fn advance_breaks(rooms: Inject<Self>) {
+        let now = clock_ms();
+        for room in rooms.rooms.lock().unwrap().values_mut() {
+            if !room.expired(now) {
+                room.advance_break(now);
+            }
+        }
     }
 
     async fn checkpoint(&self) -> laravel::Result<()> {
@@ -280,6 +300,7 @@ impl Rooms {
                 offline_since: 0,
                 typing_until: 0,
                 last_chat: 0,
+                last_reaction: 0,
                 seen: VecDeque::new(),
             });
             room.members.len() - 1
@@ -357,6 +378,7 @@ impl Rooms {
             }));
             return;
         };
+        room.advance_break(now);
         let duplicate = room.members[index].seen.contains(&frame.id);
         let close = !duplicate && matches!(frame.command, Command::Close) && principal.participant == room.host;
         let result = if duplicate {
@@ -456,6 +478,7 @@ impl Room {
                 revision: 0,
                 operation: None,
             },
+            room_break: None,
             members: Vec::new(),
             host: String::new(),
             serial: 0,
@@ -477,7 +500,12 @@ impl Room {
         let can_play = ready > 0 && (!self.settings.strict || ready == self.members.len());
         let moving = matches!(self.playback.phase, PlaybackPhase::Scheduled | PlaybackPhase::Playing);
         let phase = match (self.playback.intent, can_play, moving && position.is_none()) {
-            (Intent::Pause, _, _) if self.playback.revision == 0 && ready == 0 && operation.is_none() => {
+            (Intent::Pause, _, _)
+                if self.playback.revision == 0
+                    && ready == 0
+                    && operation.is_none()
+                    && self.room_break.as_ref().is_none_or(|value| !value.plan.active) =>
+            {
                 PlaybackPhase::Waiting
             }
             (Intent::Pause, _, _) => PlaybackPhase::Paused,
@@ -555,6 +583,14 @@ impl Room {
                 }
                 let position = match frame.command {
                     Command::Play { .. } => {
+                        if let Some(break_plan) = self.room_break.as_ref().filter(|value| value.plan.active) {
+                            if !host || break_plan.plan.end != BreakEnd::UntilHostResumes {
+                                return Err(ErrorCode::BreakActive);
+                            }
+                            self.finish_break(now, BreakNoticeKind::Ended, true);
+                            self.changed(now);
+                            return Ok(());
+                        }
                         self.playback.intent = Intent::Play;
                         None
                     }
@@ -668,17 +704,147 @@ impl Room {
                 }
                 self.members[index].typing_until = if *active { now + 4_000 } else { 0 };
             }
+            Command::React { emoji } => {
+                if now.saturating_sub(member.last_reaction) < 1_400 {
+                    return Err(ErrorCode::RateLimited);
+                }
+                self.members[index].last_reaction = now;
+                self.active = now;
+                self.broadcast(Event::Reaction { emoji: *emoji });
+                return Ok(());
+            }
+            Command::ScheduleBreak {
+                delay_minutes,
+                end,
+                note,
+            } => {
+                if self.room_break.is_some() {
+                    return Err(ErrorCode::BreakPending);
+                }
+                if !matches!(delay_minutes, None | Some(0 | 1 | 5 | 10 | 20))
+                    || matches!(end, BreakEnd::Timed { minutes } if !matches!(minutes, 5 | 10 | 15 | 20))
+                {
+                    return Err(ErrorCode::Invalid);
+                }
+                let note = note
+                    .as_deref()
+                    .filter(|text| !text.trim().is_empty())
+                    .map(|text| checked_text(text, 240))
+                    .transpose()?;
+                let plan = BreakPlan {
+                    id: token()?[..24].into(),
+                    planner_id: member.id.clone(),
+                    planner_name: name,
+                    delay_minutes: *delay_minutes,
+                    end: *end,
+                    note,
+                    active: false,
+                    starts_at_ms: delay_minutes.map(|minutes| now + u64::from(minutes) * MINUTE),
+                    ends_at_ms: None,
+                };
+                self.room_break = Some(RoomBreak {
+                    plan: plan.clone(),
+                    resume_playback: false,
+                });
+                if *delay_minutes == Some(0) {
+                    self.start_break(now);
+                } else {
+                    self.broadcast(Event::BreakNotice {
+                        kind: BreakNoticeKind::Scheduled,
+                        plan,
+                    });
+                }
+            }
+            Command::StartBreak { break_id } => {
+                let plan = self.break_for(break_id)?;
+                if !host && plan.planner_id != member.id {
+                    return Err(ErrorCode::Forbidden);
+                }
+                if plan.active {
+                    return Err(ErrorCode::BreakActive);
+                }
+                self.start_break(now);
+            }
+            Command::EndBreak { break_id } => {
+                let plan = self.break_for(break_id)?;
+                if !host && (plan.end != BreakEnd::Manual || plan.planner_id != member.id) {
+                    return Err(ErrorCode::Forbidden);
+                }
+                if !plan.active {
+                    return Err(ErrorCode::Invalid);
+                }
+                self.finish_break(now, BreakNoticeKind::Ended, plan.end == BreakEnd::UntilHostResumes);
+            }
+            Command::CancelBreak { break_id } if host => {
+                self.break_for(break_id)?;
+                self.finish_break(now, BreakNoticeKind::Cancelled, false);
+            }
             Command::Settings { .. }
             | Command::Invite
             | Command::Revoke
             | Command::Transfer { .. }
             | Command::Remove { .. }
+            | Command::CancelBreak { .. }
             | Command::Close => return Err(ErrorCode::Forbidden),
             _ => return Err(ErrorCode::Invalid),
         }
         self.active = now;
         self.changed(now);
         Ok(())
+    }
+
+    fn break_for(&self, id: &str) -> Result<&BreakPlan, ErrorCode> {
+        self.room_break
+            .as_ref()
+            .map(|value| &value.plan)
+            .filter(|plan| plan.id == id)
+            .ok_or(ErrorCode::Stale)
+    }
+
+    fn start_break(&mut self, now: u64) {
+        let Some(value) = self.room_break.as_mut() else {
+            return;
+        };
+        value.resume_playback = self.playback.intent == Intent::Play;
+        value.plan.active = true;
+        value.plan.starts_at_ms = Some(now);
+        if let BreakEnd::Timed { minutes } = value.plan.end {
+            value.plan.ends_at_ms = Some(now + u64::from(minutes) * MINUTE);
+        }
+        let plan = value.plan.clone();
+        self.playback.intent = Intent::Pause;
+        self.reconcile(now, None, None);
+        self.active = now;
+        self.broadcast(Event::BreakNotice {
+            kind: BreakNoticeKind::Started,
+            plan,
+        });
+    }
+
+    fn finish_break(&mut self, now: u64, kind: BreakNoticeKind, play: bool) {
+        let Some(value) = self.room_break.take() else {
+            return;
+        };
+        if value.plan.active && (play || value.resume_playback) {
+            self.playback.intent = Intent::Play;
+            self.reconcile(now, None, None);
+        }
+        self.active = now;
+        self.broadcast(Event::BreakNotice { kind, plan: value.plan });
+    }
+
+    fn advance_break(&mut self, now: u64) {
+        let Some(plan) = self.room_break.as_ref().map(|value| &value.plan) else {
+            return;
+        };
+        if plan.active && plan.ends_at_ms.is_some_and(|at| at <= now) {
+            self.finish_break(now, BreakNoticeKind::Ended, false);
+        } else if !plan.active && plan.starts_at_ms.is_some_and(|at| at <= now) {
+            self.start_break(now);
+        } else {
+            return;
+        }
+        self.changed(now);
     }
 
     fn expired(&self, now: u64) -> bool {
@@ -754,6 +920,7 @@ impl Room {
                 })
                 .collect(),
             settings: self.settings,
+            break_plan: self.room_break.as_ref().map(|value| value.plan.clone()),
             serial: self.serial,
             created_at_ms: self.created,
         }
@@ -836,6 +1003,55 @@ fn checked_text(text: &str, limit: usize) -> Result<String, ErrorCode> {
         return Err(ErrorCode::Invalid);
     }
     Ok(text.to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn timed_break_freezes_position_and_restores_the_previous_playback_intent() {
+        let starts = 10 * MINUTE;
+        let mut room = Room::new(
+            Media {
+                platform: Platform::Netflix,
+                id: "81696435".into(),
+            },
+            8000,
+            starts - 2000,
+        )
+        .unwrap();
+        room.playback.intent = Intent::Play;
+        room.playback.phase = PlaybackPhase::Playing;
+        room.room_break = Some(RoomBreak {
+            resume_playback: false,
+            plan: BreakPlan {
+                id: "break".into(),
+                planner_id: "guest".into(),
+                planner_name: "Guest".into(),
+                delay_minutes: Some(10),
+                end: BreakEnd::Timed { minutes: 5 },
+                note: None,
+                active: false,
+                starts_at_ms: Some(starts),
+                ends_at_ms: None,
+            },
+        });
+
+        room.advance_break(starts - 1);
+        assert!(!room.snapshot(starts - 1).break_plan.unwrap().active);
+        room.advance_break(starts);
+        let plan = room.snapshot(starts).break_plan.unwrap();
+        assert!(plan.active);
+        assert_eq!(plan.ends_at_ms, Some(starts + 5 * MINUTE));
+        assert_eq!(room.playback.phase, PlaybackPhase::Paused);
+        assert_eq!(room.position(starts + MINUTE), 10_000);
+
+        room.advance_break(starts + 5 * MINUTE);
+        assert!(room.room_break.is_none());
+        assert_eq!(room.playback.intent, Intent::Play);
+        assert_eq!(room.playback.position_ms, 10_000);
+    }
 }
 
 fn unique_name(name: &str, members: &[Member]) -> String {

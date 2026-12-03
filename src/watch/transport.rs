@@ -23,7 +23,7 @@ pub async fn capabilities(rooms: Inject<Rooms>) -> Response {
     (
         [(header::CACHE_CONTROL, "no-store")],
         Json(json!({
-            "service": "watch-together", "version": VERSION, "websocket_path": "/api/watch/socket",
+            "service": "wogether", "version": VERSION, "websocket_path": "/api/watch/socket",
             "rooms": room_count, "connections": connections,
             "socket_errors": metrics.socket_errors.load(Ordering::Relaxed),
             "reconnects": metrics.reconnects.load(Ordering::Relaxed),
@@ -43,7 +43,11 @@ pub async fn connect(rooms: Inject<Rooms>, headers: HeaderMap, upgrade: WebSocke
     if !headers
         .get(header::SEC_WEBSOCKET_PROTOCOL)
         .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value.split(',').any(|item| item.trim() == SUBPROTOCOL))
+        .is_some_and(|value| {
+            value
+                .split(',')
+                .any(|item| matches!(item.trim(), SUBPROTOCOL | LEGACY_SUBPROTOCOL))
+        })
     {
         return StatusCode::UPGRADE_REQUIRED.into_response();
     }
@@ -52,7 +56,7 @@ pub async fn connect(rooms: Inject<Rooms>, headers: HeaderMap, upgrade: WebSocke
     };
     let rooms = (*rooms).clone();
     upgrade
-        .protocols([SUBPROTOCOL])
+        .protocols([SUBPROTOCOL, LEGACY_SUBPROTOCOL])
         .max_frame_size(FRAME_LIMIT)
         .max_message_size(FRAME_LIMIT)
         .read_buffer_size(8 * 1024)
@@ -201,7 +205,7 @@ pub async fn join_page() -> Response {
             (header::REFERRER_POLICY, "no-referrer"),
             (
                 header::CONTENT_SECURITY_POLICY,
-                "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+                "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
             ),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
         ],

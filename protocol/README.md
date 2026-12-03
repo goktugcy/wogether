@@ -1,4 +1,4 @@
-# Watch Together protocol
+# Wogether protocol
 
 The Rust protocol types live in `src/watch/protocol.rs`. The extension consumes `extension/protocol/generated.ts`. Regenerate the TypeScript after changing the schema.
 

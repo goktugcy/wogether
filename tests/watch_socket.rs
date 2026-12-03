@@ -158,6 +158,121 @@ async fn invite(client: &mut Client) -> String {
 }
 
 #[tokio::test]
+async fn guests_receive_reactions_and_breaks_but_only_hosts_can_cancel() {
+    let server = Server::start().await;
+    let mut host = server.client().await;
+    let mut guest = server.client().await;
+    let (_, created) = create(&mut host, "Host", &"a".repeat(64)).await;
+    guest
+        .send(Command::Join {
+            credential: "b".repeat(64),
+            invite: invite(&mut host).await,
+            name: "Guest".into(),
+        })
+        .await;
+    let (guest_id, _) = guest.welcome().await;
+    host.ready(&created.media, Readiness::Ready).await;
+    guest.ready(&created.media, Readiness::Ready).await;
+
+    guest
+        .send(Command::React {
+            emoji: ReactionEmoji::Party,
+        })
+        .await;
+    host.find(|event| {
+        matches!(
+            event,
+            Event::Reaction {
+                emoji: ReactionEmoji::Party
+            }
+        )
+        .then_some(())
+    })
+    .await;
+    guest
+        .send(Command::React {
+            emoji: ReactionEmoji::Fire,
+        })
+        .await;
+    guest.error(ErrorCode::RateLimited).await;
+
+    guest
+        .send(Command::ScheduleBreak {
+            delay_minutes: Some(10),
+            end: BreakEnd::Timed { minutes: 15 },
+            note: Some("Tea and snacks".into()),
+        })
+        .await;
+    let plan = host
+        .find(|event| match event {
+            Event::BreakNotice {
+                kind: BreakNoticeKind::Scheduled,
+                plan,
+            } => Some(plan),
+            _ => None,
+        })
+        .await;
+    assert_eq!(plan.planner_id, guest_id);
+    assert_eq!(plan.delay_minutes, Some(10));
+    assert_eq!(plan.note.as_deref(), Some("Tea and snacks"));
+    assert_eq!(plan.end, BreakEnd::Timed { minutes: 15 });
+    guest
+        .send(Command::CancelBreak {
+            break_id: plan.id.clone(),
+        })
+        .await;
+    guest.error(ErrorCode::Forbidden).await;
+    host.send(Command::CancelBreak { break_id: plan.id }).await;
+    guest
+        .find(|event| {
+            matches!(
+                event,
+                Event::BreakNotice {
+                    kind: BreakNoticeKind::Cancelled,
+                    ..
+                }
+            )
+            .then_some(())
+        })
+        .await;
+
+    guest
+        .send(Command::ScheduleBreak {
+            delay_minutes: None,
+            end: BreakEnd::UntilHostResumes,
+            note: None,
+        })
+        .await;
+    let pending = host
+        .state(|state| {
+            state
+                .break_plan
+                .as_ref()
+                .is_some_and(|plan| plan.delay_minutes.is_none())
+        })
+        .await;
+    let plan = pending.break_plan.unwrap();
+    assert!(plan.starts_at_ms.is_none());
+    guest
+        .send(Command::StartBreak {
+            break_id: plan.id.clone(),
+        })
+        .await;
+    let active = host
+        .state(|state| state.break_plan.as_ref().is_some_and(|plan| plan.active))
+        .await;
+    assert_eq!(active.playback.intent, Intent::Pause);
+    guest.send(Command::EndBreak { break_id: plan.id }).await;
+    guest.error(ErrorCode::Forbidden).await;
+    host.send(Command::Play {
+        revision: active.playback.revision,
+    })
+    .await;
+    host.state(|state| state.break_plan.is_none() && state.playback.intent == Intent::Play)
+        .await;
+}
+
+#[tokio::test]
 async fn two_connections_coordinate_strict_playback_and_restore_a_guest() {
     let server = Server::start().await;
     let mut host = server.client().await;
@@ -475,7 +590,7 @@ async fn a_process_restart_restores_a_checkpoint_and_expires_old_invitations() {
     drop(listener);
     let database = format!("sqlite://{}/watch.sqlite?mode=rwc", data.path().display());
     let process = |args: &[&str]| {
-        Process::new(env!("CARGO_BIN_EXE_laraparty"))
+        Process::new(env!("CARGO_BIN_EXE_wogether"))
             .args(args)
             .envs([
                 ("DB_CONNECTION", "sqlite"),

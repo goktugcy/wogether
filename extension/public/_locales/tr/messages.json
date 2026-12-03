@@ -1,0 +1,233 @@
+{
+  "extensionName": {
+    "message": "Wogether"
+  },
+  "extensionDescription": {
+    "message": "Netflix ve YouTube için özel, eşzamanlı izleme odaları."
+  },
+  "watchTogether": {
+    "message": "Wogether"
+  },
+  "roomPanel": {
+    "message": "Wogether odası"
+  },
+  "participants": {
+    "message": "Katılımcılar"
+  },
+  "playRoom": {
+    "message": "Birlikte oynat"
+  },
+  "pauseRoom": {
+    "message": "Duraklat"
+  },
+  "invite": {
+    "message": "Davet et"
+  },
+  "copy": {
+    "message": "Kopyala"
+  },
+  "send": {
+    "message": "Gönder"
+  },
+  "messagePrompt": {
+    "message": "Odaya mesaj yaz"
+  },
+  "roomSettings": {
+    "message": "Oda ayarları"
+  },
+  "leaveRoom": {
+    "message": "Odadan ayrıl"
+  },
+  "closeRoom": {
+    "message": "Odayı kapat"
+  },
+  "openSettings": {
+    "message": "Ayarları aç"
+  },
+  "enablePlayback": {
+    "message": "Oynatmayı etkinleştir"
+  },
+  "collapseRoom": {
+    "message": "Oda panelini gizle"
+  },
+  "expandRoom": {
+    "message": "Oda panelini aç"
+  },
+  "invitationLink": {
+    "message": "Davet bağlantısı"
+  },
+  "joinRoom": {
+    "message": "Odaya katıl"
+  },
+  "displayName": {
+    "message": "Görünen ad"
+  },
+  "verifyAndSave": {
+    "message": "Doğrula ve kaydet"
+  },
+  "serverAddress": {
+    "message": "Sunucu adresi"
+  },
+  "roomServer": {
+    "message": "Oda sunucusu"
+  },
+  "joinHeading": {
+    "message": "Odaya katıl"
+  },
+  "invitationSetup": {
+    "message": "Odaya geçmek için davetteki sunucuyu doğrula ve kaydet."
+  },
+  "joiningRoom": {
+    "message": "Odaya katılınıyor…"
+  },
+  "waiting": {
+    "message": "Oynatıcı bekleniyor"
+  },
+  "paused": {
+    "message": "Duraklatıldı"
+  },
+  "blocked": {
+    "message": "Katılımcılar bekleniyor"
+  },
+  "scheduled": {
+    "message": "Birlikte başlıyor"
+  },
+  "playing": {
+    "message": "Oynatılıyor"
+  },
+  "initializing": {
+    "message": "Oynatıcı yükleniyor"
+  },
+  "ready": {
+    "message": "Hazır"
+  },
+  "buffering": {
+    "message": "Arabelleğe alınıyor"
+  },
+  "seeking": {
+    "message": "Konum değiştiriliyor"
+  },
+  "advertisement": {
+    "message": "Reklam"
+  },
+  "transition": {
+    "message": "Video değişiyor"
+  },
+  "playbackError": {
+    "message": "Oynatıcı kullanılamıyor"
+  },
+  "disconnected": {
+    "message": "Bağlantı kesildi"
+  },
+  "connecting": {
+    "message": "Bağlanıyor"
+  },
+  "reconnecting": {
+    "message": "Yeniden bağlanıyor"
+  },
+  "takeBreak": {
+    "message": "Mola ver"
+  },
+  "startTime": {
+    "message": "Başlangıç"
+  },
+  "breakDuration": {
+    "message": "Süre"
+  },
+  "breakNote": {
+    "message": "Mola detayı (isteğe bağlı)"
+  },
+  "rightNow": {
+    "message": "Hemen"
+  },
+  "inMinutes": {
+    "message": "{minutes} dakika sonra"
+  },
+  "minutesLong": {
+    "message": "{minutes} dakika"
+  },
+  "startManually": {
+    "message": "Elle başlat"
+  },
+  "endManually": {
+    "message": "Elle bitir"
+  },
+  "untilHostResumes": {
+    "message": "Oda sahibi oynatana kadar"
+  },
+  "scheduleBreak": {
+    "message": "Molayı planla"
+  },
+  "startBreak": {
+    "message": "Molayı başlat"
+  },
+  "endBreak": {
+    "message": "Molayı bitir"
+  },
+  "cancelBreak": {
+    "message": "Molayı iptal et"
+  },
+  "resumeTogether": {
+    "message": "Birlikte devam et"
+  },
+  "breakInProgress": {
+    "message": "Mola devam ediyor"
+  },
+  "breakPlanned": {
+    "message": "Mola planlandı"
+  },
+  "breakBy": {
+    "message": "{name} planladı"
+  },
+  "waitingToStartBreak": {
+    "message": "Başlatılması bekleniyor"
+  },
+  "startsIn": {
+    "message": "{time} sonra başlayacak"
+  },
+  "endsIn": {
+    "message": "{time} sonra bitecek"
+  },
+  "breakScheduledToast": {
+    "message": "{name}, {minutes} dakika sonra mola planladı."
+  },
+  "breakManualToast": {
+    "message": "{name} elle başlatılacak bir mola planladı."
+  },
+  "breakStartedToast": {
+    "message": "Oda molaya girdi."
+  },
+  "breakEndedToast": {
+    "message": "Mola bitti."
+  },
+  "breakCancelledToast": {
+    "message": "Oda sahibi molayı iptal etti."
+  },
+  "emojiRain": {
+    "message": "Emoji yağmuru"
+  },
+  "heart": {
+    "message": "Kalp"
+  },
+  "laugh": {
+    "message": "Kahkaha"
+  },
+  "fire": {
+    "message": "Ateş"
+  },
+  "clap": {
+    "message": "Alkış"
+  },
+  "surprise": {
+    "message": "Şaşkınlık"
+  },
+  "party": {
+    "message": "Konfeti"
+  },
+  "roomChat": {
+    "message": "Oda sohbeti"
+  },
+  "messageLabel": {
+    "message": "Mesaj"
+  }
+}

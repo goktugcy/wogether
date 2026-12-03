@@ -1,15 +1,15 @@
 {
   "extensionName": {
-    "message": "Watch Together"
+    "message": "Wogether"
   },
   "extensionDescription": {
     "message": "Private synchronized rooms for Netflix and YouTube on your own server."
   },
   "watchTogether": {
-    "message": "Watch Together"
+    "message": "Wogether"
   },
   "roomPanel": {
-    "message": "Watch Together room"
+    "message": "Wogether room"
   },
   "participants": {
     "message": "Participants"
@@ -74,6 +74,12 @@
   "joinHeading": {
     "message": "Join a room"
   },
+  "invitationSetup": {
+    "message": "Verify and save this server to continue to your room."
+  },
+  "joiningRoom": {
+    "message": "Joining room…"
+  },
   "waiting": {
     "message": "Waiting for the player"
   },
@@ -118,5 +124,110 @@
   },
   "reconnecting": {
     "message": "Reconnecting"
+  },
+  "takeBreak": {
+    "message": "Take a break"
+  },
+  "startTime": {
+    "message": "Start"
+  },
+  "breakDuration": {
+    "message": "Duration"
+  },
+  "breakNote": {
+    "message": "Details (optional)"
+  },
+  "rightNow": {
+    "message": "Now"
+  },
+  "inMinutes": {
+    "message": "In {minutes} min"
+  },
+  "minutesLong": {
+    "message": "{minutes} min"
+  },
+  "startManually": {
+    "message": "Start manually"
+  },
+  "endManually": {
+    "message": "End manually"
+  },
+  "untilHostResumes": {
+    "message": "Until the host resumes"
+  },
+  "scheduleBreak": {
+    "message": "Schedule break"
+  },
+  "startBreak": {
+    "message": "Start break"
+  },
+  "endBreak": {
+    "message": "End break"
+  },
+  "cancelBreak": {
+    "message": "Cancel break"
+  },
+  "resumeTogether": {
+    "message": "Resume together"
+  },
+  "breakInProgress": {
+    "message": "On a break"
+  },
+  "breakPlanned": {
+    "message": "Break planned"
+  },
+  "breakBy": {
+    "message": "Planned by {name}"
+  },
+  "waitingToStartBreak": {
+    "message": "Waiting to start"
+  },
+  "startsIn": {
+    "message": "Starts in {time}"
+  },
+  "endsIn": {
+    "message": "Ends in {time}"
+  },
+  "breakScheduledToast": {
+    "message": "{name} scheduled a break in {minutes} min."
+  },
+  "breakManualToast": {
+    "message": "{name} planned a break to start manually."
+  },
+  "breakStartedToast": {
+    "message": "The room is on a break."
+  },
+  "breakEndedToast": {
+    "message": "The break has ended."
+  },
+  "breakCancelledToast": {
+    "message": "The host cancelled the break."
+  },
+  "emojiRain": {
+    "message": "Emoji rain"
+  },
+  "heart": {
+    "message": "Heart"
+  },
+  "laugh": {
+    "message": "Laugh"
+  },
+  "fire": {
+    "message": "Fire"
+  },
+  "clap": {
+    "message": "Applause"
+  },
+  "surprise": {
+    "message": "Surprise"
+  },
+  "party": {
+    "message": "Confetti"
+  },
+  "roomChat": {
+    "message": "Room chat"
+  },
+  "messageLabel": {
+    "message": "Message"
   }
 }
