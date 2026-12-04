@@ -100,9 +100,12 @@ cp "$staging/compose.yaml" "$directory/compose.yaml"
 cd "$directory"
 compose() { docker compose --file compose.yaml --env-file .env "$@"; }
 if grep -Eq '^WATCH_DOMAIN=.+$' .env; then
-    compose --profile tls up --no-build --wait --wait-timeout 180
-else
-    compose up --no-build --wait --wait-timeout 180
+    set -- --profile tls
+fi
+if ! compose "$@" up --no-build --wait --wait-timeout 180; then
+    compose "$@" ps -a
+    compose "$@" logs --no-color --tail 30
+    exit 1
 fi
 
 url=$(sed -n 's/^WATCH_PUBLIC_URL=//p' .env)

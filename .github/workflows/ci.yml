@@ -102,24 +102,43 @@ jobs:
           sh "$installer" --directory "$INSTALL_DIRECTORY" --port 18191
           curl -fsS http://127.0.0.1:18191/up >/dev/null
           curl -fsS http://127.0.0.1:18191/api/watch | jq -e '.service == "wogether" and .version == 1'
-          curl -fsS http://127.0.0.1:18191/admin/login | grep -q 'Yönetici girişi'
+          curl -fsS http://127.0.0.1:18191/admin/login | grep -F 'Yönetici girişi' >/dev/null
           first_config=$(sha256sum "$INSTALL_DIRECTORY/.env")
           sh "$installer" --directory "$INSTALL_DIRECTORY"
           test "$first_config" = "$(sha256sum "$INSTALL_DIRECTORY/.env")"
           (
             cd "$INSTALL_DIRECTORY"
-            docker compose --profile tls config --quiet
             docker compose exec -T watch test -s /app/storage/app/watch.sqlite
+            docker compose down --volumes
           )
+      - name: Verify domain installation through Caddy TLS
+        env:
+          INSTALL_DIRECTORY: ${{ runner.temp }}/wogether-tls
+        run: |
+          installer="dist/wogether-server-$RELEASE_TAG-linux-$SERVER_ARCH.run"
+          sh "$installer" --directory "$INSTALL_DIRECTORY" --domain watch.localhost --port 18191
+          cd "$INSTALL_DIRECTORY"
+          ca="$RUNNER_TEMP/wogether-ca.crt"
+          for attempt in {1..10}; do
+            if docker compose --profile tls exec -T tls cat /data/caddy/pki/authorities/local/root.crt > "$ca"; then
+              break
+            fi
+            sleep 1
+          done
+          test -s "$ca"
+          curl --noproxy '*' --cacert "$ca" --resolve watch.localhost:443:127.0.0.1 \
+            --retry 5 --retry-all-errors --retry-delay 1 -fsS https://watch.localhost/api/watch \
+            | jq -e '.service == "wogether" and .version == 1'
       - name: Stop smoke test
         if: always()
         env:
           INSTALL_DIRECTORY: ${{ runner.temp }}/wogether
         run: |
-          if [ -f "$INSTALL_DIRECTORY/compose.yaml" ]; then
-            cd "$INSTALL_DIRECTORY"
-            docker compose down --volumes
-          fi
+          for directory in "$INSTALL_DIRECTORY" "$INSTALL_DIRECTORY-tls"; do
+            if [ -f "$directory/compose.yaml" ]; then
+              (cd "$directory" && docker compose --profile tls down --volumes)
+            fi
+          done
       - uses: actions/upload-artifact@v7
         if: github.ref_type == 'tag'
         with:

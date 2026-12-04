@@ -22,6 +22,7 @@ COPY --from=build /out/wogether /usr/local/bin/wogether
 COPY public/wogether.svg /app/public/wogether.svg
 COPY resources/views/admin /app/resources/views/admin
 COPY --chmod=0755 docker/entrypoint.sh /usr/local/bin/watch-entrypoint
+COPY --chmod=0755 docker/healthcheck.sh /usr/local/bin/watch-healthcheck
 ENV APP_NAME=Wogether APP_ENV=production APP_DEBUG=false APP_URL=http://127.0.0.1:8000 \
     SERVER_HOST=0.0.0.0 SERVER_PORT=8000 SERVER_SHUTDOWN_TIMEOUT=10 \
     DB_CONNECTION=sqlite DATABASE_URL="sqlite:///app/storage/app/watch.sqlite?mode=rwc" \
@@ -29,6 +30,6 @@ ENV APP_NAME=Wogether APP_ENV=production APP_DEBUG=false APP_URL=http://127.0.0.
     LOG_CHANNEL=stderr LOG_FORMAT=json LOG_LEVEL=info
 USER watch
 EXPOSE 8000
-HEALTHCHECK --interval=15s --timeout=4s --start-period=10s CMD curl -fsS http://127.0.0.1:8000/api/watch >/dev/null || exit 1
+HEALTHCHECK --interval=15s --timeout=4s --start-period=10s CMD ["/usr/local/bin/watch-healthcheck"]
 ENTRYPOINT ["/usr/local/bin/watch-entrypoint"]
 CMD ["serve"]
