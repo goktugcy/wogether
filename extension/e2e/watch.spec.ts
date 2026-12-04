@@ -478,6 +478,15 @@ test('two watch room members exchange audio and video until their room access en
       return !player.paused && stream?.getAudioTracks().some(track => track.readyState === 'live' && !track.muted);
     })).toBe(true);
 
+    await hostCall.getByText('Audio and video devices', { exact: true }).click();
+    const cameraDevice = hostCall.getByRole('combobox', { name: 'Camera' });
+    await expect.poll(() => cameraDevice.locator('option').count()).toBeGreaterThan(1);
+    await cameraDevice.selectOption({ index: 1 });
+    await expect(cameraDevice).toBeEnabled();
+    await cameraDevice.selectOption('');
+    await expect(cameraDevice).toBeEnabled();
+    await expect(hostCall.getByRole('alert')).toHaveCount(0);
+
     await camera.click();
     await expect(remoteVideo).toHaveCount(0);
     await mic.click();

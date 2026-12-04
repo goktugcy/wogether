@@ -214,7 +214,8 @@ function CallPage() {
     const current = room.current;
     if (!current) return;
     void changeMedia(async () => {
-      if (!await current.switchActiveDevice(kind, id || 'default')) throw new Error();
+      const device = id || devices.find(item => item.kind === kind)?.deviceId;
+      if (device && !await current.switchActiveDevice(kind, device)) throw new Error();
       setSelection(value => ({ ...value, [kind]: id }));
     });
   }
