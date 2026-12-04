@@ -1,3 +1,4 @@
+use super::calls::Calls;
 use super::management::{
     self, HistoryTotals, IpBan, MediaHistory, ParticipantHistory, RecentWatch, RoomRecord, ServerSettings, Usage,
 };
@@ -48,6 +49,7 @@ pub struct Rooms {
     pending_history: Arc<Mutex<BTreeMap<String, RoomRecord>>>,
     storage: AnyConnection,
     persistence: Arc<tokio::sync::Mutex<()>>,
+    calls: Option<Arc<Calls>>,
     pub(super) metrics: Arc<Metrics>,
 }
 
@@ -91,6 +93,8 @@ struct Member {
     last_chat: u64,
     #[serde(skip)]
     seen: VecDeque<String>,
+    #[serde(default)]
+    call_access: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -118,6 +122,10 @@ struct Room {
     serial: u64,
     #[serde(skip)]
     history: VecDeque<ChatMessage>,
+    #[serde(skip)]
+    calls: Option<Arc<Calls>>,
+    #[serde(default)]
+    call_used: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -157,6 +165,7 @@ impl Rooms {
             pending_history: Arc::new(Mutex::new(BTreeMap::new())),
             storage: storage.clone(),
             persistence: Arc::new(tokio::sync::Mutex::new(())),
+            calls: Calls::configure(policy),
             metrics: Arc::new(Metrics::default()),
         };
         let now = clock_ms();
@@ -172,6 +181,7 @@ impl Rooms {
                     continue;
                 }
             };
+            room.calls.clone_from(&rooms.calls);
             let restored_at = room.usage.at_ms.max(room.active);
             for member in &mut room.members {
                 member.readiness = Readiness::Disconnected;
@@ -367,6 +377,7 @@ impl Rooms {
                         id.clone(),
                         Room {
                             settings: settings.for_room(),
+                            calls: self.calls.clone(),
                             ..room
                         },
                     );
@@ -421,6 +432,7 @@ impl Rooms {
                 typing_until: 0,
                 last_chat: 0,
                 seen: VecDeque::new(),
+                call_access: false,
             });
             room.members.len() - 1
         };
@@ -647,6 +659,11 @@ impl Rooms {
 
     fn archive(&self, room: &mut Room, now: u64, reason: &str) {
         room.record_usage(now);
+        if room.call_used
+            && let Some(calls) = &room.calls
+        {
+            calls.close(&room.id, clock_ms());
+        }
         let record = room.record(now, Some(reason));
         self.pending_history.lock().unwrap().insert(record.id.clone(), record);
     }
@@ -872,6 +889,8 @@ impl Room {
             host: String::new(),
             serial: 0,
             history: VecDeque::new(),
+            calls: None,
+            call_used: false,
         })
     }
 
@@ -1043,6 +1062,18 @@ impl Room {
         let host = member.id == self.host;
         let name = member.name.clone();
         match &frame.command {
+            Command::CallAccess => {
+                let calls = self.calls.as_ref().ok_or(ErrorCode::Unavailable)?;
+                let token = calls.access(&self.id, &member.id, &name, now);
+                let _ = out.try_send(encode(Event::CallAccess {
+                    id: frame.id.clone(),
+                    url: calls.url.to_string(),
+                    token,
+                }));
+                self.members[index].call_access = true;
+                self.call_used = true;
+                return Ok(());
+            }
             Command::Sync => {
                 let _ = out.try_send(encode(Event::State {
                     state: self.snapshot(now),
@@ -1383,6 +1414,11 @@ impl Room {
     fn remove(&mut self, index: usize, reason: &str, now: u64) {
         self.record_usage(now);
         let member = self.members.remove(index);
+        if member.call_access
+            && let Some(calls) = &self.calls
+        {
+            calls.remove(&self.id, &member.id, clock_ms());
+        }
         if let Some(guest) = self.usage.participants.get_mut(&member.id) {
             guest.connected = false;
         }
@@ -1425,6 +1461,7 @@ impl Room {
                 .collect(),
             settings: self.settings,
             password_required: Some(self.password_hash.is_some()),
+            calls_enabled: self.calls.as_ref().map(|_| true),
             break_plan: self.room_break.as_ref().map(|value| value.plan.clone()),
             serial: self.serial,
             created_at_ms: self.created,

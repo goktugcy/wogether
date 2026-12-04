@@ -3,14 +3,16 @@ import type { Command, Media } from '../protocol/generated';
 import { credential, invitation, mediaFromUrl, normalizeBackend } from '../network';
 import { RoomConnection } from '../room-connection';
 import { preferences, saveSession, tabSession } from '../storage';
+import { CallWindows } from '../call-windows';
 
-export type Control = Exclude<Command, { type: 'create' | 'join' | 'resume' | 'ping' }>;
+export type Control = Exclude<Command, { type: 'create' | 'join' | 'resume' | 'ping' | 'call_access' }>;
 export type TabRequest =
   | { kind: 'create'; media: Media; position: number }
   | { kind: 'follow_playback' }
   | { kind: 'playback_opened'; media: Media; position: number }
   | { kind: 'command'; command: Control; id?: string }
   | { kind: 'options' }
+  | { kind: 'open_call' }
   | { kind: 'invitation_url'; token: string };
 
 function invitationAddress(url?: string) {
@@ -22,6 +24,7 @@ export default defineBackground(() => {
   const pendingPlayback = new Map<number, number>();
   const openingInvitations = new Set<number>();
   const optionsUrl = browser.runtime.getURL('/options.html');
+  const calls = new CallWindows();
 
   async function openInvitation(tab: number, url: string) {
     if (openingInvitations.has(tab)) return;
@@ -64,9 +67,14 @@ export default defineBackground(() => {
   });
   browser.tabs.onRemoved.addListener(tab => {
     pendingPlayback.delete(tab);
+    calls.end(tab);
     void saveSession(tab);
   });
   browser.runtime.onConnect.addListener(port => {
+    if (port.name === 'wogether-call') {
+      calls.connect(port);
+      return;
+    }
     const tab = port.sender?.tab?.id;
     const url = port.sender?.url;
     if (port.name !== 'wogether' || tab === undefined || !url || port.sender?.frameId !== 0
@@ -83,6 +91,19 @@ export default defineBackground(() => {
       connection?.stop();
       connection = new RoomConnection(backend, auth, update => {
         if (!alive || generation !== current) return;
+        if (update.kind === 'event') {
+          const event = update.event;
+          if (event.type === 'call_access') {
+            calls.response(tab, event);
+            return;
+          }
+          if (event.type === 'error' && calls.response(tab, event)) return;
+          if (event.type === 'welcome' || event.type === 'state') {
+            calls.update(tab, port, event.state, id => connection?.send({ type: 'call_access' }, id));
+          }
+        } else if (update.kind === 'connection' && update.status === 'reconnecting') {
+          calls.suspend(tab, port);
+        }
         if (update.kind === 'event' && update.event.type === 'welcome') {
           void saveSession(tab, { backend, credential: auth.credential, roomId: update.event.state.id }).then(() => {
             if (alive && current === generation) port.postMessage(update);
@@ -90,6 +111,7 @@ export default defineBackground(() => {
           return;
         }
         if (update.kind === 'connection' && update.status === 'idle') {
+          calls.end(tab, port);
           connection = undefined;
           void saveSession(tab);
         }
@@ -129,18 +151,21 @@ export default defineBackground(() => {
     });
     port.onDisconnect.addListener(() => {
       alive = false;
+      calls.suspend(tab, port);
       connection?.stop();
     });
     port.onMessage.addListener((request: TabRequest) => {
       if (!request || typeof request !== 'object') return;
       if (request.kind === 'options') {
         void browser.runtime.openOptionsPage();
+      } else if (request.kind === 'open_call') {
+        void calls.open(tab);
       } else if (request.kind === 'invitation_url' && /^[a-f0-9]{64}$/.test(request.token)) {
         void tabSession(tab).then(session => {
           if (alive) port.postMessage({ kind: 'invitation_url', token: request.token,
             url: session ? `${session.backend}/join#${request.token}` : undefined });
         });
-      } else if (request.kind === 'command') {
+      } else if (request.kind === 'command' && (request.command as Command)?.type !== 'call_access') {
         connection?.send(request.command, request.id);
       } else if (request.kind === 'follow_playback' && platform === 'netflix' && !connection) {
         pendingPlayback.set(tab, Date.now() + 20_000);

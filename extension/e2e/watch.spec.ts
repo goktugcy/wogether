@@ -101,7 +101,7 @@ function extensionButton(page: Page, name: string, clicks?: number) {
   return clickShadowElement(page, node => node.nodeName === 'BUTTON' && !!(hasText(node, name) || hasLabel(node, name)), name, clicks);
 }
 
-async function setup(grantBackend = true) {
+async function setup(grantBackend = true, fakeMedia = false) {
   const directory = await mkdtemp(join(tmpdir(), 'watch-chromium-'));
   const bundle = join(directory, 'extension');
   await cp(resolve('.output', BUNDLE), bundle, { recursive: true });
@@ -116,7 +116,10 @@ async function setup(grantBackend = true) {
     channel: 'chromium',
     locale: 'en-US',
     timeout: 10_000,
-    args: [`--disable-extensions-except=${bundle}`, `--load-extension=${bundle}`, '--autoplay-policy=no-user-gesture-required'],
+    args: [
+      `--disable-extensions-except=${bundle}`, `--load-extension=${bundle}`, '--autoplay-policy=no-user-gesture-required',
+      ...(fakeMedia ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] : []),
+    ],
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 9_000 });
   const options = new URL('/options.html', worker.url()).href;
@@ -430,6 +433,69 @@ test('two room members see emoji rain, scheduled breaks, notes, and the host can
     await extensionButton(host, 'End break');
     await expect.poll(() => paused(host)).toBe(false);
     await expect.poll(() => paused(guest)).toBe(false);
+  } finally { await close(); }
+});
+
+test('two watch room members exchange audio and video until their room access ends', async () => {
+  test.skip(!process.env.WATCH_CALL_URL, 'Requires a LiveKit test server');
+  test.setTimeout(60_000);
+  const { context, options, close } = await setup(true, true);
+  try {
+    await fixture(context);
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    await extensionButton(host, 'Invite');
+    const guest = await joinGuest(context, await readInvite(host));
+
+    async function openCall(page: Page) {
+      const opened = context.waitForEvent('page');
+      await extensionButton(page, 'Voice and video');
+      const call = await opened;
+      await expect(call.getByRole('status')).toHaveText('Your microphone and camera start off.');
+      await call.getByRole('button', { name: 'Join call' }).click();
+      await expect(call.getByRole('status')).toHaveText('Connected to the room call', { timeout: 12_000 });
+      await expect(call.getByRole('button', { name: 'Microphone' })).toHaveAttribute('aria-pressed', 'false');
+      await expect(call.getByRole('button', { name: 'Camera' })).toHaveAttribute('aria-pressed', 'false');
+      return call;
+    }
+
+    const hostCall = await openCall(host);
+    const guestCall = await openCall(guest);
+    const mic = hostCall.getByRole('button', { name: 'Microphone' });
+    const camera = hostCall.getByRole('button', { name: 'Camera' });
+    await mic.click();
+    await expect(mic).toHaveAttribute('aria-pressed', 'true');
+    await camera.click();
+    await expect(camera).toHaveAttribute('aria-pressed', 'true');
+    const remoteVideo = guestCall.locator('video[data-local=false]');
+    await expect(remoteVideo).toBeVisible();
+    await expect.poll(() => remoteVideo.evaluate(video => (video as HTMLVideoElement).videoWidth)).toBeGreaterThan(0);
+    await expect.poll(() => guestCall.locator('audio').evaluate(audio => {
+      const player = audio as HTMLAudioElement;
+      const stream = player.srcObject as MediaStream | null;
+      return !player.paused && stream?.getAudioTracks().some(track => track.readyState === 'live' && !track.muted);
+    })).toBe(true);
+
+    await camera.click();
+    await expect(remoteVideo).toHaveCount(0);
+    await mic.click();
+    await expect(guestCall.locator('audio')).toHaveCount(0);
+
+    await guestCall.getByRole('button', { name: 'Camera' }).click();
+    const guestVideo = hostCall.locator('video[data-local=false]');
+    await expect(guestVideo).toBeVisible();
+    await guest.reload();
+    await extensionButton(guest, 'Voice and video');
+    await expect(guestCall.getByRole('status')).toHaveText('Connected to the room call');
+    await expect(guestVideo).toBeVisible();
+
+    await clickShadowElement(host, node => node.nodeName === 'SUMMARY'
+      && node.children?.some(child => child.nodeValue.trim() === 'Participants') === true, 'Participants');
+    await extensionButton(host, 'Remove');
+    await expect(guestCall.getByRole('status')).toHaveText('This call window is no longer connected to the watch room.');
+    await expect(guestVideo).toHaveCount(0);
   } finally { await close(); }
 });
 

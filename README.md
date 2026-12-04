@@ -34,6 +34,7 @@ npm run build
 4. Your guest opens the link. On first use, Wogether opens setup with the server address filled in. They select **Verify and save** and approve the server to join. Later invitations from the saved server open the video directly. A protected invitation asks for the room password before opening the video. Guests can also paste an invite into the extension settings. Once the participants are ready, select **Play room** or use the player controls.
 5. The host can add, replace, or remove a password under **Room settings**.
 6. Use **Take a break** to pause now, schedule a pause, or start it manually. Optional details stay in the room panel. The host can cancel a plan or end an active break. Tap an emoji in the room panel to show it in a random position for everyone. Tap it repeatedly to send several.
+7. When the host server has [LiveKit configured](docs/self-hosting.md#voice-and-video), select **Voice and video** in the room panel. Join with your microphone and camera off, then turn on the devices you want to use.
 
 For Firefox, build with `npm run zip:firefox` and temporarily load `extension/.output/firefox-mv3/manifest.json` through `about:debugging#/runtime/this-firefox`. A normal Firefox installation requires an add-on signed by Mozilla. The project does not publish or sign packages automatically. See [Development and browser installation](docs/development.md).
 

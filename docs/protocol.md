@@ -13,6 +13,7 @@ Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a t
 | `create`, `join`, `resume` | Authenticate with a 32-byte random guest credential encoded as lowercase hex. Joining requires a valid invitation. Resuming requires an existing membership |
 | `ping` | Measure RTT and server clock offset. Keep the established session active |
 | `sync` | Request an authoritative snapshot |
+| `call_access` | Request a LiveKit join credential for the current room and participant |
 | `ready` | Report local readiness for the current canonical media |
 | `play`, `pause`, `seek` | Apply a transition using the current playback revision |
 | `media` | Host selects another media ID on the same platform |
@@ -27,6 +28,8 @@ Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a t
 `welcome` identifies the authenticated participant and delivers a room snapshot and recent history. `state` replaces the room snapshot, subject to its monotonically increasing serial. `ack` matches the command ID. `chat` delivers a message with a server-generated message ID and timestamp. `invite` carries a private token and expiry. `error` has an optional command ID and stable code. `closed` ends membership on the current connection. `pong` echoes the client timestamp and supplies server epoch time.
 
 A playback revision changes when playback transitions or a playback operation succeeds. Other changes can advance the room serial independently. Time values and positions use milliseconds. Position is fixed when the phase is paused or blocked. When playing, advance by the non-negative difference between the estimated server time and the anchor timestamp.
+
+When calls are configured, room snapshots include `calls_enabled: true`. The server sends `call_access` with the matching command ID, LiveKit URL, and short-lived token on the requesting member's socket. The extension passes the token to its call window. Media is exchanged through LiveKit.
 
 `schedule_break` takes `delay_minutes` (0, 1, 5, 10, 20, or null for a manual start), `end` (`timed` with 5, 10, 15, or 20 minutes, `manual`, or `until_host_resumes`), and an optional plain-text `note` of up to 240 characters. The server applies the pause and any timed resume. `break_notice` announces scheduling, start, end, and cancellation. The current plan appears in room snapshots for reconnecting members. Each `react` sends one transient `reaction` to the current room. Reactions share the socket’s command rate limit, and delivery reserves space for playback and room updates.
 

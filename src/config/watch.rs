@@ -10,4 +10,12 @@ pub struct Watch {
     pub admin_password: Option<String>,
     #[env("WATCH_TRUSTED_PROXIES", separator = ",")]
     pub trusted_proxies: Vec<String>,
+    #[env("WATCH_CALL_URL")]
+    pub call_url: Option<String>,
+    #[env("WATCH_CALL_API_KEY")]
+    pub call_api_key: Option<String>,
+    #[env("WATCH_CALL_API_SECRET")]
+    pub call_api_secret: Option<String>,
+    #[env("WATCH_CALL_ADMIN_URL")]
+    pub call_admin_url: Option<String>,
 }

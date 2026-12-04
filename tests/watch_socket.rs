@@ -1,4 +1,5 @@
 use app::watch::protocol::*;
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use futures_util::{SinkExt, StreamExt};
 use laravel::testing::prelude::*;
 use std::net::SocketAddr;
@@ -167,6 +168,62 @@ async fn invite(client: &mut Client) -> String {
             _ => None,
         })
         .await
+}
+
+#[tokio::test]
+async fn call_access_is_private_to_an_authenticated_room_member() {
+    let app = app::testing::configure()
+        .with_envs([
+            ("WATCH_CALL_URL", "wss://rtc.example.com"),
+            ("WATCH_CALL_API_KEY", "test-key"),
+            ("WATCH_CALL_API_SECRET", "test-credential"),
+        ])
+        .create();
+    let server = Server::start_for(app).await;
+    let mut host = server.client().await;
+    let mut guest = server.client().await;
+    guest.send(Command::CallAccess).await;
+    guest.error(ErrorCode::Unauthorized).await;
+    let (_, state) = create(&mut host, "Host", &"a".repeat(64)).await;
+    assert_eq!(state.calls_enabled, Some(true));
+    guest
+        .send(Command::Join {
+            invite: invite(&mut host).await,
+            credential: "b".repeat(64),
+            name: "Guest".into(),
+            password: None,
+        })
+        .await;
+    let (member, _) = guest.welcome().await;
+    let id = guest.send(Command::CallAccess).await;
+    let token = guest
+        .find(|event| match event {
+            Event::CallAccess {
+                id: response,
+                url,
+                token,
+            } if response == id => {
+                assert_eq!(url, "wss://rtc.example.com/");
+                Some(token)
+            }
+            _ => None,
+        })
+        .await;
+    let claims = URL_SAFE_NO_PAD.decode(token.split('.').nth(1).unwrap()).unwrap();
+    let claims: serde_json::Value = serde_json::from_slice(&claims).unwrap();
+    assert_eq!(claims["sub"], member);
+    assert_eq!(claims["video"]["room"], format!("wogether-{}", state.id));
+    assert_eq!(claims["video"]["roomJoin"], true);
+    assert_eq!(claims["video"]["canPublishData"], false);
+    assert!(claims["video"]["roomAdmin"].is_null());
+    assert!(
+        tokio::time::timeout(
+            Duration::from_millis(150),
+            host.find(|event| { matches!(event, Event::CallAccess { .. }).then_some(()) })
+        )
+        .await
+        .is_err()
+    );
 }
 
 #[tokio::test]

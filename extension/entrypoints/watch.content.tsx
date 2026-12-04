@@ -131,10 +131,11 @@ export default defineContentScript({
       renderLayout();
     }
     const collapse = (value: boolean) => { collapsed = value; render(); };
+    const openCall = () => post({ kind: 'open_call' });
     function render() {
       renderLayout();
       root.render(<Panel value={state} logo={logo} collapsed={collapsed} collapse={collapse}
-        send={send} retry={retry} options={options} inviteLink={inviteLink} />);
+        send={send} retry={retry} options={options} inviteLink={inviteLink} openCall={openCall} />);
     }
 
     function recordChat(message: ChatMessage) {

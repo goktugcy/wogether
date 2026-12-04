@@ -6,4 +6,6 @@ When you join or create a room, the extension sends your chosen display name, th
 
 Browser storage holds your server preference, display name, diagnostics choice, and an active guest credential for the current tab session. Wogether uses filtered browser navigation events to recognize room invitation URLs when they open in a tab. It keeps no navigation log and requests separate permission before contacting the invitation server. Streaming account credentials, account cookies, and video data are outside the room service. Diagnostics contain timing and state without chat text.
 
+If you join a voice or video call, the server's configured LiveKit instance receives your room and participant identifiers and display name. It relays sound or camera video to other participants if you turn on those devices. The Wogether application does not record calls. The LiveKit operator controls its own infrastructure and logging.
+
 If you configure a hosted server, its operator receives the same room data. To end participation, leave a room or close it if you are the host. To remove local preferences, clear the extension’s data or uninstall it. Owner and contact details should be filled by the publisher before distribution.

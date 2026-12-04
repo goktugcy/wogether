@@ -4327,11 +4327,13 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "wogether"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
  "futures-util",
  "getrandom 0.4.3",
+ "hmac",
  "laravel-rust",
  "mimalloc",
  "serde",
@@ -4344,6 +4346,7 @@ dependencies = [
  "tokio-util",
  "tracing",
  "ts-rs",
+ "url",
 ]
 
 [[package]]

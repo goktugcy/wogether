@@ -59,7 +59,20 @@ jobs:
       - name: Build the room server before Playwright starts its timeout
         run: cargo build --locked
         working-directory: .
+      - name: Start LiveKit for the browser call test
+        run: |
+          docker run -d --rm --name wogether-livekit --network host livekit/livekit-server:v1.13.11 \
+            --dev --bind 127.0.0.1 --node-ip 127.0.0.1 \
+            --config-body $'rtc:\n  enable_loopback_candidate: true\nlogging:\n  level: info'
+          curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:7880/
       - run: npm run test:e2e
+        env:
+          WATCH_CALL_URL: ws://localhost:7880
+          WATCH_CALL_API_KEY: devkey
+          WATCH_CALL_API_SECRET: secret
+      - name: Stop test call server
+        if: always()
+        run: docker stop wogether-livekit || true
       - uses: actions/upload-artifact@v7
         with:
           name: extension-packages
@@ -192,6 +205,9 @@ jobs:
           Docker Engine and Docker Compose v2 are required. The package includes the
           Wogether image. The installer preserves SQLite storage and writes the
           administrator password to the private .env file in the installation directory.
+
+          Voice and video calls require a LiveKit server. See the
+          [voice and video setup](https://github.com/$GH_REPO/blob/$RELEASE_TAG/docs/self-hosting.md#voice-and-video).
 
           Chrome, Edge, and Firefox extension packages and SHA256SUMS are in Assets.
           EOF

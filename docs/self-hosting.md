@@ -7,7 +7,7 @@ Use one Laravel Rust process per deployment and one persistent SQLite volume. We
 Download the Linux amd64 or arm64 installer from the [GitHub Release](https://github.com/goktugcy/wogether/releases/latest) and copy it to your server. Install Docker Engine and Docker Compose v2 on the server. The installer carries the Wogether image, so the server needs no GitHub access or container registry login to load it. Compare the file with the release's `SHA256SUMS` when verifying a download.
 
 ```sh
-sh ./wogether-server-v0.1.1-linux-amd64.run --domain watch.example.com
+sh ./wogether-server-v0.2.0-linux-amd64.run --domain watch.example.com
 ```
 
 Substitute the release filename and hostname. For public HTTPS, point that hostname to the server and allow TCP ports 80 and 443. The installer starts Caddy for certificates and proxying. Leave out `--domain` to listen at `http://127.0.0.1:8000` for local testing or an existing proxy. The installer accepts `--port` for the loopback port and `--directory` for the install path. It defaults to `${XDG_DATA_HOME:-$HOME/.local/share}/wogether`.
@@ -43,6 +43,22 @@ Set the extension server address to the HTTPS origin. If using an existing rever
 | `APP_KEY` | generated and saved on first container startup | Laravel application key. Supply a secret through the deployment environment to override it |
 
 `GET /up` is the Laravel liveness check. `GET /api/watch` checks that the room store initialized and reports protocol version and aggregate counters. A reverse proxy may restrict metrics access if desired, but the extension needs the capability endpoint for setup. SQLite startup migrations run before the container starts accepting requests.
+
+### Voice and video
+
+Room calls use LiveKit. Configure an existing LiveKit server in the Wogether installation directory's `.env`:
+
+```dotenv
+WATCH_CALL_URL=wss://rtc.example.com
+WATCH_CALL_API_KEY=your-livekit-key
+WATCH_CALL_API_SECRET=your-livekit-secret
+```
+
+Use a dedicated LiveKit project or instance for Wogether. The WebSocket address must be an origin reachable by every participant. Wogether uses the same host over HTTPS for room administration. Set `WATCH_CALL_ADMIN_URL` to a reachable HTTP(S) origin if that traffic should go through a private network instead. Keep the API secret on the server. The extension gets a short-lived credential scoped to one room and one participant.
+
+After editing `.env`, rerun the installer or run `docker compose up -d watch` from the installation directory. Participants using an updated extension can open **Voice and video** from the room sidebar. The microphone and camera start off. Participants can close the call without leaving the watch room.
+
+For self-hosted LiveKit, set up [trusted TLS and TURN](https://docs.livekit.io/transport/self-hosting/deployment/) and open the [LiveKit media ports](https://docs.livekit.io/transport/self-hosting/ports-firewall/). The Wogether HTTPS proxy serves the watch room API. LiveKit handles call traffic and relays media as needed. When Wogether removes a participant, it also requests removal from LiveKit. A previously issued self-hosted LiveKit join credential remains valid until it expires (up to 75 seconds).
 
 ## Administration
 

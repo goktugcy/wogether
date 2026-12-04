@@ -32,7 +32,7 @@ function label(value: string) {
   return key ? t(key) : undefined;
 }
 
-export function Panel({ value, logo, collapsed, collapse, send, retry, options, inviteLink }: {
+export function Panel({ value, logo, collapsed, collapse, send, retry, options, inviteLink, openCall }: {
   value: PanelState;
   logo: string;
   collapsed: boolean;
@@ -41,6 +41,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
   retry: () => void;
   options: () => void;
   inviteLink: (token: string) => Promise<string | undefined>;
+  openCall: () => void;
 }) {
   const [displayLink, setDisplayLink] = useState('');
   const [clipboard, setClipboard] = useState('');
@@ -95,6 +96,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
         })}>{room.playback.intent === 'play' ? t('pauseRoom') : t('playRoom')}</button>}
         {value.message?.startsWith('Your browser blocked') && <button onClick={retry}>{t('enablePlayback')}</button>}
         {host && <button disabled={!connected} onClick={() => send({ type: 'invite' })}>{t('invite')}</button>}
+        {room.calls_enabled && <button disabled={!connected} onClick={openCall}>{t('roomCall')}</button>}
       </div>
       {displayLink && <div className="invite">
         <input aria-label={t('invitationLink')} readOnly value={displayLink} onFocus={event => event.currentTarget.select()} />

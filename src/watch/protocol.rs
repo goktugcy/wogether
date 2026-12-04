@@ -169,6 +169,7 @@ pub enum Command {
         room_id: String,
     },
     Sync,
+    CallAccess,
     Ready {
         media: Media,
         readiness: Readiness,
@@ -268,6 +269,9 @@ pub struct RoomState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub password_required: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub calls_enabled: Option<bool>,
     #[serde(default)]
     #[ts(optional = nullable)]
     pub break_plan: Option<BreakPlan>,
@@ -329,6 +333,11 @@ pub enum Event {
     },
     State {
         state: RoomState,
+    },
+    CallAccess {
+        id: String,
+        url: String,
+        token: String,
     },
     Ack {
         id: String,

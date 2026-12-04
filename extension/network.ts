@@ -105,6 +105,7 @@ function validRoom(value: unknown): boolean {
   const { playback, settings, participants } = value;
   return (value.break_plan == null || validBreak(value.break_plan))
     && (value.password_required === undefined || typeof value.password_required === 'boolean')
+    && (value.calls_enabled === undefined || typeof value.calls_enabled === 'boolean')
     && record(playback) && ['play', 'pause'].includes(String(playback.intent))
     && PHASES.includes(String(playback.phase)) && integer(playback.revision) && integer(playback.at_ms)
     && integer(playback.position_ms) && playback.position_ms <= 86_400_000
@@ -153,6 +154,15 @@ export function serverEvent(raw: unknown): Event | undefined {
       case 'welcome': valid = matches(event.participant_id, MEMBER_ID) && validRoom(event.state)
         && Array.isArray(event.history) && event.history.length <= 40 && event.history.every(validChat); break;
       case 'state': valid = validRoom(event.state); break;
+      case 'call_access': {
+        if (typeof event.url !== 'string' || event.url.length > 2048) return;
+        const endpoint = new URL(event.url);
+        valid = typeof event.id === 'string'
+          && matches(event.token, /^[A-Za-z0-9_-]{1,4096}\.[A-Za-z0-9_-]{1,4096}\.[A-Za-z0-9_-]{1,128}$/)
+          && (endpoint.protocol === 'wss:' || endpoint.protocol === 'ws:' && ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname))
+          && !endpoint.username && !endpoint.password && !endpoint.search && !endpoint.hash && endpoint.pathname === '/';
+        break;
+      }
       case 'chat': valid = validChat(event.message); break;
       case 'reaction': valid = typeof event.emoji === 'string' && Object.hasOwn(reactions, event.emoji); break;
       case 'break_notice': valid = typeof event.kind === 'string'

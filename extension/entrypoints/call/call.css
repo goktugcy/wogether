@@ -1,0 +1,36 @@
+:root {
+  color-scheme: dark;
+  font: 15px/1.5 system-ui, sans-serif;
+  color: #f5f1fa;
+  background: #15131b;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { padding: clamp(16px, 5vw, 28px); max-width: 900px; margin: auto; }
+.header { display: flex; align-items: center; gap: 13px; margin-bottom: 20px; }
+h1 { font-size: 21px; line-height: 1.2; margin: 0 0 3px; }
+p { color: #c5bbd0; margin: 0; }
+[data-live="true"] { color: #a5e9c2; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 10px; margin-bottom: 16px; }
+.tile { min-width: 0; overflow: hidden; border: 1px solid #3d3448; border-radius: 12px; background: #25202d; }
+.tile[data-speaking="true"] { border-color: #a5e9c2; }
+.picture { aspect-ratio: 16 / 9; display: grid; place-items: center; position: relative; background: #1e1927; }
+.picture video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.picture video[data-local="true"] { transform: scaleX(-1); }
+.initial { display: grid; place-items: center; background: #413354; color: #e4d1fd; border-radius: 50%; width: 48px; height: 48px; font-size: 23px; font-weight: 650; }
+footer { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 10px; font-size: 12px; }
+footer strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+footer span { flex: none; color: #c5bbd0; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+button, select { font: inherit; color: inherit; background: #302638; border: 1px solid #51455c; border-radius: 9px; padding: 8px 12px; }
+button, summary { cursor: pointer; }
+button:not(:disabled):hover, select:not(:disabled):hover { border-color: #cfb6ef; }
+button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid #d7c0f7; outline-offset: 2px; }
+button:disabled, select:disabled { opacity: .55; cursor: default; }
+button[aria-pressed="true"], .start { background: #dbc7fa; color: #241733; border-color: #dbc7fa; }
+.leave { color: #f6c5d0; }
+.notice { padding: 8px 12px; margin-bottom: 12px; background: #392638; border-radius: 9px; color: #ffdeef; }
+.devices { margin-top: 18px; border-top: 1px solid #3d3448; padding-top: 12px; }
+.devices label { display: grid; gap: 5px; margin-top: 10px; }
+.devices select { width: 100%; }
