@@ -714,6 +714,11 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
       && node.children?.some(child => child.nodeName === 'IMG') === true, 'Collapse room from the player');
     await expect(panel).toBeHidden();
     expect((await player.boundingBox())!.width).toBe(await host.evaluate(() => innerWidth));
+    // The logo follows the Netflix controls on the next animation frame after the player resizes.
+    await expect.poll(async () => {
+      const [logo, anchor] = await Promise.all([playerControl.boundingBox(), flag.boundingBox()]);
+      return logo && anchor && anchor.x - (logo.x + logo.width);
+    }).toBe(6);
     await extensionButton(host, 'Expand room');
     await expect(host.locator('html')).toHaveAttribute('data-watch-room-layout', 'expanded');
     await extensionButton(host, 'Collapse room');

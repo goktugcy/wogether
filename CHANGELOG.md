@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.2.3
+
+- Stabilize the Netflix room panel browser test by waiting for the logo to follow the resized player controls.
+
 ## 0.2.2
 
 - Wait for saved settings before accepting edits to the room server or display name.
