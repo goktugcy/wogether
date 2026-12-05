@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-## 0.2.1
+## 0.2.2
 
+- Wait for saved settings before accepting edits to the room server or display name.
 - Restore the Wogether logo when Netflix shows or recreates its player controls. The logo toggles the room panel without shifting Netflix's controls.
 - Make the room panel more compact with icon controls for playback, invitations, breaks, settings, chat, and calls.
 - Add invitation sharing through X, WhatsApp, Facebook, and email, with a checkmark on the copy button.

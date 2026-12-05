@@ -176,6 +176,35 @@ async function configureHost(context: BrowserContext, options: string) {
   await settings.close();
 }
 
+test('options wait for saved preferences before accepting edits', async () => {
+  const { context, options, close } = await setup();
+  try {
+    const settings = await context.newPage();
+    await settings.addInitScript(() => {
+      const local = (globalThis as typeof globalThis & { chrome: typeof browser }).chrome.storage.local;
+      const get = local.get.bind(local);
+      const ready = new Promise<void>(resolve => {
+        window.addEventListener('test:load-preferences', () => resolve(), { once: true });
+      });
+      Object.defineProperty(local, 'get', {
+        value: async (key: string) => {
+          await ready;
+          return get(key);
+        },
+      });
+    });
+    await settings.goto(options);
+    await expect(settings.getByRole('status')).toHaveText('Loading settings…');
+    const server = settings.getByLabel('Server address');
+    await expect(server).toHaveCount(0);
+    await settings.evaluate(() => window.dispatchEvent(new Event('test:load-preferences')));
+    await settings.getByLabel('Display name').fill('Host');
+    await server.fill(BACKEND);
+    await settings.getByRole('button', { name: 'Verify and save' }).click();
+    await expect(settings.getByRole('status')).toHaveText('Server verified. Settings saved.');
+  } finally { await close(); }
+});
+
 test('YouTube watch controls align with native actions and have a player layout fallback', async () => {
   const { context, options, close } = await setup();
   const fallback = 'https://www.youtube.com/watch?v=abcdefghijk';

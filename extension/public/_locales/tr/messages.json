@@ -99,6 +99,9 @@
   "joiningRoom": {
     "message": "Odaya katılınıyor…"
   },
+  "loadingSettings": {
+    "message": "Ayarlar yükleniyor…"
+  },
   "waiting": {
     "message": "Oynatıcı bekleniyor"
   },

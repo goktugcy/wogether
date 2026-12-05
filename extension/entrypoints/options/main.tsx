@@ -24,7 +24,7 @@ function Options() {
   const [name, setName] = useState('Guest');
   const [diagnostics, setDiagnostics] = useState(false);
   const [link, setLink] = useState(initialInvite);
-  const [openingInvite, setOpeningInvite] = useState(!!initialInvite);
+  const [initializing, setInitializing] = useState(true);
   const [setupInvite, setSetupInvite] = useState<Invitation>();
   const [protectedInvite, setProtectedInvite] = useState<Invitation>();
   const [password, setPassword] = useState('');
@@ -37,7 +37,10 @@ function Options() {
       setBackend(value.backend);
       setName(value.name);
       setDiagnostics(value.diagnostics);
-      if (!initialInvite) return;
+      if (!initialInvite) {
+        setInitializing(false);
+        return;
+      }
 
       const invite = invitation(initialInvite);
       const allowed = await browser.permissions.contains({ origins: [`${invite.backend}/*`] });
@@ -48,16 +51,16 @@ function Options() {
         } catch (error) {
           if (error instanceof RoomPasswordError) setProtectedInvite(invite);
           setStatus(error instanceof Error ? error.message : 'The room could not be joined.');
-          setOpeningInvite(false);
+          setInitializing(false);
         }
       } else {
         setBackend(invite.backend);
         setSetupInvite(invite);
-        setOpeningInvite(false);
+        setInitializing(false);
       }
     }).catch(error => {
       setStatus(error instanceof Error ? error.message : 'The room could not be joined.');
-      setOpeningInvite(false);
+      setInitializing(false);
     });
   }, [initialInvite]);
 
@@ -105,9 +108,9 @@ function Options() {
     }
   }
 
-  if (openingInvite) return <main>
+  if (initializing) return <main>
     <h1 className="wordmark"><img src="/logo.svg" alt="" width="44" height="44" />{t('watchTogether')}</h1>
-    <p role="status">{t('joiningRoom')}</p>
+    <p role="status">{t(initialInvite ? 'joiningRoom' : 'loadingSettings')}</p>
   </main>;
 
   return <main>

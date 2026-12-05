@@ -99,6 +99,9 @@
   "joiningRoom": {
     "message": "Joining room…"
   },
+  "loadingSettings": {
+    "message": "Loading settings…"
+  },
   "waiting": {
     "message": "Waiting for the player"
   },
