@@ -23,6 +23,8 @@ footer { display: flex; align-items: baseline; justify-content: space-between; g
 footer strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 footer span { flex: none; color: #c5bbd0; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.media-control { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; }
+.media-control svg { flex: none; }
 button, select { font: inherit; color: inherit; background: #302638; border: 1px solid #51455c; border-radius: 9px; padding: 8px 12px; }
 button, summary { cursor: pointer; }
 button:not(:disabled):hover, select:not(:disabled):hover { border-color: #cfb6ef; }

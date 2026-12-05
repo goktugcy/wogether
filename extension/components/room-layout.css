@@ -1,5 +1,5 @@
 html[data-watch-room-layout] {
-  --watch-room-width: min(366px, max(255px, 29vw), 44vw);
+  --watch-room-width: min(344px, max(236px, 27vw), 44vw);
 }
 
 html[data-watch-room-layout] :is(#appMountPoint, ytd-app) {

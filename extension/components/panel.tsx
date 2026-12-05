@@ -5,6 +5,12 @@ import type { ConnectionUpdate } from '../room-connection';
 import { translate as t } from '../i18n';
 import { reactions } from '../network';
 import { BreakControls } from './room-break';
+import { CallIcon } from './call-icon';
+import { RoomIcon } from './room-icon';
+import { InviteShare } from './room-invite';
+import { RoomSettings } from './room-settings';
+
+type RoomTool = 'invite' | 'break' | 'settings';
 
 export interface PanelState {
   room?: RoomState;
@@ -43,32 +49,51 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
   inviteLink: (token: string) => Promise<string | undefined>;
   openCall: () => void;
 }) {
-  const [displayLink, setDisplayLink] = useState('');
-  const [clipboard, setClipboard] = useState('');
+  const [openTool, setOpenTool] = useState<{ roomId: string; name: RoomTool }>();
   const [body, setBody] = useState('');
-  const [password, setPassword] = useState('');
   const conversation = useRef<HTMLOListElement>(null);
+  const sheetClose = useRef<HTMLButtonElement>(null);
+  const toolTrigger = useRef<HTMLButtonElement>(null);
   const lastMessage = value.chat.at(-1)?.id;
   useEffect(() => {
     const list = conversation.current;
     if (list && list.scrollHeight - list.scrollTop - list.clientHeight < 180) list.scrollTop = list.scrollHeight;
   }, [lastMessage, collapsed]);
-  useEffect(() => {
-    let active = true;
-    setDisplayLink('');
-    if (value.invite) void inviteLink(value.invite.token).then(link => { if (active) setDisplayLink(link ?? ''); });
-    return () => { active = false; };
-  }, [value.invite, inviteLink]);
-
   const room = value.room;
   const host = !!room && room.host_id === value.participant;
   const connected = value.status === 'connected' && !!room;
+  const tool = room && openTool?.roomId === room.id && (!collapsed && (openTool.name !== 'invite' || host))
+    ? openTool.name : undefined;
+  const inlineTool = tool === 'settings' ? undefined : tool;
+  useEffect(() => {
+    if (inlineTool) sheetClose.current?.focus({ preventScroll: true });
+  }, [inlineTool]);
+
   if (!room && value.status === 'idle' && !value.message) return null;
   const status = value.status === 'connected' && room ? label(room.playback.phase) : label(value.status);
   const typing = room?.participants.filter(member => member.id !== value.participant && member.typing) ?? [];
-  const passwordBytes = new TextEncoder().encode(password).length;
-  const validPassword = passwordBytes >= 4 && passwordBytes <= 72;
   const playable = room && connected && !room.break_plan?.active && (!room.settings.host_only || host);
+  const canCall = !!room?.calls_enabled;
+  const playing = room?.playback.intent === 'play';
+  const playLabel = t(playing ? 'pauseRoom' : 'playRoom');
+  const toolLabel = t(inlineTool === 'invite' ? 'invite' : 'takeBreak');
+
+  function closeTool() {
+    setOpenTool(undefined);
+    toolTrigger.current?.focus({ preventScroll: true });
+  }
+
+  function toggleTool(name: RoomTool, trigger: HTMLButtonElement) {
+    if (!room) return;
+    if (tool === name) {
+      closeTool();
+      return;
+    }
+    toolTrigger.current = trigger;
+    if (name === 'settings') trigger.focus({ preventScroll: true });
+    setOpenTool({ roomId: room.id, name });
+    if (name === 'invite') send({ type: 'invite' });
+  }
 
   function post(event: FormEvent) {
     event.preventDefault();
@@ -77,110 +102,115 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
     setBody('');
   }
 
-  return <aside className="panel" aria-label={t('roomPanel')}>
+  return <aside className="panel" aria-label={t('roomPanel')} onKeyDown={event => {
+    if (event.key === 'Escape' && inlineTool) {
+      event.preventDefault();
+      closeTool();
+    }
+  }}>
     <header className="room-header">
       <span className="brand-mark"><img src={logo} alt="" width="32" height="32" /></span>
       <div className="room-title"><h2>{t('watchTogether')}</h2>
         {room?.password_required && <p className="room-status">{t('roomPasswordProtected')}</p>}
         <p className="room-status" data-connected={connected} role="status">{room?.break_plan?.active ? t('breakInProgress') : status}</p>
       </div>
-      <button className="icon" title={t('collapseRoom')} aria-label={t('collapseRoom')} onClick={() => collapse(true)}>−</button>
+      <button className="icon" type="button" title={t('collapseRoom')} aria-label={t('collapseRoom')} onClick={() => collapse(true)}>
+        <RoomIcon name="collapse" />
+      </button>
     </header>
     {value.message && <p className="notice" role="status">{value.message}</p>}
     {!room && <button className="item" onClick={options}>{t('openSettings')}</button>}
     {room && <>
       {value.diagnostics && <p className="diagnostics">Protocol v1 · Revision {room.playback.revision} · RTT {value.latency === undefined ? 'pending' : `${value.latency} ms`}</p>}
-      <div className="toolbar">
-        {playable && <button className="primary" onClick={() => send({
-          type: room.playback.intent === 'play' ? 'pause' : 'play', revision: room.playback.revision,
-        })}>{room.playback.intent === 'play' ? t('pauseRoom') : t('playRoom')}</button>}
-        {value.message?.startsWith('Your browser blocked') && <button onClick={retry}>{t('enablePlayback')}</button>}
-        {host && <button disabled={!connected} onClick={() => send({ type: 'invite' })}>{t('invite')}</button>}
-        {room.calls_enabled && <button disabled={!connected} onClick={openCall}>{t('roomCall')}</button>}
+      <div className="toolbar" role="group" aria-label={t('roomActions')}>
+        <button className="primary tool-button" type="button" title={playLabel} aria-label={playLabel}
+          disabled={!playable} onClick={() => send({ type: playing ? 'pause' : 'play', revision: room.playback.revision })}>
+          <RoomIcon name={playing ? 'pause' : 'play'} />
+        </button>
+        {host && <button className="tool-button" type="button" title={t('invite')} aria-label={t('invite')}
+          aria-expanded={tool === 'invite'} aria-controls={tool === 'invite' ? 'room-tool-sheet' : undefined}
+          aria-haspopup="dialog" disabled={!connected} onClick={event => toggleTool('invite', event.currentTarget)}>
+          <RoomIcon name="invite" />
+        </button>}
+        {room.break_plan !== undefined && <button className="tool-button" type="button" title={t('takeBreak')} aria-label={t('takeBreak')}
+          aria-expanded={tool === 'break'} aria-controls={tool === 'break' ? 'room-tool-sheet' : undefined}
+          aria-haspopup="dialog" disabled={!connected} onClick={event => toggleTool('break', event.currentTarget)}>
+          <RoomIcon name="break" />
+        </button>}
+        <button className="tool-button" type="button" title={t('roomSettings')} aria-label={t('roomSettings')}
+          aria-expanded={tool === 'settings'} aria-controls={tool === 'settings' ? 'room-settings-dialog' : undefined}
+          aria-haspopup="dialog" onClick={event => toggleTool('settings', event.currentTarget)}>
+          <RoomIcon name="settings" />
+        </button>
       </div>
-      {displayLink && <div className="invite">
-        <input aria-label={t('invitationLink')} readOnly value={displayLink} onFocus={event => event.currentTarget.select()} />
-        <button onClick={() => void navigator.clipboard.writeText(displayLink).then(() => setClipboard('Copied'),
-          () => setClipboard('Select the link to copy it.'))}>{t('copy')}</button>
-        <span role="status">{clipboard}</span>
-      </div>}
-      {room.break_plan !== undefined && <BreakControls key={room.id} plan={room.break_plan} host={host}
+      {value.message?.startsWith('Your browser blocked') && <button onClick={retry}>{t('enablePlayback')}</button>}
+      {inlineTool && <section className="toolbar-sheet" id="room-tool-sheet" role="dialog" aria-labelledby="room-tool-title">
+        <header className="sheet-header">
+          <h3 id="room-tool-title">{toolLabel}</h3>
+          <button type="button" className="sheet-close" aria-label={t('callClose')} title={t('callClose')}
+            ref={sheetClose} onClick={closeTool}>
+            <RoomIcon name="close" />
+          </button>
+        </header>
+        {inlineTool === 'invite'
+          ? <InviteShare key={room.id} invite={value.invite} connected={connected} resolveLink={inviteLink}
+            request={() => send({ type: 'invite' })} />
+          : <BreakControls key={room.id} plan={room.break_plan ?? null} host={host}
+            clockOffset={value.clockOffset ?? 0} participant={value.participant} connected={connected} send={send} />}
+      </section>}
+      {tool === 'settings' && <RoomSettings key={room.id} room={room} host={host} connected={connected} send={send} close={closeTool} />}
+      {room.break_plan && tool !== 'break' && <BreakControls key={room.id} plan={room.break_plan} host={host}
         clockOffset={value.clockOffset ?? 0} participant={value.participant} connected={connected} send={send} />}
       <details className="people">
-        <summary>{t('participants')} <span>{room.participants.length}</span></summary>
+        <summary><RoomIcon name="people" />{t('participants')} <span>{room.participants.length}</span></summary>
         <ul>{room.participants.map(member => <li key={member.id}>
           <span className="avatar" aria-hidden="true">{[...member.name][0]?.toUpperCase()}</span>
-          <span className="member"><strong>{member.name}{member.id === value.participant ? ' (you)' : ''}</strong>
-            <small>{member.id === room.host_id ? 'Host · ' : ''}{label(member.readiness)}</small>
+          <span className="member"><strong>{member.id === value.participant ? t('callYou', { name: member.name }) : member.name}</strong>
+            <small>{member.id === room.host_id ? `${t('roomHost')} · ` : ''}{label(member.readiness)}</small>
           </span>
           {host && member.id !== value.participant && <span className="actions">
-            <button disabled={!connected || member.readiness === 'disconnected'} onClick={() => send({ type: 'transfer', participant_id: member.id })}>Make host</button>
-            <button disabled={!connected} onClick={() => send({ type: 'remove', participant_id: member.id })}>Remove</button>
+            <button disabled={!connected || member.readiness === 'disconnected'} onClick={() => send({ type: 'transfer', participant_id: member.id })}>{t('makeRoomHost')}</button>
+            <button disabled={!connected} onClick={() => send({ type: 'remove', participant_id: member.id })}>{t('removeRoomMember')}</button>
           </span>}
         </li>)}</ul>
       </details>
-      <ol className="messages" ref={conversation} role="log" aria-label={t('roomChat')}>
-        {value.chat.map(message => <li key={message.id} className={message.participant_id ? 'chat' : 'system'}>
-          {message.name && <div className="by"><strong>{message.name}</strong>
-            <time dateTime={new Date(message.at_ms).toISOString()}>{new Date(message.at_ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></div>}
-          <span>{message.body}</span>
-        </li>)}
-      </ol>
-      {typing.length > 0 && <div className="typing" aria-live="polite">{typing.length === 1 ? `${typing[0]?.name} is typing…` : `${typing.length} people are typing…`}</div>}
-      {room.break_plan !== undefined && <div className="reactions" role="group" aria-label={t('emojiRain')}>
-        <span className="reaction-title">{t('emojiRain')}</span>
-        {(Object.keys(reactions) as ReactionEmoji[]).map(emoji => <button key={emoji} type="button"
-          title={t(emoji)} aria-label={t(emoji)} disabled={!connected} onClick={() =>
-            send({ type: 'react', emoji })}>{reactions[emoji]}</button>)}
-      </div>}
-      <form className="composer" onSubmit={post}>
-        <input aria-label={t('messageLabel')} placeholder={t('messagePrompt')} maxLength={400} disabled={!connected}
-          value={body} onChange={event => {
-            setBody(event.target.value);
-            send({ type: 'typing', active: !!event.target.value });
-          }} />
-        <button className="primary" disabled={!connected || !body.trim() || value.pending}>{t('send')}</button>
-      </form>
-      <details className="settings">
-        <summary>{t('roomSettings')}</summary>
-        {host && <div className="settings-list">
-          <label><input type="checkbox" checked={room.settings.strict} disabled={!connected} onChange={event => send({
-            type: 'settings', settings: { ...room.settings, strict: event.target.checked },
-          })} /> Wait for every participant</label>
-          <label><input type="checkbox" checked={room.settings.host_only} disabled={!connected} onChange={event => send({
-            type: 'settings', settings: { ...room.settings, host_only: event.target.checked },
-          })} /> Host-only playback controls</label>
-          <label>Capacity <select value={room.settings.capacity} disabled={!connected} onChange={event => send({
-            type: 'settings', settings: { ...room.settings, capacity: Number(event.target.value) },
-          })}>{Array.from({ length: 15 }, (_, index) => index + 2).map(cap => <option key={cap} disabled={cap < room.participants.length}>{cap}</option>)}</select></label>
-          <label>Room lifetime <select value={room.settings.lifetime_minutes} disabled={!connected} onChange={event => send({
-            type: 'settings', settings: { ...room.settings, lifetime_minutes: Number(event.target.value) },
-          })}>
-            {![30, 60, 240, 720].includes(room.settings.lifetime_minutes) && <option value={room.settings.lifetime_minutes}>{room.settings.lifetime_minutes} min</option>}
-            <option value={30}>30 minutes</option><option value={60}>1 hour</option><option value={240}>4 hours</option><option value={720}>12 hours</option>
-          </select></label>
-          {room.password_required !== undefined && <form className="room-password" onSubmit={event => {
-            event.preventDefault();
-            if (!validPassword || !connected) return;
-            send({ type: 'set_password', password });
-            setPassword('');
-          }}>
-            <label>{t('roomPassword')}<input type="password" autoComplete="new-password" disabled={!connected} maxLength={72}
-              value={password} onChange={event => setPassword(event.target.value)} /></label>
-            {password && !validPassword && <small>{t('roomPasswordLength')}</small>}
-            <div className="actions">
-              <button disabled={!connected || !validPassword}>{t('roomPasswordSave')}</button>
-              {room.password_required && <button type="button" disabled={!connected} onClick={() => {
-                send({ type: 'set_password', password: null });
-                setPassword('');
-              }}>{t('roomPasswordClear')}</button>}
+      <section className="room-chat" aria-labelledby="room-chat-title">
+        <header className="chat-header"><RoomIcon name="chat" /><h3 id="room-chat-title">{t('roomChat')}</h3></header>
+        <ol className="messages" ref={conversation} role="log" aria-labelledby="room-chat-title">
+          {value.chat.map(message => <li key={message.id} className={message.participant_id ? 'chat' : 'system'}
+            data-own={message.participant_id === value.participant}>
+            {message.name && <div className="by"><strong>{message.name}</strong>
+              <time dateTime={new Date(message.at_ms).toISOString()}>{new Date(message.at_ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></div>}
+            <span>{message.body}</span>
+          </li>)}
+        </ol>
+        {typing.length > 0 && <div className="typing" aria-live="polite">{typing.length === 1 ? `${typing[0]?.name} is typing…` : `${typing.length} people are typing…`}</div>}
+        <div className="chat-actions">
+          {room.break_plan !== undefined && <div className="reactions" role="group" aria-label={t('emojiRain')}>
+            {(Object.keys(reactions) as ReactionEmoji[]).map(emoji => <button key={emoji} type="button"
+              title={t(emoji)} aria-label={t(emoji)} disabled={!connected} onClick={() =>
+                send({ type: 'react', emoji })}>{reactions[emoji]}</button>)}
+          </div>}
+          <form className="composer" onSubmit={post}>
+            <input aria-label={t('messageLabel')} placeholder={t('messagePrompt')} maxLength={400} disabled={!connected}
+              value={body} onChange={event => {
+                setBody(event.target.value);
+                send({ type: 'typing', active: !!event.target.value });
+              }} />
+            <div className="composer-actions">
+              <button className="primary" type="submit" aria-label={t('send')} title={t('send')}
+                disabled={!connected || !body.trim() || value.pending}>
+                <RoomIcon name="send" />
+              </button>
+              <button className="call-control" type="button" aria-label={t('roomCall')} title={t('roomCall')}
+                disabled={!connected || !canCall} aria-describedby={!canCall ? 'room-call-disabled' : undefined} onClick={openCall}>
+                <CallIcon device="camera" off={!canCall} />
+              </button>
             </div>
-          </form>}
-          <button disabled={!connected} onClick={() => { setDisplayLink(''); send({ type: 'revoke' }); }}>Revoke invitation</button>
-          <button disabled={!connected} onClick={() => { if (window.confirm('Close this room for everyone?')) send({ type: 'close' }); }}>{t('closeRoom')}</button>
-        </div>}
-        <button disabled={!connected} onClick={() => send({ type: 'leave' })}>{t('leaveRoom')}</button>
-      </details>
+          </form>
+          {!canCall && <p className="call-hint" id="room-call-disabled">{t('roomCallDisabled')}</p>}
+        </div>
+      </section>
     </>}
   </aside>;
 }

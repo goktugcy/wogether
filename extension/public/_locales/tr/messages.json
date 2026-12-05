@@ -23,6 +23,12 @@
   "invite": {
     "message": "Davet et"
   },
+  "roomActions": { "message": "Oda kontrolleri" },
+  "getInviteLink": { "message": "Bağlantı al" },
+  "roomInviteSubject": { "message": "Wogether’da birlikte izleyelim" },
+  "inviteCopied": { "message": "Davet bağlantısı kopyalandı." },
+  "inviteCopyFallback": { "message": "Kopyalamak için davet bağlantısını seç." },
+  "shareEmail": { "message": "E-posta" },
   "copy": {
     "message": "Kopyala"
   },
@@ -35,6 +41,19 @@
   "roomSettings": {
     "message": "Oda ayarları"
   },
+  "roomPlaybackSettings": { "message": "Oynatma" },
+  "waitForParticipants": { "message": "Tüm katılımcıları bekle" },
+  "hostOnlyPlayback": { "message": "Oynatmayı yalnızca oda sahibi yönetir" },
+  "roomLimits": { "message": "Oda sınırları" },
+  "roomCapacity": { "message": "Kapasite" },
+  "roomLifetime": { "message": "Oda süresi" },
+  "oneHour": { "message": "1 saat" },
+  "hoursLong": { "message": "{hours} saat" },
+  "revokeInvitation": { "message": "Davet bağlantısını iptal et" },
+  "confirmCloseRoom": { "message": "Oda herkes için kapatılsın mı?" },
+  "roomHost": { "message": "Oda sahibi" },
+  "makeRoomHost": { "message": "Oda sahibi yap" },
+  "removeRoomMember": { "message": "Çıkar" },
   "leaveRoom": {
     "message": "Odadan ayrıl"
   },
@@ -238,7 +257,8 @@
   "roomPasswordIncorrect": { "message": "Oda şifresi yanlış." },
   "roomPasswordLength": { "message": "4 ile 72 bayt arasında bir şifre gir." },
   "roomCall": { "message": "Sesli ve görüntülü görüşme" },
-  "callPreview": { "message": "Mikrofon ve kamera kapalı başlar." },
+  "roomCallDisabled": { "message": "Görüşme için sunucu yöneticisinin LiveKit’i etkinleştirmesi gerekiyor." },
+  "callPreview": { "message": "Mikrofonu veya kamerayı açmak için görüşmeye katıl." },
   "callConnected": { "message": "Oda görüşmesine bağlandın" },
   "callUnavailable": { "message": "Görüşmeye bağlanılamadı. Biraz sonra tekrar dene." },
   "callEnded": { "message": "Bu görüşme penceresinin izleme odasıyla bağlantısı kesildi." },

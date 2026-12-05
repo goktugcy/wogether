@@ -23,6 +23,12 @@
   "invite": {
     "message": "Invite"
   },
+  "roomActions": { "message": "Room actions" },
+  "getInviteLink": { "message": "Get link" },
+  "roomInviteSubject": { "message": "Join me on Wogether" },
+  "inviteCopied": { "message": "Invite link copied." },
+  "inviteCopyFallback": { "message": "Select the invite link to copy it." },
+  "shareEmail": { "message": "Email" },
   "copy": {
     "message": "Copy"
   },
@@ -35,6 +41,19 @@
   "roomSettings": {
     "message": "Room settings"
   },
+  "roomPlaybackSettings": { "message": "Playback" },
+  "waitForParticipants": { "message": "Wait for every participant" },
+  "hostOnlyPlayback": { "message": "Host-only playback controls" },
+  "roomLimits": { "message": "Room limits" },
+  "roomCapacity": { "message": "Capacity" },
+  "roomLifetime": { "message": "Room lifetime" },
+  "oneHour": { "message": "1 hour" },
+  "hoursLong": { "message": "{hours} hours" },
+  "revokeInvitation": { "message": "Revoke invitation" },
+  "confirmCloseRoom": { "message": "Close this room for everyone?" },
+  "roomHost": { "message": "Host" },
+  "makeRoomHost": { "message": "Make host" },
+  "removeRoomMember": { "message": "Remove" },
   "leaveRoom": {
     "message": "Leave room"
   },
@@ -238,7 +257,8 @@
   "roomPasswordIncorrect": { "message": "That room password is incorrect." },
   "roomPasswordLength": { "message": "Use a password between 4 and 72 bytes." },
   "roomCall": { "message": "Voice and video" },
-  "callPreview": { "message": "Your microphone and camera start off." },
+  "roomCallDisabled": { "message": "Ask the server administrator to enable LiveKit for calls." },
+  "callPreview": { "message": "Join the call to turn on your microphone or camera." },
   "callConnected": { "message": "Connected to the room call" },
   "callUnavailable": { "message": "Could not connect to the call. Try again in a moment." },
   "callEnded": { "message": "This call window is no longer connected to the watch room." },

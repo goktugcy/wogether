@@ -19,7 +19,6 @@ export function BreakControls({ plan, connected, host, participant, clockOffset,
   clockOffset: number;
   send: (command: Control) => void;
 }) {
-  const [formOpen, setFormOpen] = useState(false);
   const [delay, setDelay] = useState('0');
   const [duration, setDuration] = useState('5');
   const [note, setNote] = useState('');
@@ -33,12 +32,7 @@ export function BreakControls({ plan, connected, host, participant, clockOffset,
     return () => clearInterval(clock);
   }, [deadline]);
 
-  useEffect(() => {
-    if (plan) {
-      setFormOpen(false);
-      setNote('');
-    }
-  }, [plan?.id]);
+  useEffect(() => { if (plan) setNote(''); }, [plan?.id]);
 
   function schedule(event: FormEvent) {
     event.preventDefault();
@@ -71,28 +65,23 @@ export function BreakControls({ plan, connected, host, participant, clockOffset,
     </section>;
   }
 
-  return <section className="break-control">
-    <button className="break-toggle" disabled={!connected} aria-expanded={formOpen} onClick={() => setFormOpen(!formOpen)}>
-      <span className="pause-mark" aria-hidden="true" /> {t('takeBreak')}
-    </button>
-    {formOpen && <form className="break-form" onSubmit={schedule}>
-      <fieldset className="break-start" disabled={!connected}>
-        <legend>{t('startTime')}</legend>
-        <div className="break-delays">
-          {delays.map(minutes => <button key={minutes} type="button" aria-pressed={delay === String(minutes)}
-            onClick={() => setDelay(String(minutes))}>
-            {minutes === 0 ? t('rightNow') : t('inMinutes', { minutes })}
-          </button>)}
-          <button type="button" aria-pressed={delay === 'manual'} onClick={() => setDelay('manual')}>{t('startManually')}</button>
-        </div>
-      </fieldset>
-      <label>{t('breakDuration')}<select value={duration} onChange={event => setDuration(event.target.value)}>
-        {durations.map(minutes => <option key={minutes} value={minutes}>{t('minutesLong', { minutes })}</option>)}
-        <option value="manual">{t('endManually')}</option>
-        <option value="until_host_resumes">{t('untilHostResumes')}</option>
-      </select></label>
-      <label>{t('breakNote')}<input name="break-note" value={note} maxLength={240} onChange={event => setNote(event.target.value)} /></label>
-      <button className="primary" disabled={!connected}>{t(delay === '0' ? 'startBreak' : 'scheduleBreak')}</button>
-    </form>}
-  </section>;
+  return <form className="break-form" onSubmit={schedule}>
+    <fieldset className="break-start" disabled={!connected}>
+      <legend>{t('startTime')}</legend>
+      <div className="break-delays">
+        {delays.map(minutes => <button key={minutes} type="button" aria-pressed={delay === String(minutes)}
+          onClick={() => setDelay(String(minutes))}>
+          {minutes === 0 ? t('rightNow') : t('inMinutes', { minutes })}
+        </button>)}
+        <button type="button" aria-pressed={delay === 'manual'} onClick={() => setDelay('manual')}>{t('startManually')}</button>
+      </div>
+    </fieldset>
+    <label>{t('breakDuration')}<select value={duration} onChange={event => setDuration(event.target.value)}>
+      {durations.map(minutes => <option key={minutes} value={minutes}>{t('minutesLong', { minutes })}</option>)}
+      <option value="manual">{t('endManually')}</option>
+      <option value="until_host_resumes">{t('untilHostResumes')}</option>
+    </select></label>
+    <label>{t('breakNote')}<input name="break-note" value={note} maxLength={240} onChange={event => setNote(event.target.value)} /></label>
+    <button className="primary" disabled={!connected}>{t(delay === '0' ? 'startBreak' : 'scheduleBreak')}</button>
+  </form>;
 }

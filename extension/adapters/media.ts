@@ -14,8 +14,8 @@ export interface Sample {
 export interface WatchControl {
   target: HTMLElement;
   placement: 'append' | 'after' | 'before';
-  variant?: 'youtube' | 'youtube-card' | 'youtube-watch';
-  iconSizeFrom?: HTMLButtonElement;
+  variant?: 'netflix-watch' | 'youtube' | 'youtube-card' | 'youtube-watch';
+  iconSizeFrom?: HTMLElement;
   playSizeFrom?: HTMLElement;
   heightFrom?: HTMLElement;
   media?: () => Media | undefined;

@@ -162,7 +162,7 @@ async function joinGuest(context: BrowserContext, invite: string) {
   const guest = await context.newPage();
   await guest.goto(invite, { waitUntil: 'commit' });
   await expect(guest).toHaveURL(VIDEO);
-  await expect.poll(() => shadowNode(guest, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Play room'))).toBeTruthy();
+  await expect.poll(() => shadowNode(guest, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Play room'))).toBeTruthy();
   return guest;
 }
 
@@ -280,8 +280,61 @@ test('a direct invitation joins the guest session and synchronizes playback, ref
     });
     await expect.poll(() => host.locator('#top-level-buttons-computed > span').count()).toBe(2);
     await extensionButton(host, 'Wogether');
+    if (!process.env.WATCH_CALL_URL) {
+      await expect.poll(() => shadowNode(host, node => node.nodeName === 'BUTTON'
+        && hasLabel(node, 'Voice and video') && node.attributes?.includes('disabled') === true)).toBeTruthy();
+      await expect.poll(() => shadowNode(host, node => node.nodeName === 'P'
+        && !!hasText(node, 'Ask the server administrator to enable LiveKit for calls.'))).toBeTruthy();
+    }
     await extensionButton(host, 'Invite');
-    const guest = await joinGuest(context, await readInvite(host));
+    const invite = await readInvite(host);
+    const shareTargets: URL[] = [];
+    await shadowNode(host, node => {
+      const attributes = node.attributes ?? [];
+      const href = attributes[attributes.indexOf('href') + 1];
+      if (node.nodeName === 'A' && attributes.includes('share-action') && href) shareTargets.push(new URL(href));
+      return false;
+    });
+    expect(shareTargets.map(url => url.hostname)).toEqual(['twitter.com', 'wa.me', 'www.facebook.com', '']);
+    expect(shareTargets[0]?.searchParams.get('url')).toBe(invite);
+    expect(shareTargets[1]?.searchParams.get('text')).toContain(invite);
+    expect(shareTargets[2]?.searchParams.get('u')).toBe(invite);
+    expect(shareTargets[3]?.searchParams.get('body')).toContain(invite);
+    const clipboard = await context.newCDPSession(host);
+    try {
+      const isolatedWorlds: number[] = [];
+      clipboard.on('Runtime.executionContextCreated', ({ context: world }) => {
+        if (world.auxData?.type === 'isolated') isolatedWorlds.push(world.id);
+      });
+      await clipboard.send('Runtime.enable');
+      let extensionWorld: number | undefined;
+      for (const contextId of isolatedWorlds) {
+        const { result } = await clipboard.send('Runtime.evaluate', {
+          contextId, expression: 'Boolean(globalThis.chrome?.runtime?.id)', returnByValue: true,
+        });
+        if (result.value) { extensionWorld = contextId; break; }
+      }
+      expect(extensionWorld).toBeDefined();
+      await clipboard.send('Runtime.evaluate', { contextId: extensionWorld, expression:
+        'Object.defineProperty(navigator, "clipboard", { value: { writeText: async value => { globalThis.testInviteClipboard = value; } } })',
+      });
+      const copied = () => shadowNode(host, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Copy')
+        && node.attributes?.[node.attributes.indexOf('data-copied') + 1] === 'true');
+      await extensionButton(host, 'Copy');
+      await expect.poll(copied).toBeTruthy();
+      const { result } = await clipboard.send('Runtime.evaluate', {
+        contextId: extensionWorld, expression: 'globalThis.testInviteClipboard', returnByValue: true,
+      });
+      expect(result.value).toBe(invite);
+      await expect.poll(copied).toBeUndefined();
+    } finally { await clipboard.detach(); }
+    await host.keyboard.press('Escape');
+    await expect.poll(() => shadowNode(host, node => node.attributes?.includes('room-tool-sheet') === true)).toBeUndefined();
+    const guest = await joinGuest(context, invite);
+    await clickShadowElement(host, node => node.nodeName === 'INPUT' && hasLabel(node, 'Message'), 'Message');
+    await host.keyboard.type('Ready to watch');
+    await extensionButton(host, 'Send');
+    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'SPAN' && !!hasText(node, 'Ready to watch'))).toBeTruthy();
     await extensionButton(guest, 'Play room');
     const paused = (page: Page) => page.locator('video').evaluate(video => (video as HTMLVideoElement).paused);
     await expect.poll(() => paused(host)).toBe(false);
@@ -298,7 +351,7 @@ test('a direct invitation joins the guest session and synchronizes playback, ref
     await host.locator('video').evaluate(video => { (video as HTMLVideoElement).currentTime = 2; });
     await expect.poll(() => guest.locator('video').evaluate(video => (video as HTMLVideoElement).currentTime)).toBeCloseTo(2, 0);
     await guest.reload();
-    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Play room'))).toBeTruthy();
+    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Play room'))).toBeTruthy();
     await host.bringToFront();
     await host.getByRole('button', { name: 'Fullscreen' }).click();
     await expect.poll(() => host.evaluate(() => document.fullscreenElement?.id)).toBe('movie_player');
@@ -362,6 +415,7 @@ test('first-time server setup keeps the Netflix invitation and saves access for 
       await configureHost(hostExtension.context, hostExtension.options);
       const host = await hostExtension.context.newPage();
       await host.goto(netflix);
+      await expect(host.locator('body > .netflix-watch-corner')).toHaveCSS('position', 'fixed');
       await extensionButton(host, 'Wogether');
       await extensionButton(host, 'Invite');
       const invite = await readInvite(host);
@@ -450,10 +504,23 @@ test('two watch room members exchange audio and video until their room access en
     const guest = await joinGuest(context, await readInvite(host));
 
     async function openCall(page: Page) {
+      await expect.poll(() => shadowNode(page, node => {
+        if (node.nodeName !== 'DIV' || !node.attributes?.includes('composer-actions')) return false;
+        const [send, call] = node.children ?? [];
+        return send?.nodeName === 'BUTTON' && hasLabel(send, 'Send')
+          && send.children?.length === 1 && send.children[0]?.nodeName.toLowerCase() === 'svg'
+          && call?.nodeName === 'BUTTON' && hasLabel(call, 'Voice and video')
+          && call.children?.length === 1 && call.children[0]?.nodeName.toLowerCase() === 'svg';
+      })).toBeTruthy();
       const opened = context.waitForEvent('page');
       await extensionButton(page, 'Voice and video');
       const call = await opened;
-      await expect(call.getByRole('status')).toHaveText('Your microphone and camera start off.');
+      await expect(call.getByRole('status')).toHaveText('Join the call to turn on your microphone or camera.');
+      for (const name of ['Microphone', 'Camera']) {
+        const control = call.getByRole('button', { name });
+        await expect(control).toBeDisabled();
+        await expect(control.locator('svg')).toBeVisible();
+      }
       await call.getByRole('button', { name: 'Join call' }).click();
       await expect(call.getByRole('status')).toHaveText('Connected to the room call', { timeout: 12_000 });
       await expect(call.getByRole('button', { name: 'Microphone' })).toHaveAttribute('aria-pressed', 'false');
@@ -522,11 +589,19 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
     }));
     await context.route('https://www.netflix.com/watch/**', route => route.fulfill({
       contentType: 'text/html',
-      body: `<!doctype html><style>body{margin:0} main{position:fixed;inset:0;width:100vw}
+      body: `<!doctype html><style>[hidden]{display:none!important} body{margin:0} main{position:fixed;inset:0;width:100vw}
       [data-uia="video-canvas"]{position:relative;height:100%;overflow:hidden}
       video{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
-      [data-uia="controls-standard"]{position:absolute;z-index:1}</style>
-      <div id="appMountPoint"><main data-uia="player"><div data-uia="controls-standard"></div><div data-uia="video-canvas">
+      [data-uia="controls-standard"]{position:absolute;inset:0;z-index:1;pointer-events:none}
+      #player-top-actions{position:absolute;top:18px;right:20px;display:flex;flex-wrap:wrap;width:92px;gap:8px;pointer-events:auto;transition:opacity 100ms linear}
+      #player-top-actions.hover-only{opacity:0!important;transition:none}
+      #player-top-actions.hover-only:hover{opacity:1!important}
+      #flag{display:flex;overflow:hidden;width:42px}
+      #player-top-actions button{width:42px;height:42px;opacity:.7;background:transparent;border:0}</style>
+      <div id="appMountPoint"><main data-uia="player"><div data-uia="controls-standard">
+      <div id="player-top-actions"><span id="flag"><button data-uia="player-report-problem-button" aria-label="Sorun bildir"
+      onclick="document.body.dataset.reportOpened='true'">⚐</button></span><button aria-label="Feedback">✓</button></div>
+      </div><div data-uia="video-canvas">
       <video style="width:100vw;height:70vh" muted preload="auto" src="${silentMedia()}"></video></div></main></div>
       <script>
         const video = document.querySelector('video');
@@ -557,6 +632,43 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
     const panel = host.locator('[data-watch-room-panel]');
     const video = host.locator('video');
     const player = host.locator('[data-uia="player"]');
+    const playerControl = host.locator('[data-uia="controls-standard"] > .netflix-watch-anchored');
+    const flag = host.locator('#flag button');
+    const controls = host.locator('#player-top-actions');
+    await expect(playerControl).toBeVisible();
+    await expect(playerControl).toHaveCSS('--watch-control-opacity', '0.7');
+    const logoBounds = (await playerControl.boundingBox())!;
+    const flagBounds = (await flag.boundingBox())!;
+    const feedbackBounds = (await controls.getByRole('button', { name: 'Feedback' }).boundingBox())!;
+    expect(logoBounds).toMatchObject({ width: 36, height: 36 });
+    expect(flagBounds.y).toBe(feedbackBounds.y);
+    expect(logoBounds.x + logoBounds.width).toBe(flagBounds.x - 6);
+    expect(logoBounds.y + logoBounds.height / 2).toBe(flagBounds.y + flagBounds.height / 2);
+    await controls.evaluate(row => row.style.opacity = '0');
+    await expect(playerControl).toBeHidden();
+    await expect(host.locator('.netflix-watch-corner')).toHaveCount(0);
+    await controls.evaluate(row => row.style.opacity = '1');
+    await expect(playerControl).toBeVisible();
+    const overlay = host.locator('[data-uia="controls-standard"]');
+    await overlay.evaluate(layer => layer.style.opacity = '0');
+    await expect(playerControl).toBeHidden();
+    await overlay.evaluate(layer => layer.style.opacity = '1');
+    await expect(playerControl).toBeVisible();
+    await flag.evaluate(button => button.setAttribute('hidden', ''));
+    await expect(playerControl).toBeHidden();
+    await flag.evaluate(button => button.removeAttribute('hidden'));
+    await expect(playerControl).toBeVisible();
+    await controls.evaluate(row => row.classList.add('hover-only'));
+    await expect(playerControl).toBeHidden();
+    await host.mouse.move(flagBounds.x + flagBounds.width / 2, flagBounds.y + flagBounds.height / 2);
+    await expect(playerControl).toBeVisible();
+    await host.mouse.move(0, 150);
+    await expect(playerControl).toBeHidden();
+    await controls.evaluate(row => row.classList.remove('hover-only'));
+    await expect(playerControl).toBeVisible();
+    await expect(host.locator('.netflix-watch')).toHaveCount(1);
+    await flag.click();
+    await expect(host.locator('body')).toHaveAttribute('data-report-opened', 'true');
     await expect(panel).toBeVisible();
     const expanded = (await panel.boundingBox())!;
     expect(expanded.y).toBe(0);
@@ -569,10 +681,11 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
       const rect = element.getBoundingClientRect();
       return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === element;
     })).toBe(true);
-    await extensionButton(host, 'Collapse room');
+    await clickShadowElement(host, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Collapse room')
+      && node.children?.some(child => child.nodeName === 'IMG') === true, 'Collapse room from the player');
     await expect(panel).toBeHidden();
     expect((await player.boundingBox())!.width).toBe(await host.evaluate(() => innerWidth));
-    await extensionButton(host, 'Wogether');
+    await extensionButton(host, 'Expand room');
     await expect(host.locator('html')).toHaveAttribute('data-watch-room-layout', 'expanded');
     await extensionButton(host, 'Collapse room');
     const toggled = await worker.evaluate(async () => {
@@ -585,6 +698,16 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
     expect(await video.boundingBox()).toEqual({ x: 0, y: 0, width: expanded.x, height: expanded.height });
     await expect(host.locator('body')).toHaveAttribute('data-played', 'native');
     await expect.poll(() => video.evaluate(node => (node as HTMLVideoElement).paused)).toBe(false);
+
+    await flag.evaluate(button => button.remove());
+    await expect(host.locator('.netflix-watch')).toHaveCount(0);
+    await host.locator('#flag').evaluate(wrapper => {
+      const flag = document.createElement('button');
+      flag.textContent = '⚐';
+      wrapper.append(flag);
+    });
+    await expect(playerControl).toBeVisible();
+    await expect(host.locator('.netflix-watch')).toHaveCount(1);
 
     await extensionButton(host, 'Invite');
     const guest = await context.newPage();
@@ -716,11 +839,15 @@ test('a protected invite prompts for the room password before opening the video'
     const host = await context.newPage();
     await host.goto(VIDEO);
     await extensionButton(host, 'Wogether');
-    await clickShadowElement(host, node => node.nodeName === 'SUMMARY' && !!hasText(node, 'Room settings'), 'Room settings');
+    await extensionButton(host, 'Room settings');
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'DIALOG'
+      && node.attributes?.includes('room-settings-dialog') === true && node.attributes.includes('open'))).toBeTruthy();
     await clickShadowElement(host, node => node.nodeName === 'INPUT' && node.attributes?.includes('password') === true, 'Room password');
     await host.keyboard.type('screening-room');
     await extensionButton(host, 'Save password');
     await expect.poll(() => shadowNode(host, node => node.nodeName === 'P' && !!hasText(node, 'Password protected'))).toBeTruthy();
+    await host.keyboard.press('Escape');
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'DIALOG')).toBeUndefined();
     await extensionButton(host, 'Invite');
 
     const guest = await context.newPage();
@@ -736,6 +863,9 @@ test('a protected invite prompts for the room password before opening the video'
     await password.fill('screening-room');
     await guest.getByRole('button', { name: 'Join room' }).click();
     await expect(guest).toHaveURL(VIDEO);
-    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Play room'))).toBeTruthy();
+    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Play room'))).toBeTruthy();
+    await extensionButton(guest, 'Room settings');
+    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Leave room'))).toBeTruthy();
+    expect(await shadowNode(guest, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Close room'))).toBeUndefined();
   } finally { await close(); }
 });

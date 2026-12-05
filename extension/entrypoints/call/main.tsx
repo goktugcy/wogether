@@ -4,6 +4,7 @@ import { Room, RoomEvent, Track, VideoPresets, type Participant } from 'livekit-
 import { browser } from 'wxt/browser';
 import type { CallUpdate } from '../../call-windows';
 import { translate as t } from '../../i18n';
+import { CallIcon } from '../../components/call-icon';
 import './call.css';
 
 type Status = 'preview' | 'connecting' | 'connected' | 'reconnecting' | 'unavailable' | 'ended';
@@ -233,6 +234,7 @@ function CallPage() {
   const camera = local?.isCameraEnabled ?? false;
   const participants = [...(current?.remoteParticipants.values() ?? [])].filter(member => ids.current.has(member.identity));
   const inCall = status === 'connected' || status === 'reconnecting';
+  const showDevices = inCall || status === 'preview' || status === 'connecting';
   return <main>
     <header className="header">
       <img src="/logo.svg" width="38" height="38" alt="" />
@@ -249,12 +251,14 @@ function CallPage() {
     <div className="controls">
       {(status === 'preview' || status === 'unavailable') &&
         <button className="start" onClick={join}>{t(status === 'preview' ? 'callJoin' : 'callRetry')}</button>}
-      {inCall && <>
-        <button aria-pressed={mic} disabled={busy || !mic && status !== 'connected'} onClick={() => void toggle(Track.Source.Microphone)}>
-          {t('callMicrophone')}
+      {showDevices && <>
+        <button className="media-control" aria-pressed={mic} disabled={busy || !mic && status !== 'connected'}
+          onClick={() => void toggle(Track.Source.Microphone)}>
+          <CallIcon device="mic" off={!mic} />{t('callMicrophone')}
         </button>
-        <button aria-pressed={camera} disabled={busy || !camera && status !== 'connected'} onClick={() => void toggle(Track.Source.Camera)}>
-          {t('callCamera')}
+        <button className="media-control" aria-pressed={camera} disabled={busy || !camera && status !== 'connected'}
+          onClick={() => void toggle(Track.Source.Camera)}>
+          <CallIcon device="camera" off={!camera} />{t('callCamera')}
         </button>
       </>}
       <button className={inCall ? 'leave' : undefined} onClick={leave}>{t(inCall ? 'callLeave' : 'callClose')}</button>

@@ -121,3 +121,49 @@ button:focus-visible { outline: 2px solid #dec9ff; outline-offset: 2px; }
   border-radius: 999px;
   padding: 0 10px;
 }
+
+:host(.netflix-watch) {
+  flex: none;
+  align-self: center;
+  margin: 0;
+}
+
+:host(.netflix-watch) button {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  opacity: var(--watch-control-opacity, .9);
+}
+
+:host(.netflix-watch) img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+:host(.netflix-watch-anchored) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: auto;
+  transform: translate(var(--watch-control-x, 0), var(--watch-control-y, 0));
+}
+
+:host(.netflix-watch-anchored[data-watch-control-inactive]) { visibility: hidden; pointer-events: none; }
+
+:host(.netflix-watch-corner) {
+  position: fixed;
+  z-index: 2147482999;
+  top: max(16px, env(safe-area-inset-top));
+  right: calc(var(--watch-room-width, 0px) + max(16px, env(safe-area-inset-right)));
+}
