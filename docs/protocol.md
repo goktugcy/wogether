@@ -15,7 +15,7 @@ Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a t
 | `sync` | Request an authoritative snapshot |
 | `call_access` | Request a LiveKit join credential for the current room and participant |
 | `ready` | Report local readiness for the current canonical media |
-| `play`, `pause`, `seek` | Apply a transition using the current playback revision |
+| `play`, `pause`, `seek` | Apply a transition using the last playback revision the client received. The server rejects it as `stale` only if another `play`, `pause`, `seek`, or media change succeeded after that revision. A successful seek of at least one second adds a chat notice with both positions |
 | `media` | Host selects another media ID on the same platform |
 | `invite`, `revoke` | Host requests or invalidates the current invitation |
 | `settings`, `set_password`, `transfer`, `remove`, `close` | Host manages the room and its members |

@@ -380,6 +380,8 @@ test('a direct invitation joins the guest session and synchronizes playback, ref
     await expect.poll(() => paused(host)).toBe(true);
     await guest.locator('video').evaluate(video => { (video as HTMLVideoElement).currentTime = 7; });
     await expect.poll(() => host.locator('video').evaluate(video => (video as HTMLVideoElement).currentTime)).toBeCloseTo(7, 0);
+    await expect.poll(() => shadowNode(host, node => !!node.children?.some(child =>
+      /^Host \(2\) moved playback from 0:0\d to 0:07\.$/.test(child.nodeValue ?? '')))).toBeTruthy();
     await host.locator('video').evaluate(video => { (video as HTMLVideoElement).currentTime = 2; });
     await expect.poll(() => guest.locator('video').evaluate(video => (video as HTMLVideoElement).currentTime)).toBeCloseTo(2, 0);
     await guest.reload();

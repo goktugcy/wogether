@@ -1,7 +1,47 @@
 import { describe, expect, it } from 'vitest';
-import type { Playback } from '../protocol/generated';
+import type { MediaAdapter, Sample } from '../adapters/media';
+import type { Control } from '../entrypoints/background';
+import type { Media, Playback, RoomState } from '../protocol/generated';
 import { normalizeBackend, invitation, mediaFromUrl, reconnectDelay, serverEvent } from '../network';
-import { OperationGate, positionAt } from '../synchronizer';
+import { OperationGate, positionAt, Synchronizer } from '../synchronizer';
+
+const media: Media = { platform: 'youtube', id: 'jNQXAC9IVRw' };
+
+class FakePlayer implements MediaAdapter {
+  current: Sample = { media, readiness: 'ready', paused: true, position: 0, duration: 3600, rate: 1, canAdjustRate: true };
+  seeks: number[] = [];
+  refresh() { /* The fake player has no element to find. */ }
+  sample() { return { ...this.current }; }
+  pause() { this.current.paused = true; }
+  async play() { this.current.paused = false; }
+  seek(seconds: number) {
+    this.seeks.push(seconds);
+    this.current.position = seconds;
+  }
+  rate() { /* Rate changes do not affect these cases. */ }
+  destroy() { /* Nothing to release. */ }
+}
+
+function room(playback: Partial<Playback>, serial = 1, readiness: 'ready' | 'seeking' = 'ready'): RoomState {
+  return {
+    id: 'room', host_id: 'host', media, serial, created_at_ms: 0,
+    playback: { intent: 'pause', phase: 'paused', position_ms: 0, at_ms: 0, revision: 1, operation: null, ...playback },
+    participants: [{ id: 'guest', name: 'Guest', readiness, typing: false }],
+    settings: { strict: false, host_only: false, capacity: 8, lifetime_minutes: 120 },
+  };
+}
+
+function connect(initial: RoomState, position: number, clock = true) {
+  const player = new FakePlayer();
+  player.current.position = position;
+  const sent: { command: Control; id?: string }[] = [];
+  const sync = new Synchronizer(player, (command, id) => sent.push({ command, id }), () => {}, () => {});
+  sync.connection(true);
+  if (clock) sync.clock(0);
+  sync.welcome(initial, 'guest');
+  sent.length = 0;
+  return { player, sent, sync };
+}
 
 describe('playback reconciliation', () => {
   const playback: Playback = { position_ms: 12_000, at_ms: 1000, intent: 'play', phase: 'scheduled', revision: 1, operation: null };
@@ -21,6 +61,66 @@ describe('playback reconciliation', () => {
     expect(gate.consume('seek', 138, 10.1)).toBe(false);
     gate.expect('play', 150);
     expect(gate.consume('play', 1500, 10)).toBe(false);
+  });
+
+  it('matches overlapping and late platform seeks to their own requests', () => {
+    const gate = new OperationGate();
+    gate.expect('seek', 0, 100);
+    gate.expect('seek', 1750, 102);
+    expect(gate.consume('seek', 6000, 100.9)).toBe(true);
+    expect(gate.consume('seek', 6100, 102.2)).toBe(true);
+    expect(gate.consume('seek', 6200, 102.2)).toBe(false);
+    gate.expect('seek', 0, 50);
+    expect(gate.consume('seek', 8100, 50)).toBe(false);
+  });
+
+  it('waits for the server clock before moving a joining participant to the live position', () => {
+    const now = Date.now();
+    const { player, sync } = connect(room({ intent: 'play', phase: 'playing', position_ms: 60_000, at_ms: now - 600_000 }), 0, false);
+    expect(player.seeks).toEqual([]);
+    sync.clock(0);
+    sync.reconcile();
+    expect(player.seeks).toHaveLength(1);
+    expect(player.seeks[0]).toBeGreaterThanOrEqual(660);
+    expect(player.seeks[0]).toBeLessThan(662);
+    sync.clear();
+  });
+
+  it('keeps a local seek forward until the room accepts it', () => {
+    const { player, sent, sync } = connect(room({ position_ms: 120_000, revision: 4 }), 120);
+    player.current.position = 600;
+    sync.local('seek');
+    expect(sent).toEqual([{ command: { type: 'seek', revision: 4, position_ms: 600_000 }, id: expect.any(String) }]);
+    sync.reconcile();
+    expect(player.seeks).toEqual([]);
+    sync.state(room({ phase: 'blocked', intent: 'play', position_ms: 600_000, revision: 5, operation: sent[0]!.id! }, 2, 'seeking'));
+    expect(player.seeks).toEqual([]);
+    expect(sent.at(-1)?.command).toEqual({ type: 'ready', readiness: 'ready', media });
+    sync.clear();
+  });
+
+  it('retries a stale local seek once with the current revision before following the room', () => {
+    const { player, sent, sync } = connect(room({ position_ms: 120_000, revision: 4 }), 120);
+    player.current.position = 600;
+    sync.local('seek');
+    const first = sent[0]!.id!;
+    expect(sync.rejected(first, 'stale')).toBe(true);
+    sync.state(room({ position_ms: 300_000, revision: 6, operation: 'another-member' }, 2));
+    const retry = sent.at(-1)!;
+    expect(retry.command).toEqual({ type: 'seek', revision: 6, position_ms: 600_000 });
+    expect(retry.id).not.toBe(first);
+    expect(player.seeks).toEqual([]);
+    expect(sync.rejected(retry.id!, 'stale')).toBe(false);
+    expect(player.seeks).toEqual([300]);
+    sync.clear();
+  });
+
+  it('does not broadcast a late platform seek that lands at the room position', () => {
+    const { player, sent, sync } = connect(room({ phase: 'blocked', intent: 'play', position_ms: 600_000 }), 600);
+    player.current.position = 600.4;
+    sync.local('seek');
+    expect(sent).toEqual([]);
+    sync.clear();
   });
 });
 

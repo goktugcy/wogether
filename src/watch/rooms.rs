@@ -113,6 +113,8 @@ struct Room {
     settings: Settings,
     playback: Playback,
     #[serde(default)]
+    operation_revision: u64,
+    #[serde(default)]
     password_hash: Option<String>,
     #[serde(default)]
     usage: Usage,
@@ -861,6 +863,16 @@ impl Rooms {
     }
 }
 
+fn timestamp(milliseconds: u64) -> String {
+    let seconds = milliseconds / 1000;
+    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    if hours > 0 {
+        format!("{hours}:{minutes:02}:{seconds:02}")
+    } else {
+        format!("{minutes}:{seconds:02}")
+    }
+}
+
 impl Room {
     fn new(media: Media, position_ms: u64, now: u64) -> Result<Self, ErrorCode> {
         Ok(Self {
@@ -880,6 +892,7 @@ impl Room {
                 revision: 0,
                 operation: None,
             },
+            operation_revision: 0,
             password_hash: None,
             usage: Usage {
                 at_ms: now,
@@ -1046,6 +1059,9 @@ impl Room {
             }
             self.playback.phase = phase;
             self.playback.revision += 1;
+            if operation.is_some() {
+                self.operation_revision = self.playback.revision;
+            }
             self.playback.operation = operation;
         }
     }
@@ -1110,9 +1126,11 @@ impl Room {
                 if self.settings.host_only && !host {
                     return Err(ErrorCode::Forbidden);
                 }
-                if *revision != self.playback.revision {
+                // Readiness changes advance the revision too. Only a newer playback command makes this one stale.
+                if *revision < self.operation_revision || *revision > self.playback.revision {
                     return Err(ErrorCode::Stale);
                 }
+                let from = self.position(now);
                 let position = match frame.command {
                     Command::Play { .. } => {
                         if let Some(break_plan) = self.room_break.as_ref().filter(|value| value.plan.active) {
@@ -1144,6 +1162,14 @@ impl Room {
                 match frame.command {
                     Command::Play { .. } => self.notice(format!("{name} requested playback."), now),
                     Command::Pause { .. } => self.notice(format!("{name} paused playback."), now),
+                    Command::Seek { position_ms, .. } if from.abs_diff(position_ms) >= 1000 => self.notice(
+                        format!(
+                            "{name} moved playback from {} to {}.",
+                            timestamp(from),
+                            timestamp(position_ms)
+                        ),
+                        now,
+                    ),
                     _ => {}
                 }
             }

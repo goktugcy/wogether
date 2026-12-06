@@ -976,3 +976,67 @@ async fn the_operator_can_moderate_active_connections_and_review_archived_watch_
         .assert_ok()
         .assert_see(&detail);
 }
+
+#[tokio::test]
+async fn readiness_changes_keep_a_seek_current_and_chat_shows_the_jump() {
+    let server = Server::start().await;
+    let mut host = server.client().await;
+    let mut guest = server.client().await;
+    create(&mut host, "Host", &"a".repeat(64)).await;
+    let token = invite(&mut host).await;
+    guest
+        .send(Command::Join {
+            password: None,
+            credential: "b".repeat(64),
+            name: "Guest".into(),
+            invite: token,
+        })
+        .await;
+    guest.welcome().await;
+    host.ready(&media(), Readiness::Ready).await;
+    guest.ready(&media(), Readiness::Ready).await;
+    let ready = host
+        .state(|state| {
+            state.participants.len() == 2
+                && state
+                    .participants
+                    .iter()
+                    .all(|member| member.readiness == Readiness::Ready)
+        })
+        .await;
+    let play = host
+        .send(Command::Play {
+            revision: ready.playback.revision,
+        })
+        .await;
+    let playing = guest
+        .state(|state| state.playback.operation.as_deref() == Some(play.as_str()))
+        .await;
+
+    host.ready(&media(), Readiness::Buffering).await;
+    guest
+        .state(|state| state.playback.revision > playing.playback.revision)
+        .await;
+    guest
+        .send(Command::Seek {
+            revision: playing.playback.revision,
+            position_ms: 3_725_000,
+        })
+        .await;
+    host.find(|event| match event {
+        Event::Chat { message }
+            if message.participant_id.is_none() && message.body == "Guest moved playback from 0:00 to 1:02:05." =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    guest.state(|state| state.playback.position_ms == 3_725_000).await;
+
+    host.send(Command::Pause {
+        revision: playing.playback.revision,
+    })
+    .await;
+    host.error(ErrorCode::Stale).await;
+}

@@ -210,8 +210,8 @@ export default defineContentScript({
         case 'invite': update({ invite: { token: event.token, expires: event.expires_at_ms } }); break;
         case 'error':
           if (event.id === pendingChat) { pendingChat = undefined; update({ pending: false }); }
-          update({ message: errorText[event.code] });
-          if (event.code === 'stale') { sync.rejectedTransition(); send({ type: 'sync' }); }
+          if (!sync.rejected(event.id, event.code)) update({ message: errorText[event.code] });
+          if (event.code === 'stale') send({ type: 'sync' });
           break;
         case 'ack':
           if (event.id === pendingChat) { pendingChat = undefined; update({ pending: false }); }

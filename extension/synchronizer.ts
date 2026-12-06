@@ -1,4 +1,4 @@
-import type { Media, Readiness, RoomState } from './protocol/generated';
+import type { ErrorCode, Media, Readiness, RoomState } from './protocol/generated';
 import type { MediaAdapter, PlayerEvent, Sample } from './adapters/media';
 import type { Control } from './entrypoints/background';
 import type { MessageKey } from './i18n';
@@ -12,21 +12,23 @@ export function positionAt(playback: RoomState['playback'], now: number): number
 type Effect = 'play' | 'pause' | 'seek';
 
 export class OperationGate {
-  private pending = new Map<Effect, { until: number; position?: number }>();
+  private pending: { effect: Effect; until: number; position?: number }[] = [];
 
+  // Platform seeks, especially Netflix's, can land seconds later, out of order, and slightly away from the target.
   expect(effect: Effect, now: number, position?: number) {
-    this.pending.set(effect, { until: now + (effect === 'seek' ? 2500 : 900), position });
+    this.pending = this.pending.filter(request => request.until >= now);
+    this.pending.push({ effect, until: now + (effect === 'seek' ? 8000 : 900), position });
   }
 
   consume(effect: Effect, now: number, position: number): boolean {
-    const request = this.pending.get(effect);
-    if (!request || request.until < now
-        || (request.position !== undefined && Math.abs(position - request.position) > 0.45)) return false;
-    this.pending.delete(effect);
+    const index = this.pending.findIndex(request => request.effect === effect && request.until >= now
+      && (request.position === undefined || Math.abs(position - request.position) <= 1.5));
+    if (index < 0) return false;
+    this.pending.splice(index, 1);
     return true;
   }
 
-  clear() { this.pending.clear(); }
+  clear() { this.pending = []; }
 }
 
 export class Synchronizer {
@@ -46,6 +48,7 @@ export class Synchronizer {
   private rate?: number;
   private originalRate?: number;
   private operation = new OperationGate();
+  private requestedSeek?: { id: string; position: number; until: number; retried: boolean; retry?: boolean };
 
   constructor(
     private adapter: MediaAdapter,
@@ -77,6 +80,7 @@ export class Synchronizer {
     this.transitioning = undefined;
     this.nextSeek = 0;
     this.operation.clear();
+    this.requestedSeek = undefined;
     const local = this.adapter.sample().media;
     const hostNavigated = resumed && room.host_id === participant && local?.platform === room.media.platform;
     this.state(room, !hostNavigated);
@@ -92,6 +96,9 @@ export class Synchronizer {
       this.nextSeek = 0;
     }
     this.room = room;
+    if (this.requestedSeek?.id === room.playback.operation
+        || (previous && !sameMedia(previous.media, room.media))) this.requestedSeek = undefined;
+    else if (this.requestedSeek?.retry) this.requestSeek(this.requestedSeek.position, room.playback.revision, true);
     if (initial || (previous && !sameMedia(previous.media, room.media))) {
       this.reported = undefined;
       this.transitioning = undefined;
@@ -117,7 +124,9 @@ export class Synchronizer {
     }
     const revision = this.room.playback.revision;
     if (event === 'seek' && sample.duration > 0) {
-      this.send({ type: 'seek', revision, position_ms: Math.round(sample.position * 1000) });
+      // A late platform seek that lands where the room already is would only restart everyone's alignment.
+      const expected = this.requestedSeek?.position ?? positionAt(this.room.playback, Date.now() + (this.offset ?? 0));
+      if (Math.abs(sample.position - expected) >= 1) this.requestSeek(sample.position, revision);
     } else if (event === 'play') {
       this.autoplayBlocked = false;
       this.send({ type: 'play', revision });
@@ -127,7 +136,19 @@ export class Synchronizer {
     }
   }
 
-  rejectedTransition() { this.transitioning = undefined; }
+  /** Returns true when the synchronizer retries the rejected command itself. */
+  rejected(id: string | null, code: ErrorCode): boolean {
+    if (code === 'stale') this.transitioning = undefined;
+    const request = this.requestedSeek;
+    if (!request || request.id !== id) return false;
+    if (code === 'stale' && !request.retried) {
+      request.retry = true;
+      return true;
+    }
+    this.requestedSeek = undefined;
+    this.reconcile();
+    return false;
+  }
 
   retry() {
     if (!this.room || !this.connected) return;
@@ -161,6 +182,11 @@ export class Synchronizer {
       return;
     }
     const moving = room.playback.phase === 'playing' || room.playback.phase === 'scheduled';
+    if (moving && this.offset === undefined) {
+      // Without the server clock, the last playback timestamp would rewind a participant who just joined.
+      this.pause(sample);
+      return;
+    }
     const clock = Date.now() + (this.offset ?? 0);
     const now = performance.now();
     const start = moving && this.offset !== undefined && clock + 12 >= room.playback.at_ms;
@@ -170,6 +196,11 @@ export class Synchronizer {
       this.restoreRate();
     }
     if (waitingOnSample) return;
+    if (this.requestedSeek) {
+      // Keep the local seek until the room accepts or rejects it.
+      if (now < this.requestedSeek.until) return;
+      this.requestedSeek = undefined;
+    }
 
     const target = Math.min(positionAt(room.playback, start ? clock : room.playback.at_ms), Math.max(0, sample.duration - 0.05));
     const drift = target - sample.position;
@@ -232,6 +263,12 @@ export class Synchronizer {
     if (!this.connected || this.offset === undefined || this.room?.playback.phase !== 'scheduled') return;
     const delay = this.room.playback.at_ms - (Date.now() + this.offset);
     if (delay > 12 && delay < 1000) this.scheduled = setTimeout(() => this.reconcile(), delay);
+  }
+
+  private requestSeek(position: number, revision: number, retried = false) {
+    const id = crypto.randomUUID();
+    this.requestedSeek = { id, position, until: performance.now() + 6000, retried };
+    this.send({ type: 'seek', revision, position_ms: Math.round(position * 1000) }, id);
   }
 
   private report(readiness: Readiness, media: Media) {
