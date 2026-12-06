@@ -1,5 +1,6 @@
-import type { ClientFrame, Command, ErrorCode, Event, Media, ReactionEmoji } from './protocol/generated';
+import type { ClientFrame, Command, ErrorCode, Event, Media } from './protocol/generated';
 import { translate as t, type MessageKey } from './i18n';
+import { reactionText } from './reactions';
 
 export const VERSION = 1;
 const TOKEN = /^[0-9a-f]{64}$/;
@@ -7,9 +8,6 @@ const ROOM_ID = /^[0-9a-f]{32}$/;
 const MEMBER_ID = /^[0-9a-f]{24}$/;
 const READINESS = ['initializing', 'ready', 'buffering', 'seeking', 'advertisement', 'transition', 'playback_error', 'disconnected'];
 const PHASES = ['waiting', 'paused', 'blocked', 'scheduled', 'playing'];
-export const reactions = {
-  heart: '❤️', laugh: '😂', fire: '🔥', clap: '👏', surprise: '😮', party: '🎉',
-} satisfies Record<ReactionEmoji, string>;
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -171,7 +169,7 @@ export function serverEvent(raw: unknown): Event | undefined {
         break;
       }
       case 'chat': valid = validChat(event.message); break;
-      case 'reaction': valid = typeof event.emoji === 'string' && Object.hasOwn(reactions, event.emoji); break;
+      case 'reaction': valid = typeof event.emoji === 'string' && reactionText(event.emoji) !== undefined; break;
       case 'break_notice': valid = typeof event.kind === 'string'
         && ['scheduled', 'started', 'ended', 'cancelled'].includes(event.kind) && validBreak(event.plan); break;
       case 'pong': valid = integer(event.server_ms) && integer(event.client_ms); break;

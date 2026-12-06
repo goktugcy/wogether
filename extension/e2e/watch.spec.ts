@@ -62,7 +62,7 @@ function hasLabel(node: Node, label: string) {
   return attributes.some((name, index) => index % 2 === 0 && name === 'aria-label' && attributes[index + 1] === label);
 }
 
-async function clickShadowElement(page: Page, match: (node: Node) => boolean, name: string, clicks = 1) {
+async function shadowPoint(page: Page, match: (node: Node) => boolean, name: string) {
   const session = await page.context().newCDPSession(page);
   let point: { x: number; y: number } | undefined;
   try {
@@ -92,8 +92,36 @@ async function clickShadowElement(page: Page, match: (node: Node) => boolean, na
         return false;
       }
     }, { timeout: 8000, message: `${name} is visible and accepts pointer input` }).toBe(true);
-    if (!point) throw new Error(`${name} has no clickable position`);
-    for (let click = 0; click < clicks; click++) await page.mouse.click(point.x, point.y);
+  } finally { await session.detach(); }
+  if (!point) throw new Error(`${name} has no clickable position`);
+  return point;
+}
+
+async function clickShadowElement(page: Page, match: (node: Node) => boolean, name: string, clicks = 1) {
+  const point = await shadowPoint(page, match, name);
+  for (let click = 0; click < clicks; click++) await page.mouse.click(point.x, point.y);
+}
+
+async function shadowVisibility(page: Page, match: (node: Node) => boolean) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    const { root } = await session.send('DOM.getDocument', { depth: -1, pierce: true });
+    const find = (node: Node): number | undefined => {
+      if (match(node)) return node.nodeId;
+      for (const child of [...(node.children ?? []), ...(node.shadowRoots ?? [])]) {
+        const result = find(child);
+        if (result) return result;
+      }
+    };
+    const id = find(root);
+    if (!id) return;
+    const { object } = await session.send('DOM.resolveNode', { nodeId: id });
+    const { result } = await session.send('Runtime.callFunctionOn', {
+      objectId: object.objectId,
+      functionDeclaration: 'function() { const style = getComputedStyle(this); return style.visibility === "visible" && style.opacity === "1"; }',
+      returnByValue: true,
+    });
+    return result.value as boolean;
   } finally { await session.detach(); }
 }
 
@@ -313,10 +341,16 @@ test('a direct invitation joins the guest session and synchronizes playback, ref
     await expect.poll(() => host.locator('#top-level-buttons-computed > span').count()).toBe(2);
     await extensionButton(host, 'Wogether');
     if (!process.env.WATCH_CALL_URL) {
-      await expect.poll(() => shadowNode(host, node => node.nodeName === 'BUTTON'
-        && hasLabel(node, 'Voice and video') && node.attributes?.includes('disabled') === true)).toBeTruthy();
-      await expect.poll(() => shadowNode(host, node => node.nodeName === 'P'
-        && !!hasText(node, 'Ask the server administrator to enable LiveKit for calls.'))).toBeTruthy();
+      const callButton = (node: Node) => node.nodeName === 'BUTTON' && hasLabel(node, 'Voice and video');
+      const callHint = (node: Node) => node.attributes?.includes('tooltip') === true
+        && !!hasText(node, 'Ask the server administrator to enable LiveKit for calls.');
+      await expect.poll(() => shadowNode(host, node => callButton(node) && node.attributes?.includes('aria-disabled') === true)).toBeTruthy();
+      expect(await shadowVisibility(host, callHint)).toBe(false);
+      const { x, y } = await shadowPoint(host, callButton, 'Voice and video');
+      await host.mouse.move(x, y);
+      await expect.poll(() => shadowVisibility(host, callHint)).toBe(true);
+      await host.mouse.move(0, 0);
+      await expect.poll(() => shadowVisibility(host, callHint)).toBe(false);
     }
     await extensionButton(host, 'Invite');
     const invite = await readInvite(host);
@@ -397,6 +431,50 @@ test('a direct invitation joins the guest session and synchronizes playback, ref
     await host.goto(next);
     await expect(guest).toHaveURL(next);
     expect(errors).toEqual([]);
+  } finally { await extension.close(); }
+});
+
+test('typing in the room chat stays out of the player keyboard shortcuts', async () => {
+  const extension = await setup();
+  const { context, options } = extension;
+  try {
+    const hotkeys = `<script>
+      window.pageKeys = [];
+      const hotkey = event => {
+        window.pageKeys.push(event.type + ':' + event.key);
+        if (event.type !== 'keydown') return;
+        const video = document.querySelector('video');
+        if (event.key === ' ' || event.key === 'Enter' || event.key === 'k') {
+          event.preventDefault();
+          if (video.paused) video.play(); else video.pause();
+        }
+        if (event.key === 'f') document.getElementById('movie_player').requestFullscreen();
+      };
+      for (const type of ['keydown', 'keypress', 'keyup']) {
+        window.addEventListener(type, hotkey, true);
+        document.addEventListener(type, hotkey, true);
+      }
+    </script>`;
+    await context.route('https://www.youtube.com/**', route => route.fulfill({
+      contentType: 'text/html', body: FIXTURE.replace('<!doctype html>', `<!doctype html>${hotkeys}`),
+    }));
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    await extensionButton(host, 'Play room');
+    const paused = () => host.locator('video').evaluate(video => (video as HTMLVideoElement).paused);
+    await expect.poll(paused).toBe(false);
+    await clickShadowElement(host, node => node.nodeName === 'INPUT' && hasLabel(node, 'Message'), 'Message');
+    await host.keyboard.type('fun film 1 2');
+    await host.keyboard.press('Enter');
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'SPAN' && !!hasText(node, 'fun film 1 2'))).toBeTruthy();
+    expect(await host.evaluate(() => (window as typeof window & { pageKeys: string[] }).pageKeys)).toEqual([]);
+    expect(await host.evaluate(() => document.fullscreenElement)).toBeNull();
+    expect(await paused()).toBe(false);
+    await host.locator('#movie_player').click();
+    await host.keyboard.press('k');
+    await expect.poll(paused).toBe(true);
   } finally { await extension.close(); }
 });
 
@@ -519,6 +597,26 @@ test('two room members see emoji rain, scheduled breaks, notes, the planner canc
     };
     await expect.poll(() => Promise.all([emojiPositions(host), emojiPositions(guest)]))
       .toEqual([[clicks, clicks], [clicks, clicks]]);
+    const favorites = async (page: Page) => {
+      const emojis: string[] = [];
+      await shadowNode(page, node => {
+        if (node.nodeName === 'DIV' && node.attributes?.includes('reactions')) {
+          for (const button of node.children ?? []) {
+            const text = button.children?.find(child => child.nodeName === '#text')?.nodeValue;
+            if (button.nodeName === 'BUTTON' && text) emojis.push(text);
+          }
+        }
+        return false;
+      });
+      return emojis;
+    };
+    await expect.poll(() => favorites(guest)).toEqual(['❤️', '😂', '🔥', '👏', '🎉']);
+    await extensionButton(guest, 'More emojis');
+    await clickShadowElement(guest, node => node.nodeName === 'BUTTON' && !!hasText(node, '🍿'), 'Popcorn', 2);
+    await expect.poll(() => shadowNode(host, node => node.attributes?.includes('floating-emoji') === true && !!hasText(node, '🍿')))
+      .toBeTruthy();
+    await extensionButton(guest, 'More emojis');
+    await expect.poll(() => favorites(guest)).toEqual(['🎉', '🍿', '❤️', '😂', '🔥']);
 
     await extensionButton(guest, 'Take a break');
     await extensionButton(guest, 'In 10 min');

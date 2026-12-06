@@ -91,15 +91,61 @@ const fn default_lifetime() -> u16 {
     720
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "snake_case")]
-pub enum ReactionEmoji {
-    Heart,
-    Laugh,
-    Fire,
-    Clap,
-    Surprise,
-    Party,
+/// One emoji, such as `🍿` or `👍🏽`. The original reactions keep their names (`heart`, `party`, …) on the wire
+/// so extensions from 0.2.4 and earlier still show them.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, TS)]
+pub struct ReactionEmoji(pub String);
+
+const NAMED_REACTIONS: [&str; 6] = ["heart", "laugh", "fire", "clap", "surprise", "party"];
+
+impl ReactionEmoji {
+    pub fn valid(&self) -> bool {
+        let value = self.0.as_str();
+        NAMED_REACTIONS.contains(&value) || value.len() <= 64 && single_emoji(value)
+    }
+}
+
+/// Accepts a flag, a keycap, or pictographs joined by zero-width joiners, each with an optional presentation
+/// selector, skin tone, and subdivision tags, so a reaction is always one emoji and never text.
+fn single_emoji(value: &str) -> bool {
+    let tag = |c: &char| ('\u{E0020}'..='\u{E007E}').contains(c);
+    let mut chars = value.chars().peekable();
+    match chars.next() {
+        Some('\u{1F1E6}'..='\u{1F1FF}') => {
+            matches!(chars.next(), Some('\u{1F1E6}'..='\u{1F1FF}')) && chars.next().is_none()
+        }
+        Some('0'..='9' | '#' | '*') => {
+            chars.next_if_eq(&'\u{FE0F}');
+            chars.next() == Some('\u{20E3}') && chars.next().is_none()
+        }
+        Some(mut base) if pictograph(base) => {
+            for _ in 0..8 {
+                chars.next_if_eq(&'\u{FE0F}');
+                chars.next_if(|c| ('\u{1F3FB}'..='\u{1F3FF}').contains(c));
+                if base == '\u{1F3F4}' && chars.next_if(tag).is_some() {
+                    while chars.next_if(tag).is_some() {}
+                    if chars.next() != Some('\u{E007F}') {
+                        return false;
+                    }
+                }
+                match (chars.next(), chars.next()) {
+                    (None, _) => return true,
+                    (Some('\u{200D}'), Some(next)) if pictograph(next) => base = next,
+                    _ => return false,
+                }
+            }
+            false
+        }
+        _ => false,
+    }
+}
+
+fn pictograph(c: char) -> bool {
+    matches!(c,
+        '\u{00A9}' | '\u{00AE}' | '\u{203C}' | '\u{2049}' | '\u{2122}' | '\u{2139}' | '\u{2194}'..='\u{21AA}'
+        | '\u{231A}'..='\u{23FF}' | '\u{24C2}' | '\u{25AA}'..='\u{25FE}' | '\u{2600}'..='\u{27BF}'
+        | '\u{2934}'..='\u{2935}' | '\u{2B05}'..='\u{2B55}' | '\u{3030}' | '\u{303D}' | '\u{3297}' | '\u{3299}'
+        | '\u{1F000}'..='\u{1F1E5}' | '\u{1F200}'..='\u{1F3FA}' | '\u{1F400}'..='\u{1FAFF}')
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, TS)]

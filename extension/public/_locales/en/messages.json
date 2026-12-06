@@ -279,6 +279,7 @@
   "roomPasswordLength": { "message": "Use a password between 4 and 72 bytes." },
   "roomCall": { "message": "Voice and video" },
   "roomCallDisabled": { "message": "Ask the server administrator to enable LiveKit for calls." },
+  "moreEmojis": { "message": "More emojis" },
   "callPreview": { "message": "Join the call to turn on your microphone or camera." },
   "callConnected": { "message": "Connected to the room call" },
   "callUnavailable": { "message": "Could not connect to the call. Try again in a moment." },

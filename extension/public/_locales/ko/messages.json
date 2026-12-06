@@ -335,6 +335,9 @@
   "roomCallDisabled": {
     "message": "통화를 쓰려면 서버 관리자에게 LiveKit 활성화를 요청하세요."
   },
+  "moreEmojis": {
+    "message": "이모지 더 보기"
+  },
   "callPreview": {
     "message": "통화에 참여하면 마이크나 카메라를 켤 수 있습니다."
   },

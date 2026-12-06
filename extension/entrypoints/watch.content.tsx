@@ -42,13 +42,8 @@ function matchControlSize(host: HTMLElement, native: HTMLElement, text?: { label
 
 export default defineContentScript({
   matches: ['https://www.netflix.com/*', 'https://www.youtube.com/*'],
-  runAt: 'document_idle',
-  main(ctx) {
-    const netflix = location.hostname === 'www.netflix.com';
-    const Adapter = netflix ? NetflixAdapter : YoutubeAdapter;
-    const label = translate('watchTogether');
-    const logo = browser.runtime.getURL('/logo.svg');
-    const metrics = netflix ? document.createElement('canvas').getContext('2d') : null;
+  runAt: 'document_start',
+  async main(ctx) {
     const shell = document.createElement('div');
     shell.setAttribute('data-watch-room-panel', '');
     shell.hidden = true;
@@ -57,9 +52,37 @@ export default defineContentScript({
     style.textContent = panelCss;
     const mount = document.createElement('div');
     shadow.append(style, mount);
-    for (const type of ['keydown', 'keyup', 'keypress', 'click', 'dblclick', 'pointerdown', 'pointerup']) {
+    for (const type of ['click', 'dblclick', 'pointerdown', 'pointerup']) {
       shadow.addEventListener(type, event => event.stopPropagation());
     }
+    // Player shortcuts listen in the capture phase and only see the shadow host, so typing in the room reads as
+    // hotkeys. This listener is registered before page scripts run; it hides our keys from the page and replays them
+    // inside the closed panel, where default actions such as typing and form submission still happen.
+    const keyboardHosts = new WeakSet<EventTarget>([shell]);
+    const isolateKeys = (event: KeyboardEvent) => {
+      if (!event.isTrusted || !event.target || !keyboardHosts.has(event.target)) return;
+      event.stopImmediatePropagation();
+      if (event.target !== shell) return;
+      const { key, code, location: side, repeat, isComposing, ctrlKey, shiftKey, altKey, metaKey, keyCode, charCode } = event;
+      const copy = new KeyboardEvent(event.type, {
+        key, code, location: side, repeat, isComposing, ctrlKey, shiftKey, altKey, metaKey, keyCode, charCode,
+        bubbles: true, cancelable: true,
+      });
+      (shadow.activeElement ?? mount).dispatchEvent(copy);
+      if (copy.defaultPrevented) event.preventDefault();
+    };
+    for (const type of ['keydown', 'keyup', 'keypress'] as const) {
+      ctx.addEventListener(window, type, isolateKeys, { capture: true });
+    }
+    if (document.readyState === 'loading') {
+      await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+    }
+    if (ctx.isInvalid) return;
+    const netflix = location.hostname === 'www.netflix.com';
+    const Adapter = netflix ? NetflixAdapter : YoutubeAdapter;
+    const label = translate('watchTogether');
+    const logo = browser.runtime.getURL('/logo.svg');
+    const metrics = netflix ? document.createElement('canvas').getContext('2d') : null;
     document.body.append(shell);
     const root = createRoot(mount);
     const effectsHost = document.createElement('div');
@@ -340,9 +363,7 @@ export default defineContentScript({
           }
           const css = document.createElement('style');
           css.textContent = watchButtonCss;
-          for (const type of ['keydown', 'keyup']) {
-            button.addEventListener(type, event => event.stopPropagation());
-          }
+          keyboardHosts.add(host);
           button.addEventListener('click', event => {
             event.preventDefault();
             event.stopPropagation();

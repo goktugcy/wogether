@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { Event, ReactionEmoji } from '../protocol/generated';
-import { reactions } from '../network';
+import { reactionText } from '../reactions';
 import { translate as t } from '../i18n';
 
 export type BreakNotice = Extract<Event, { type: 'break_notice' }>;
@@ -41,6 +41,6 @@ export function RoomEffects({ notice, emojis }: { notice?: BreakNotice; emojis: 
       <span>{announcement(notice)}</span>
     </div>}
     {emojis.map(({ id, emoji, style }) => <span className="floating-emoji" key={id}
-      style={style} aria-hidden="true">{reactions[emoji]}</span>)}
+      style={style} aria-hidden="true">{reactionText(emoji)}</span>)}
   </div>;
 }

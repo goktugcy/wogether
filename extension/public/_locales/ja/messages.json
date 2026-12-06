@@ -335,6 +335,9 @@
   "roomCallDisabled": {
     "message": "通話を使うには、サーバー管理者に LiveKit を有効にしてもらってください。"
   },
+  "moreEmojis": {
+    "message": "その他の絵文字"
+  },
   "callPreview": {
     "message": "通話に参加すると、マイクやカメラをオンにできます。"
   },

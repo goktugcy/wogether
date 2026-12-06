@@ -244,24 +244,27 @@ async fn guests_receive_reactions_and_breaks_that_only_planners_or_hosts_manage(
     host.ready(&created.media, Readiness::Ready).await;
     guest.ready(&created.media, Readiness::Ready).await;
 
-    let reactions = [
-        ReactionEmoji::Party,
-        ReactionEmoji::Fire,
-        ReactionEmoji::Heart,
-        ReactionEmoji::Party,
-    ];
-    for emoji in reactions {
+    for text in ["hello", "🔥🔥", "1", "🇹", "👍\u{200D}", "🍿 "] {
+        guest
+            .send(Command::React {
+                emoji: ReactionEmoji(text.into()),
+            })
+            .await;
+        guest.error(ErrorCode::Invalid).await;
+    }
+    let reactions = ["party", "🍿", "👍🏽", "❤️‍🔥", "🏳️‍🌈", "🇹🇷", "#️⃣", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "party"].map(|text| ReactionEmoji(text.into()));
+    for emoji in reactions.clone() {
         guest.send(Command::React { emoji }).await;
     }
     for recipient in [&mut host, &mut guest] {
-        for expected in reactions {
+        for expected in &reactions {
             let emoji = recipient
                 .find(|event| match event {
                     Event::Reaction { emoji } => Some(emoji),
                     _ => None,
                 })
                 .await;
-            assert_eq!(emoji, expected);
+            assert_eq!(&emoji, expected);
         }
     }
 

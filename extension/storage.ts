@@ -31,3 +31,22 @@ export async function saveSession(tab: number, value?: Session) {
   if (value) await browser.storage.session.set({ [key]: value });
   else await browser.storage.session.remove(key);
 }
+
+export async function reactionUsage(): Promise<Record<string, number>> {
+  const { reactionUsage: usage } = await browser.storage.local.get('reactionUsage');
+  return typeof usage === 'object' && usage !== null ? usage as Record<string, number> : {};
+}
+
+let reactionWrites: Promise<unknown> = Promise.resolve();
+
+// Rapid taps would otherwise read the same count and lose increments.
+export function recordReaction(emoji: string): Promise<Record<string, number>> {
+  const write = reactionWrites.then(async () => {
+    const usage = await reactionUsage();
+    usage[emoji] = (typeof usage[emoji] === 'number' ? usage[emoji] : 0) + 1;
+    await browser.storage.local.set({ reactionUsage: usage });
+    return usage;
+  });
+  reactionWrites = write.catch(() => undefined);
+  return write;
+}

@@ -21,7 +21,7 @@ Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a t
 | `settings`, `set_password`, `transfer`, `remove`, `close` | Host manages the room and its members |
 | `leave` | End the current guest membership |
 | `chat`, `typing` | Send plain-text chat or temporary typing status |
-| `react` | Show one emoji at a random position for members of the room |
+| `react` | Show one emoji, such as `🍿` or `👍🏽`, at a random position for members of the room |
 | `schedule_break`, `start_break`, `end_break`, `cancel_break` | Set and manage a shared break. The planner or the host can start, end, or cancel it |
 | `drift` | Report observed signed playback drift in milliseconds |
 
@@ -31,7 +31,7 @@ A playback revision changes when playback transitions or a playback operation su
 
 When calls are configured, room snapshots include `calls_enabled: true`. The server sends `call_access` with the matching command ID, LiveKit URL, and short-lived token on the requesting member's socket. The extension passes the token to its call window. Media is exchanged through LiveKit.
 
-`schedule_break` takes `delay_minutes` (0–120, or null for a manual start), `end` (`timed` with 1–120 minutes, `manual`, or `until_host_resumes`), and an optional plain-text `note` of up to 240 characters. The server applies the pause and any timed resume. The planner or the host can end a `timed` or `manual` break. Only the host ends an `until_host_resumes` break. A planned break keeps an idle room open until the break ends. `break_notice` announces scheduling, start, end, and cancellation. The current plan appears in room snapshots for reconnecting members. Each `react` sends one transient `reaction` to the current room. Reactions share the socket’s command rate limit, and delivery reserves space for playback and room updates.
+`schedule_break` takes `delay_minutes` (0–120, or null for a manual start), `end` (`timed` with 1–120 minutes, `manual`, or `until_host_resumes`), and an optional plain-text `note` of up to 240 characters. The server applies the pause and any timed resume. The planner or the host can end a `timed` or `manual` break. Only the host ends an `until_host_resumes` break. A planned break keeps an idle room open until the break ends. `break_notice` announces scheduling, start, end, and cancellation. The current plan appears in room snapshots for reconnecting members. Each `react` sends one transient `reaction` to the current room. The server accepts one emoji, including skin tones, flags, keycaps, and joined sequences, and rejects text with `invalid`. The original reactions travel as `heart`, `laugh`, `fire`, `clap`, `surprise`, and `party` so that extensions from 0.2.4 and earlier still show them. Reactions share the socket’s command rate limit, and delivery reserves space for playback and room updates.
 
 The server accepts at most 4 KiB per client message, up to 256 sockets and 128 rooms. Each room supports 2–16 members. Invitations expire after 30 minutes and are invalid after a server restart or host revocation. Rooms expire after their configured lifetime, or after 45 minutes without room activity. Command deduplication retains the 128 most recent successful IDs per participant in memory. The chat contract is bounded at 400 Unicode code points per message and the most recent 40 unexpired messages.
 

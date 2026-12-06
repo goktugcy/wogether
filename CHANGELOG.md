@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Keep keystrokes in the room panel away from Netflix and YouTube shortcuts. Typing a message no longer pauses the video, switches to fullscreen, or seeks, and Enter sends the message.
+- Send any emoji to the screen from the emoji box. The reaction row shows your five most used emojis, or a default five. The server accepts any single emoji, and older extensions still show the original six.
+- Show why calls are unavailable in a tooltip on the camera button instead of below the message field.
+
 ## 0.2.4
 
 - Keep a participant's seek forward instead of snapping back to the previous room position or the start while the server confirms it. Readiness changes no longer reject play, pause, or seek requests.

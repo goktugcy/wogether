@@ -335,6 +335,9 @@
   "roomCallDisabled": {
     "message": "Pide al administrador del servidor que active LiveKit para las llamadas."
   },
+  "moreEmojis": {
+    "message": "Más emojis"
+  },
   "callPreview": {
     "message": "Únete a la llamada para activar el micrófono o la cámara."
   },

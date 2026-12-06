@@ -335,6 +335,9 @@
   "roomCallDisabled": {
     "message": "请让服务器管理员为通话启用 LiveKit。"
   },
+  "moreEmojis": {
+    "message": "更多表情"
+  },
   "callPreview": {
     "message": "加入通话后即可打开麦克风或摄像头。"
   },

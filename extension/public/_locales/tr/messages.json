@@ -279,6 +279,7 @@
   "roomPasswordLength": { "message": "4 ile 72 bayt arasında bir şifre gir." },
   "roomCall": { "message": "Sesli ve görüntülü görüşme" },
   "roomCallDisabled": { "message": "Görüşme için sunucu yöneticisinin LiveKit’i etkinleştirmesi gerekiyor." },
+  "moreEmojis": { "message": "Daha fazla emoji" },
   "callPreview": { "message": "Mikrofonu veya kamerayı açmak için görüşmeye katıl." },
   "callConnected": { "message": "Oda görüşmesine bağlandın" },
   "callUnavailable": { "message": "Görüşmeye bağlanılamadı. Biraz sonra tekrar dene." },

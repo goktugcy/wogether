@@ -37,7 +37,7 @@
 .room-title { min-width: 0; flex: 1; }
 h2, h3, p, ol, ul { margin: 0; }
 h2 { font-size: 17px; letter-spacing: -.035em; line-height: 1.2; }
-.room-status, small, time, .system, .typing, .diagnostics, .break-meta, .call-hint { color: var(--muted); }
+.room-status, small, time, .system, .typing, .diagnostics, .break-meta { color: var(--muted); }
 .room-status { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 12px; }
 .room-status:empty { display: none; }
 .room-status::before { content: ''; width: 6px; height: 6px; background: #aaa1bd; border-radius: 50%; }
@@ -53,8 +53,8 @@ button, .share-action {
   font-weight: 600;
   transition: background 150ms, border-color 150ms;
 }
-button:hover:not(:disabled), a.share-action:hover { background: #393252; border-color: #8c7db4; }
-button:disabled { opacity: .55; cursor: default; }
+button:hover:not(:disabled, [aria-disabled="true"]), a.share-action:hover { background: #393252; border-color: #8c7db4; }
+button:disabled, button[aria-disabled="true"] { opacity: .55; cursor: default; }
 button.primary { color: #211435; background: var(--accent); border-color: var(--accent); font-weight: 750; }
 button.primary:hover:not(:disabled) { background: #e0d3ff; border-color: #e0d3ff; }
 button.quiet { color: #f6beca; background: transparent; border-color: #584053; }
@@ -103,7 +103,16 @@ input:not([type=checkbox]), select {
 .composer-actions { flex: none; margin-inline-start: auto; }
 .composer-actions button { width: var(--control-size); min-height: var(--control-size); display: grid; place-items: center; padding: 0; }
 .call-control { background: var(--surface); }
-.call-hint { font-size: 12px; overflow-wrap: anywhere; }
+.call-tooltip { position: relative; display: grid; }
+.tooltip {
+  position: absolute; inset-inline-end: 0; bottom: calc(100% + 7px); z-index: 2;
+  width: max-content; max-width: calc(var(--watch-room-width, 300px) - 4 * var(--panel-gutter));
+  padding: 6px 9px; font-size: 12px; line-height: 1.4; font-weight: 500; overflow-wrap: anywhere;
+  color: #f4f1ff; background: #2c2541; border: 1px solid #5b4e72; border-radius: 8px; box-shadow: 0 8px 24px #09061199;
+  opacity: 0; visibility: hidden; transform: translateY(3px); pointer-events: none;
+  transition: opacity 120ms, transform 120ms, visibility 120ms;
+}
+.call-tooltip:hover .tooltip, .call-tooltip:focus-within .tooltip { opacity: 1; visibility: visible; transform: none; }
 .break-card {
   display: grid; gap: 8px; padding: 11px;
   background: #242137; border: 1px solid #51476d; border-radius: 12px;
@@ -147,8 +156,19 @@ input:not([type=checkbox]), select {
 .by { justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; color: #e4d8fa; }
 .typing { padding: 4px 9px; }
 time, .typing, .diagnostics, .system { font-size: 12px; }
+.reaction-area { display: grid; gap: 5px; }
 .reactions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.reactions button { flex: 1; min-width: 23px; min-height: 28px; padding: 1px 2px; font-size: 15px; background: transparent; border-color: transparent; }
+.reactions button, .emoji-box button { min-width: 23px; min-height: 28px; padding: 1px 2px; font-size: 15px; background: transparent; border-color: transparent; }
+.reactions button { flex: 1; }
+.reactions .more-emoji { flex: none; width: 30px; display: grid; place-items: center; color: #d2c2f7; }
+.more-emoji svg { width: 17px; height: 17px; }
+.more-emoji[aria-expanded="true"] { background: #2f2843; border-color: #5b4e72; }
+.emoji-box {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 2px;
+  max-height: 148px; overflow: auto; overscroll-behavior: contain; padding: 4px;
+  background: #171522; border: 1px solid var(--line); border-radius: 9px;
+}
+.emoji-box button { font-size: 17px; }
 .people { padding: 0 9px; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; }
 .people summary { display: flex; align-items: center; min-height: 36px; gap: 6px; list-style: none; color: #eee7fc; }
 .people summary::-webkit-details-marker { display: none; }
@@ -210,5 +230,5 @@ time, .typing, .diagnostics, .system { font-size: 12px; }
   .panel { --panel-gutter: 7px; gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  button { transition: none; }
+  button, .tooltip { transition: none; }
 }

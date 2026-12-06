@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { ChatMessage, ReactionEmoji, RoomState } from '../protocol/generated';
+import type { ChatMessage, RoomState } from '../protocol/generated';
 import type { Control } from '../entrypoints/background';
 import type { ConnectionUpdate } from '../room-connection';
 import { currentLanguage, noticeText, translate as t, type Notice } from '../i18n';
-import { reactions } from '../network';
 import { BreakControls } from './room-break';
 import { CallIcon } from './call-icon';
 import { RoomIcon } from './room-icon';
 import { InviteShare } from './room-invite';
+import { RoomReactions } from './room-reactions';
 import { RoomSettings } from './room-settings';
 
 type RoomTool = 'invite' | 'break' | 'settings';
@@ -186,11 +186,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
         </ol>
         {typing.length > 0 && <div className="typing" aria-live="polite">{typing.length === 1 ? t('typingOne', { name: typing[0]?.name ?? '' }) : t('typingMany', { count: typing.length })}</div>}
         <div className="chat-actions">
-          {room.break_plan !== undefined && <div className="reactions" role="group" aria-label={t('emojiRain')}>
-            {(Object.keys(reactions) as ReactionEmoji[]).map(emoji => <button key={emoji} type="button"
-              title={t(emoji)} aria-label={t(emoji)} disabled={!connected} onClick={() =>
-                send({ type: 'react', emoji })}>{reactions[emoji]}</button>)}
-          </div>}
+          {room.break_plan !== undefined && <RoomReactions connected={connected} send={emoji => send({ type: 'react', emoji })} />}
           <form className="composer" onSubmit={post}>
             <input aria-label={t('messageLabel')} placeholder={t('messagePrompt')} maxLength={400} disabled={!connected}
               value={body} onChange={event => {
@@ -202,13 +198,16 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
                 disabled={!connected || !body.trim() || value.pending}>
                 <RoomIcon name="send" />
               </button>
-              <button className="call-control" type="button" aria-label={t('roomCall')} title={t('roomCall')}
-                disabled={!connected || !canCall} aria-describedby={!canCall ? 'room-call-disabled' : undefined} onClick={openCall}>
-                <CallIcon device="camera" off={!canCall} />
-              </button>
+              <span className="call-tooltip">
+                <button className="call-control" type="button" aria-label={t('roomCall')} title={canCall ? t('roomCall') : undefined}
+                  disabled={canCall && !connected} aria-disabled={!canCall || undefined}
+                  aria-describedby={canCall ? undefined : 'room-call-disabled'} onClick={canCall ? openCall : undefined}>
+                  <CallIcon device="camera" off={!canCall} />
+                </button>
+                {!canCall && <span className="tooltip" role="tooltip" id="room-call-disabled">{t('roomCallDisabled')}</span>}
+              </span>
             </div>
           </form>
-          {!canCall && <p className="call-hint" id="room-call-disabled">{t('roomCallDisabled')}</p>}
         </div>
       </section>
     </>}

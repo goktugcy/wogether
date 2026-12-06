@@ -1257,8 +1257,11 @@ impl Room {
                 self.members[index].typing_until = if *active { now + 4_000 } else { 0 };
             }
             Command::React { emoji } => {
+                if !emoji.valid() {
+                    return Err(ErrorCode::Invalid);
+                }
                 self.active = now;
-                let event = encode(Event::Reaction { emoji: *emoji });
+                let event = encode(Event::Reaction { emoji: emoji.clone() });
                 for (_, outbox) in self.members.iter().filter_map(|member| member.connection.as_ref()) {
                     if outbox.sender.capacity() > REACTION_OUTBOX_RESERVE {
                         let _ = outbox.sender.try_send(event.clone());
