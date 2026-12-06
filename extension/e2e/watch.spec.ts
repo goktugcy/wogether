@@ -108,7 +108,7 @@ async function setup(grantBackend = true, fakeMedia = false) {
   const manifestPath = join(bundle, 'manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   // Grant this fixture's loopback origin so headless Chromium has no permission dialog.
-  if (grantBackend) manifest.host_permissions = ['http://127.0.0.1/*'];
+  if (grantBackend) manifest.host_permissions = [...manifest.host_permissions ?? [], 'http://127.0.0.1/*'];
   await writeFile(manifestPath, JSON.stringify(manifest));
   const context = await chromium.launchPersistentContext(join(directory, 'profile'), {
     channel: 'chromium',
@@ -396,6 +396,29 @@ test('a direct invitation joins the guest session and synchronizes playback, ref
     await expect(guest).toHaveURL(next);
     expect(errors).toEqual([]);
   } finally { await extension.close(); }
+});
+
+test('an update restores the room script in open video tabs without duplicating it', async () => {
+  const { context, options, worker, close } = await setup();
+  try {
+    await fixture(context);
+    await configureHost(context, options);
+    const page = await context.newPage();
+    await page.goto(VIDEO);
+    await expect.poll(() => shadowNode(page, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Wogether'))).toBeTruthy();
+    await page.locator('[data-watch-room-panel]').evaluate(panel => panel.setAttribute('data-previous-copy', ''));
+    // Playwright cannot reload a command-line extension, so inject the room script as the updated background does.
+    await worker.evaluate(async url => {
+      const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
+      const [tab] = await chrome.tabs.query({ url });
+      await chrome.scripting.executeScript({ target: { tabId: tab!.id! }, files: ['/content-scripts/watch.js'] });
+    }, VIDEO);
+    await expect(page.locator('[data-watch-room-panel][data-previous-copy]')).toHaveCount(0);
+    await expect(page.locator('[data-watch-room-panel]')).toHaveCount(1);
+    await expect.poll(() => page.locator('#top-level-buttons-computed > span').count()).toBe(1);
+    await extensionButton(page, 'Wogether');
+    await expect.poll(() => shadowNode(page, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Play room'))).toBeTruthy();
+  } finally { await close(); }
 });
 
 test('an expired invitation displays the room error with a manual retry', async () => {

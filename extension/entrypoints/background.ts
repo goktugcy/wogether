@@ -1,8 +1,9 @@
 import { browser } from 'wxt/browser';
+import type { ScriptPublicPath } from 'wxt/utils/inject-script';
 import type { Command, Media } from '../protocol/generated';
 import { credential, invitation, mediaFromUrl, normalizeBackend } from '../network';
 import { RoomConnection } from '../room-connection';
-import { preferences, saveSession, tabSession } from '../storage';
+import { hasRoomSessions, preferences, saveSession, tabSession } from '../storage';
 import { CallWindows } from '../call-windows';
 
 export type Control = Exclude<Command, { type: 'create' | 'join' | 'resume' | 'ping' | 'call_access' }>;
@@ -20,7 +21,40 @@ function invitationAddress(url?: string) {
   try { return invitation(url); } catch { return; }
 }
 
+interface ContentScript { matches?: string[]; js?: ScriptPublicPath[]; css?: string[]; world?: 'ISOLATED' | 'MAIN' }
+
+// Chrome leaves open pages without content scripts after an update. Main-world scripts stay with the page.
+async function restoreOpenPages() {
+  for (const script of (browser.runtime.getManifest().content_scripts ?? []) as ContentScript[]) {
+    if (script.world === 'MAIN' || !script.matches) continue;
+    for (const tab of await browser.tabs.query({ url: script.matches })) {
+      if (tab.id === undefined) continue;
+      const target = { tabId: tab.id };
+      try {
+        if (script.css) await browser.scripting.insertCSS({ target, files: script.css });
+        if (script.js) await browser.scripting.executeScript({ target, files: script.js });
+      } catch { /* The tab closed or withholds site access. */ }
+    }
+  }
+}
+
 export default defineBackground(() => {
+  // Updating clears room sessions, so a downloaded update waits until no tab is in a room.
+  let updateReady = false;
+  const applyUpdate = async () => {
+    if (updateReady && !await hasRoomSessions()) browser.runtime.reload();
+  };
+  browser.runtime.onUpdateAvailable.addListener(() => {
+    updateReady = true;
+    void applyUpdate();
+  });
+  browser.storage.onChanged.addListener((_changes, area) => {
+    if (area === 'session') void applyUpdate();
+  });
+  browser.runtime.onInstalled.addListener(({ reason }) => {
+    if (reason === 'update') void restoreOpenPages();
+  });
+
   const pendingPlayback = new Map<number, number>();
   const openingInvitations = new Set<number>();
   const optionsUrl = browser.runtime.getURL('/options.html');

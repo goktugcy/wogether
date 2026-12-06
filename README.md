@@ -39,6 +39,8 @@ npm run build
 7. When the host server has [LiveKit configured](docs/self-hosting.md#voice-and-video), select **Voice and video** in the room panel. Join with your microphone and camera off, then turn on the devices you want to use.
 8. The extension follows your browser language when it supports it: English, Turkish, Spanish, Portuguese, Russian, German, Italian, Chinese (Simplified), Korean, or Japanese. Otherwise it uses English. Any participant can choose another language under **Room settings** or in the extension settings. The choice applies only to that browser.
 
+Store installations update automatically. An extension loaded in developer mode doesn't. Load the new package and reload it in the browser. [Store releases and updates](docs/development.md#store-releases-and-updates)
+
 For Firefox, build with `npm run zip:firefox` and temporarily load `extension/.output/firefox-mv3/manifest.json` through `about:debugging#/runtime/this-firefox`. A normal Firefox installation requires an add-on signed by Mozilla. The project does not publish or sign packages automatically. See [Development and browser installation](docs/development.md).
 
 Loopback addresses are for testing on a single device. Participants on different devices need an HTTPS server that each device can reach. See [Self-hosting](docs/self-hosting.md).

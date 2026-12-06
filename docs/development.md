@@ -35,4 +35,20 @@ The suite starts a temporary Laravel application on loopback port 8787, uses SQL
 
 ## Packaging
 
-Run `npm run zip`, `npm run zip:edge`, and `npm run zip:firefox`. The ZIP files appear in `.output/`. An operator can build with `WXT_HOSTED_URL=https://watch.example.com` to supply a hosted default while preserving custom backend support. The manually triggered packaging workflow creates downloadable CI artifacts. Publishing and signing are separate release steps.
+Run `npm run zip`, `npm run zip:edge`, and `npm run zip:firefox`. The ZIP files appear in `.output/`. An operator can build with `WXT_HOSTED_URL=https://watch.example.com` to supply a hosted default while preserving custom backend support. The manually triggered packaging workflow creates downloadable CI artifacts.
+
+## Store releases and updates
+
+Store installations update themselves when the store publishes a new version. Packages loaded in developer mode and temporary Firefox add-ons don't update. Load the new package from the GitHub Release instead.
+
+Submit the first version of each store listing by hand. Then add that store's credentials as GitHub Actions repository secrets. After a version tag publishes the GitHub Release, CI submits the new packages to each store that has credentials. It skips the others. `npx wxt submit init` in `extension/` walks through creating the values.
+
+| Store | Repository secrets |
+| --- | --- |
+| Chrome Web Store (one-time developer registration fee) | `CHROME_EXTENSION_ID`, `CHROME_PUBLISHER_ID`, and the `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL` and `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY` of a Google Cloud service account with Chrome Web Store API access to the publisher |
+| Microsoft Edge Add-ons | `EDGE_PRODUCT_ID`, plus `EDGE_CLIENT_ID` and `EDGE_API_KEY` from the Partner Center publish API settings |
+| Firefox Add-ons | `FIREFOX_JWT_ISSUER` and `FIREFOX_JWT_SECRET` from the AMO API keys page |
+
+Each store reviews new versions, which can delay updates. Chrome and Edge listings can be unlisted or hidden. Installed copies still update. Firefox receives the add-on ID `watch-together@local.invalid` and the sources ZIP for review. A listed Firefox add-on updates from AMO.
+
+Updating the extension clears room sessions. A downloaded update therefore waits until no tab is in a room. The new version then restores the room script in open Netflix and YouTube tabs without a page reload.
