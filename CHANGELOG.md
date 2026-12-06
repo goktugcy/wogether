@@ -2,7 +2,13 @@
 
 ## Unreleased
 
+## 0.2.3
+
 - Add the `wogether` server command to check status, update, restart, follow logs, and uninstall. The installation directory also includes `uninstall.sh`.
+- Ask for the administrator username and password in the server installer's setup wizard. The admin panel signs in with both.
+- Let the break planner cancel a planned break or end it with **Break’s over**. Breaks accept custom lengths and delays of 1–120 minutes. The room settings dialog closes normally during a break.
+- Show the extension in English, Turkish, Spanish, Portuguese, Russian, German, Italian, Simplified Chinese, Korean, or Japanese. Each participant can choose a language in settings.
+- Submit extension releases to the Chrome Web Store, Microsoft Edge Add-ons, and Firefox Add-ons when their credentials are configured. An update waits until no tab is in a room and then restores the room script in open Netflix and YouTube tabs.
 
 ## 0.2.2
 
