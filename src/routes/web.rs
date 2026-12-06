@@ -1,10 +1,11 @@
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
-use crate::http::handlers::{admin, admin_session};
+use crate::http::handlers::{admin, admin_session, privacy};
 
 pub fn routes(route: &mut Router) {
     route.get("/join", crate::watch::join_page);
+    route.get("/privacy", privacy::show);
     route
         .prefix("/admin")
         .middleware(admin_session::headers)

@@ -3,7 +3,7 @@
     "message": "Wogether"
   },
   "extensionDescription": {
-    "message": "Salas privadas e sincronizadas para Netflix e YouTube no seu próprio servidor."
+    "message": "Assista a vídeos juntos em salas privadas e sincronizadas com chat, reações e chamadas."
   },
   "watchTogether": {
     "message": "Wogether"
@@ -471,7 +471,7 @@
     "message": "Não foi possível acessar o servidor."
   },
   "optionsTagline": {
-    "message": "Salas privadas para assistir Netflix e YouTube juntos."
+    "message": "Assista junto em salas privadas e sincronizadas."
   },
   "useHostedServer": {
     "message": "Usar servidor hospedado"

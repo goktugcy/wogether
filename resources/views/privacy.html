@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Wogether</title>
+<link rel="icon" type="image/svg+xml" href="/wogether.svg">
+<style>
+  :root { color-scheme: dark; font: 100%/1.65 system-ui, sans-serif; background: #14141f; color: #f5f3ff; }
+  main { box-sizing: border-box; width: min(46rem, 100% - 2rem); margin: min(8vh, 4rem) auto; padding: clamp(1.25rem, 4vw, 2.75rem); background: #201c30; border: 1px solid #544970; border-radius: 18px; }
+  h1 { margin: 0 0 .25rem; line-height: 1.1; letter-spacing: -.05em; }
+  h2 { margin: 2rem 0 .4rem; font-size: 1.15rem; letter-spacing: -.02em; }
+  p, li { color: #cdc4e0; }
+  ul { padding-inline-start: 1.25rem; }
+  li + li { margin-top: .35rem; }
+  strong { color: #f5f3ff; }
+  a { color: #d1c1ff; }
+  .meta { margin-top: 0; font-size: .9rem; }
+  .mark { width: 3rem; height: 3rem; margin-bottom: .6rem; background: #302544; border: 1px solid #64517c; border-radius: 12px; }
+</style>
+<main>
+  <img class="mark" src="/wogether.svg" width="48" height="48" alt="">
+  <h1>Wogether privacy policy</h1>
+  <p class="meta">Effective December 7, 2026</p>
+
+  <p>Wogether is a browser extension and room server software for watching videos together on supported streaming sites. This policy covers the Wogether extension and the Wogether room server software. Every room server is run by the person or organization that installed it, its <strong>operator</strong>. The extension only talks to the room server you choose.</p>
+
+  <h2>What the extension sends to your room server</h2>
+  <ul>
+    <li>The display name you choose and a random credential for each room.</li>
+    <li>The ID of the room video on the streaming site, such as its video or title number.</li>
+    <li>Playback and presence signals: play, pause, seek position, readiness, typing status, and playback timing measurements used to keep everyone in sync.</li>
+    <li>Chat messages, break details, and emoji reactions, which go to the other people in the room.</li>
+    <li>A room password, only when you set one or join a protected room.</li>
+  </ul>
+
+  <h2>What the room server keeps</h2>
+  <ul>
+    <li>Your connection IP address, display name, room membership, join and presence times, and connected and estimated watching durations. The operator can see these records and the video IDs in the server’s administration panel. Room history expires after the operator’s retention period, 30 days by default.</li>
+    <li>Chat stays in memory, keeps only the 40 most recent messages per room, and is deleted when the retention period ends or the server restarts.</li>
+    <li>A temporary room checkpoint with display names, hashed room credentials, a hash of the room password if there is one, and the current break plan. Rooms age out automatically.</li>
+    <li>IP bans keep the banned address and an optional reason until the operator removes them.</li>
+    <li>Emoji reactions are not stored. They disappear from the screen after a few seconds.</li>
+  </ul>
+
+  <h2>What stays in your browser</h2>
+  <p>The extension stores your server address, display name, language, diagnostics setting, and emoji usage counts, which choose the emojis shown first. While you are in a room, it keeps that room’s credential for the open tab. Room passwords are not stored. None of this leaves your browser except as described above.</p>
+
+  <h2>How the extension uses browser permissions</h2>
+  <ul>
+    <li><strong>Supported streaming sites:</strong> to add the Wogether button and room panel and to read and control the video player’s state. The extension does not read your streaming account, cookies, or video content.</li>
+    <li><strong>Navigation events:</strong> to recognize a Wogether invitation link when it opens in a tab. No browsing history is recorded.</li>
+    <li><strong>Room server access:</strong> the extension asks for permission for the server you choose before contacting it.</li>
+    <li><strong>Scripting and the active tab:</strong> to open the room panel from the toolbar and to restore it in open video tabs after an update.</li>
+  </ul>
+
+  <h2>Voice and video calls</h2>
+  <p>Calls are available only if the operator connects the server to LiveKit. When you join a call, that LiveKit service receives your room and participant identifiers and your display name, and it relays your microphone or camera to the other participants only after you turn them on. Wogether does not record calls. The LiveKit operator controls its own infrastructure and logs.</p>
+
+  <h2>What Wogether does not do</h2>
+  <p>Wogether has no advertising, analytics, or tracking, and it does not sell or share data. The extension sends nothing to its developer unless the developer operates the room server you choose. It never collects streaming account credentials, cookies, payment details, or video content.</p>
+
+  <h2>Your choices</h2>
+  <p>Leave a room at any time, or close it if you are the host. To delete the data stored in your browser, clear the extension’s data or uninstall it. To ask for server records to be removed, contact the operator of that room server.</p>
+
+  <h2>Changes and contact</h2>
+  <p>Updates to this policy appear on this page with a new effective date. For questions about the extension, visit <a href="https://wogether.live">wogether.live</a> or use the contact details on its browser store page. For questions about the data on a particular room server, contact its operator.</p>
+</main>
+</html>

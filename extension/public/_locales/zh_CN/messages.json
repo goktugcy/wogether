@@ -3,7 +3,7 @@
     "message": "Wogether"
   },
   "extensionDescription": {
-    "message": "在你自己的服务器上为 Netflix 和 YouTube 提供私密的同步观影房间。"
+    "message": "在私密的同步房间里一起看视频，支持聊天、表情互动和通话。"
   },
   "watchTogether": {
     "message": "Wogether"
@@ -471,7 +471,7 @@
     "message": "无法访问服务器。"
   },
   "optionsTagline": {
-    "message": "一起观看 Netflix 和 YouTube 的私密房间。"
+    "message": "在私密的同步房间里一起观看。"
   },
   "useHostedServer": {
     "message": "使用托管服务器"

@@ -3,7 +3,7 @@
     "message": "Wogether"
   },
   "extensionDescription": {
-    "message": "Private synchronized rooms for Netflix and YouTube on your own server."
+    "message": "Watch videos together in private, synchronized rooms with chat, reactions, and calls."
   },
   "watchTogether": {
     "message": "Wogether"
@@ -373,7 +373,7 @@
     "message": "Could not reach the server."
   },
   "optionsTagline": {
-    "message": "Private watch rooms in Netflix and YouTube."
+    "message": "Watch together in private, synchronized rooms."
   },
   "useHostedServer": {
     "message": "Use hosted server"

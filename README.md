@@ -41,7 +41,7 @@ npm run build
 
 Store installations update automatically. An extension loaded in developer mode doesn't. Load the new package and reload it in the browser. [Store releases and updates](docs/development.md#store-releases-and-updates)
 
-For Firefox, build with `npm run zip:firefox` and temporarily load `extension/.output/firefox-mv3/manifest.json` through `about:debugging#/runtime/this-firefox`. A normal Firefox installation requires an add-on signed by Mozilla. The project does not publish or sign packages automatically. See [Development and browser installation](docs/development.md).
+For Firefox, build with `npm run zip:firefox` and temporarily load `extension/.output/firefox-mv3/manifest.json` through `about:debugging#/runtime/this-firefox`. A normal Firefox installation requires an add-on signed by Mozilla. Once Firefox Add-ons credentials are configured, CI submits each release for review and signing. See [Development and browser installation](docs/development.md).
 
 Loopback addresses are for testing on a single device. Participants on different devices need an HTTPS server that each device can reach. See [Self-hosting](docs/self-hosting.md).
 
@@ -55,7 +55,7 @@ The server installer's setup wizard asks for an administrator username and passw
 - [WebSocket protocol](docs/protocol.md)
 - [Media adapter development](docs/media-adapters.md)
 - [Manual test matrix and troubleshooting](docs/testing.md)
-- [Privacy policy draft](docs/privacy.md)
+- [Privacy policy](docs/privacy.md) and [store listings](docs/store-listing.md)
 - [Security policy](SECURITY.md) and [contribution guide](CONTRIBUTING.md)
 
 Netflix’s playback interface is undocumented. Validate supported surfaces in signed-in accounts before depending on it. Live YouTube playback and platform variants can have different constraints. The test guide records the scope of verified behavior. [Netflix terms](https://help.netflix.com/legal/termsofuse) · [YouTube terms](https://www.youtube.com/t/terms)

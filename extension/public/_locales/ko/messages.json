@@ -3,7 +3,7 @@
     "message": "Wogether"
   },
   "extensionDescription": {
-    "message": "내 서버에서 운영하는 Netflix·YouTube용 비공개 동기화 시청 방."
+    "message": "채팅, 반응, 통화와 함께 비공개 동기화 방에서 영상을 함께 보세요."
   },
   "watchTogether": {
     "message": "Wogether"
@@ -471,7 +471,7 @@
     "message": "서버에 연결할 수 없습니다."
   },
   "optionsTagline": {
-    "message": "Netflix와 YouTube를 함께 보는 비공개 방."
+    "message": "비공개 동기화 방에서 함께 시청하세요."
   },
   "useHostedServer": {
     "message": "호스팅 서버 사용"

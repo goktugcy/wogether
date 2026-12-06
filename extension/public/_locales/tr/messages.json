@@ -3,7 +3,7 @@
     "message": "Wogether"
   },
   "extensionDescription": {
-    "message": "Netflix ve YouTube için özel, eşzamanlı izleme odaları."
+    "message": "Videoları özel, eşzamanlı odalarda sohbet, tepkiler ve görüşmelerle birlikte izleyin."
   },
   "watchTogether": {
     "message": "Wogether"
@@ -373,7 +373,7 @@
     "message": "Sunucuya ulaşılamadı."
   },
   "optionsTagline": {
-    "message": "Netflix ve YouTube’da özel izleme odaları."
+    "message": "Özel, eşzamanlı odalarda birlikte izleyin."
   },
   "useHostedServer": {
     "message": "Barındırılan sunucuyu kullan"

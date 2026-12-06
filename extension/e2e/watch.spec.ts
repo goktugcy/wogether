@@ -197,10 +197,10 @@ async function joinGuest(context: BrowserContext, invite: string) {
   return guest;
 }
 
-async function configureHost(context: BrowserContext, options: string) {
+async function configureHost(context: BrowserContext, options: string, name = 'Host') {
   const settings = await context.newPage();
   await settings.goto(options);
-  await settings.getByLabel('Display name').fill('Host');
+  await settings.getByLabel('Display name').fill(name);
   await settings.getByLabel('Server address').fill(BACKEND);
   await settings.getByRole('button', { name: 'Verify and save' }).click();
   await expect(settings.getByRole('status')).toHaveText('Server verified. Settings saved.');
@@ -1035,4 +1035,129 @@ test('a protected invite prompts for the room password before opening the video'
     await expect.poll(() => shadowNode(guest, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Leave room'))).toBeTruthy();
     expect(await shadowNode(guest, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Close room'))).toBeUndefined();
   } finally { await close(); }
+});
+
+const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1640"/><stop offset=".58" stop-color="#7a3d8a"/><stop offset="1" stop-color="#f0a26a"/></linearGradient></defs>
+<rect width="1600" height="900" fill="url(#sky)"/><circle cx="1130" cy="540" r="125" fill="#ffd79c" opacity=".92"/>
+<g fill="#fff" opacity=".7"><circle cx="210" cy="120" r="2"/><circle cx="480" cy="210" r="1.6"/><circle cx="760" cy="90" r="2.2"/><circle cx="1320" cy="160" r="1.8"/><circle cx="1480" cy="80" r="1.4"/></g>
+<path d="M0 640 260 420 460 600 700 380 980 640 1240 470 1600 700V900H0Z" fill="#3b2357"/>
+<path d="M0 760 340 560 620 740 900 590 1200 760 1600 630V900H0Z" fill="#22163a"/></svg>`;
+
+const STORE_FIXTURE = `<!doctype html><html><head><meta charset="utf-8"><title>Northern Lights</title><style>
+body { margin: 0; background: #0f0e16; color: #f1eff8; font: 15px/1.4 system-ui, sans-serif; }
+ytd-app { display: block; box-sizing: border-box; padding: 26px 30px; }
+#movie_player { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }
+#movie_player video { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Chrome pauses invisible muted videos, so the artwork covers the video instead of hiding it. */
+.scene { position: absolute; inset: 0; pointer-events: none;
+  background: url("data:image/svg+xml,${encodeURIComponent(SCENE)}") center / cover; }
+.shade { position: absolute; inset: auto 0 0; height: 70px; background: linear-gradient(transparent, #0009); }
+.progress { position: absolute; inset: auto 18px 40px; height: 4px; border-radius: 2px; background: #ffffff45; }
+.progress::before { content: ''; position: absolute; inset: 0 58% 0 0; border-radius: 2px; background: #b9a3ff; }
+.time { position: absolute; left: 18px; bottom: 12px; font-size: 13px; color: #fffd; }
+ytd-watch-metadata { display: block; margin-top: 18px; }
+h1 { margin: 0 0 4px; font-size: 21px; letter-spacing: -.02em; }
+.meta { margin: 0 0 14px; color: #aaa4bd; font-size: 14px; }
+#top-level-buttons-computed { display: flex; gap: 8px; }
+#top-level-buttons-computed button { height: 36px; padding: 0 16px; border: 0; border-radius: 18px;
+  background: #26232f; color: #f1eff8; font: inherit; font-weight: 600; }
+</style></head><body><ytd-app>
+<div id="movie_player"><video class="html5-main-video" muted preload="auto" src="${silentMedia()}"></video>
+<div class="scene"></div><div class="shade"></div><div class="progress"></div><div class="time">24:18 / 58:02</div></div>
+<ytd-watch-metadata><h1>Northern Lights · Episode 3</h1><p class="meta">Season 1 · Nature documentary</p>
+<div id="top-level-buttons-computed"><button>Save</button><button>Share</button></div></ytd-watch-metadata>
+</ytd-app></body></html>`;
+
+function brandArt(logo: string, content: string) {
+  return `<!doctype html><style>
+  html { background: #0f0d1a; }
+  body { margin: 0; overflow: hidden; font-family: system-ui, sans-serif; color: #f6f2ff; }
+  .art { position: fixed; inset: 0; display: grid; place-items: center;
+    background: radial-gradient(120% 140% at 15% 10%, #3a2a63, transparent 60%), linear-gradient(135deg, #1a1530, #0f0d1a); }
+  .logo { display: block; flex: none; }
+  .logo svg { display: block; width: 100%; height: 100%; }
+  .row { display: flex; align-items: center; gap: 22px; }
+  h1 { margin: 0; letter-spacing: -.05em; line-height: 1; }
+  p { margin: 10px 0 0; color: #cbbff0; }
+  ul { display: flex; gap: 10px; padding: 0; margin: 26px 0 0; list-style: none; }
+  li { padding: 8px 14px; border: 1px solid #5b4b86; border-radius: 999px; background: #241c3d; color: #e6dcff; font-size: 17px; }
+  </style><body><div class="art">${content.replaceAll('LOGO', logo)}</div></body>`;
+}
+
+test('store listing images', async () => {
+  test.skip(!process.env.STORE_ASSETS, 'Run npm run store:assets to refresh the store images');
+  test.setTimeout(120_000);
+  const output = resolve('store-assets');
+  const hosting = await setup();
+  const joining = await setup();
+  try {
+    for (const { context } of [hosting, joining]) {
+      await context.route('https://www.youtube.com/**', route => route.fulfill({ contentType: 'text/html', body: STORE_FIXTURE }));
+    }
+    await configureHost(hosting.context, hosting.options, 'Alex');
+    await configureHost(joining.context, joining.options, 'Sam');
+    const host = await hosting.context.newPage();
+    await host.setViewportSize({ width: 1280, height: 800 });
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    await extensionButton(host, 'Invite');
+    const invite = await readInvite(host);
+    await host.keyboard.press('Escape');
+    const guest = await joinGuest(joining.context, invite);
+    const say = async (page: Page, text: string) => {
+      await clickShadowElement(page, node => node.nodeName === 'INPUT' && hasLabel(node, 'Message'), 'Message');
+      await page.keyboard.type(text);
+      await page.keyboard.press('Enter');
+      await expect.poll(() => shadowNode(host, node => node.nodeName === 'SPAN' && !!hasText(node, text))).toBeTruthy();
+      // The server rejects a second message from the same person within 650 ms.
+      await page.waitForTimeout(700);
+    };
+    await say(guest, 'Popcorn is ready 🍿');
+    await say(host, 'Starting from the aurora scene');
+    await extensionButton(host, 'Play room');
+    await expect.poll(() => host.locator('video').evaluate(video => (video as HTMLVideoElement).paused)).toBe(false);
+    await say(guest, 'Those colors are unreal');
+    await say(host, 'Wait for the next part!');
+    await clickShadowElement(guest, node => node.nodeName === 'INPUT' && hasLabel(node, 'Message'), 'Message');
+    await guest.keyboard.type('No spoil');
+    await expect.poll(() => shadowNode(host, node => !!hasText(node, 'Sam is typing…'))).toBeTruthy();
+    await host.bringToFront();
+    await host.screenshot({ path: join(output, 'screenshot-1-chat.png') });
+
+    await extensionButton(host, 'More emojis');
+    await extensionButton(guest, 'Confetti', 3);
+    await extensionButton(guest, 'Heart', 3);
+    await expect.poll(() => shadowNode(host, node => node.attributes?.includes('floating-emoji') === true && !!hasText(node, '❤️')))
+      .toBeTruthy();
+    await host.bringToFront();
+    await host.screenshot({ path: join(output, 'screenshot-2-reactions.png') });
+    await extensionButton(host, 'More emojis');
+
+    await extensionButton(host, 'Take a break');
+    await host.waitForTimeout(1800);
+    await host.screenshot({ path: join(output, 'screenshot-3-break.png') });
+
+    const logo = await readFile(join(output, 'icon.svg'), 'utf8');
+    const art = await hosting.context.newPage();
+    const render = async (name: string, width: number, height: number, content: string) => {
+      await art.setViewportSize({ width, height });
+      await art.setContent(brandArt(logo, content));
+      await art.screenshot({ path: join(output, name) });
+    };
+    await art.setViewportSize({ width: 300, height: 300 });
+    await art.setContent(`<!doctype html><style>body { margin: 0 } div { position: fixed; inset: 0 }
+      svg { display: block; width: 100%; height: 100% }</style><div>${logo}</div>`);
+    await art.screenshot({ path: join(output, 'store-logo-300x300.png'), omitBackground: true });
+    await render('promo-small-440x280.png', 440, 280, `<div class="row">
+      <div class="logo" style="width:88px;height:88px">LOGO</div>
+      <div><h1 style="font-size:46px">Wogether</h1><p style="font-size:19px">Watch together, in sync.</p></div></div>`);
+    await render('promo-marquee-1400x560.png', 1400, 560, `<div><div class="row">
+      <div class="logo" style="width:140px;height:140px">LOGO</div>
+      <div><h1 style="font-size:92px">Wogether</h1><p style="font-size:32px">Watch together in private, synchronized rooms.</p></div></div>
+      <ul style="margin-left:172px"><li>Synced playback</li><li>Chat and emoji reactions</li><li>Breaks</li><li>Voice and video</li></ul></div>`);
+  } finally {
+    await hosting.close();
+    await joining.close();
+  }
 });

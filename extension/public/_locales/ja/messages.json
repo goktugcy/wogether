@@ -3,7 +3,7 @@
     "message": "Wogether"
   },
   "extensionDescription": {
-    "message": "自分のサーバーで動く、Netflix と YouTube 向けのプライベートな同期視聴ルーム。"
+    "message": "チャット、リアクション、通話付きのプライベートな同期ルームで、動画を一緒に楽しめます。"
   },
   "watchTogether": {
     "message": "Wogether"
@@ -471,7 +471,7 @@
     "message": "サーバーに接続できませんでした。"
   },
   "optionsTagline": {
-    "message": "Netflix と YouTube を一緒に見るためのプライベートルーム。"
+    "message": "プライベートな同期ルームで一緒に視聴。"
   },
   "useHostedServer": {
     "message": "ホスト型サーバーを使う"

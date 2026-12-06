@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Serve the privacy policy at `/privacy` on every Wogether server, for store listings.
+- Prepare the store listings: platform-neutral descriptions in 10 languages, new icons from the Wogether icon set, listing images, permission justifications, and reviewer notes. `npm run store:assets` regenerates the images.
+- Set the Firefox add-on ID to `extension@wogether.live` and the homepage to wogether.live. Chrome and Edge packages no longer include Firefox-only manifest settings.
+
 ## 0.2.5
 
 - Keep keystrokes in the room panel away from Netflix and YouTube shortcuts. Typing a message no longer pauses the video, switches to fullscreen, or seeks, and Enter sends the message.
