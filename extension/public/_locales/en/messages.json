@@ -165,14 +165,32 @@
   "inMinutes": {
     "message": "In {minutes} min"
   },
+  "whenReady": {
+    "message": "When ready"
+  },
+  "custom": {
+    "message": "Custom"
+  },
+  "whenReadyHint": {
+    "message": "Starts when you or the host taps Start now."
+  },
+  "customDelay": {
+    "message": "Minutes until it starts"
+  },
   "minutesLong": {
     "message": "{minutes} min"
   },
-  "startManually": {
-    "message": "Start manually"
+  "openEnded": {
+    "message": "Open-ended"
   },
-  "endManually": {
-    "message": "End manually"
+  "openEndedHint": {
+    "message": "Ends when you or the host taps Break’s over."
+  },
+  "customDuration": {
+    "message": "Length in minutes"
+  },
+  "breakMinutesRange": {
+    "message": "Enter 1 to {max} minutes."
   },
   "untilHostResumes": {
     "message": "Until the host resumes"
@@ -183,14 +201,14 @@
   "startBreak": {
     "message": "Start break"
   },
-  "endBreak": {
-    "message": "End break"
+  "startNow": {
+    "message": "Start now"
+  },
+  "breakOver": {
+    "message": "Break’s over"
   },
   "cancelBreak": {
     "message": "Cancel break"
-  },
-  "resumeTogether": {
-    "message": "Resume together"
   },
   "breakInProgress": {
     "message": "On a break"
@@ -214,7 +232,7 @@
     "message": "{name} scheduled a break in {minutes} min."
   },
   "breakManualToast": {
-    "message": "{name} planned a break to start manually."
+    "message": "{name} planned a break to start when ready."
   },
   "breakStartedToast": {
     "message": "The room is on a break."
@@ -223,7 +241,7 @@
     "message": "The break has ended."
   },
   "breakCancelledToast": {
-    "message": "The host cancelled the break."
+    "message": "The break was cancelled."
   },
   "emojiRain": {
     "message": "Emoji rain"
@@ -280,5 +298,122 @@
   "callClose": { "message": "Close" },
   "callDevices": { "message": "Audio and video devices" },
   "callDefaultDevice": { "message": "System default" },
-  "callDeviceNumber": { "message": "Device {index}" }
+  "callDeviceNumber": { "message": "Device {index}" },
+  "invalidInvitation": {
+    "message": "Enter a valid Wogether invitation link."
+  },
+  "invalidServer": {
+    "message": "The server address is invalid."
+  },
+  "connectionFailed": {
+    "message": "Could not connect to the room server. Check the address and try again."
+  },
+  "authorizeServerFirst": {
+    "message": "Open Settings and authorize your room server first."
+  },
+  "openSupportedVideo": {
+    "message": "Open a supported video to create a room."
+  },
+  "returningToHostVideo": {
+    "message": "Returning to the video selected by the host."
+  },
+  "playerPositionFailed": {
+    "message": "The platform player could not apply the room position."
+  },
+  "playbackBlocked": {
+    "message": "Your browser blocked remote playback. Use Enable playback to continue."
+  },
+  "errorInvalid": {
+    "message": "The server rejected that request."
+  },
+  "errorVersion": {
+    "message": "This extension and server use different protocol versions."
+  },
+  "errorUnauthorized": {
+    "message": "The room session is no longer authorized."
+  },
+  "errorForbidden": {
+    "message": "You don’t have permission to do that."
+  },
+  "errorExpired": {
+    "message": "This room or invitation has expired."
+  },
+  "errorCapacity": {
+    "message": "The room or server is full."
+  },
+  "errorStale": {
+    "message": "Playback changed before your command arrived. The room was refreshed."
+  },
+  "errorRateLimited": {
+    "message": "Too many requests. Wait a moment and try again."
+  },
+  "errorUnavailable": {
+    "message": "The room service is unavailable."
+  },
+  "errorBreakPending": {
+    "message": "This room already has a planned break."
+  },
+  "errorBreakActive": {
+    "message": "Playback is paused for the room break."
+  },
+  "errorBanned": {
+    "message": "This IP address is blocked by the room server."
+  },
+  "errorCreationDisabled": {
+    "message": "New rooms are disabled on this server."
+  },
+  "joinFailed": {
+    "message": "The room could not be joined."
+  },
+  "serverSaved": {
+    "message": "Server verified. Settings saved."
+  },
+  "serverUnreachable": {
+    "message": "Could not reach the server."
+  },
+  "optionsTagline": {
+    "message": "Private watch rooms in Netflix and YouTube."
+  },
+  "useHostedServer": {
+    "message": "Use hosted server"
+  },
+  "showDiagnostics": {
+    "message": "Show connection diagnostics inside rooms"
+  },
+  "independentNotice": {
+    "message": "Independent extension. No affiliation with Netflix or YouTube."
+  },
+  "permissionDeclined": {
+    "message": "Permission to connect to this server was declined."
+  },
+  "unsupportedServer": {
+    "message": "This server does not support the required protocol."
+  },
+  "openFromToolbar": {
+    "message": "Open the invitation from the extension toolbar."
+  },
+  "roomNoAnswer": {
+    "message": "The room did not answer."
+  },
+  "roomConnectionClosed": {
+    "message": "The room connection closed."
+  },
+  "typingOne": {
+    "message": "{name} is typing…"
+  },
+  "typingMany": {
+    "message": "{count} people are typing…"
+  },
+  "personalSettings": {
+    "message": "Personal"
+  },
+  "language": {
+    "message": "Language"
+  },
+  "languageAuto": {
+    "message": "Browser language ({language})"
+  },
+  "httpsServerRequired": {
+    "message": "Enter an HTTPS server address, or an HTTP loopback address for local development."
+  }
 }

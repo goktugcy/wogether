@@ -21,7 +21,7 @@ form {
 }
 label { display: grid; gap: .35rem; width: 100%; font-weight: 550; }
 .check { display: flex; align-items: center; gap: .65rem; font-size: .9rem; }
-input:not([type=checkbox]) {
+input:not([type=checkbox]), select {
   padding: .68rem .75rem; border: 1px solid #685d80; border-radius: 9px;
   color: inherit; background: #171423; font: inherit; min-width: 0;
 }

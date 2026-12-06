@@ -1,0 +1,515 @@
+{
+  "extensionName": {
+    "message": "Wogether"
+  },
+  "extensionDescription": {
+    "message": "Приватные синхронизированные комнаты для Netflix и YouTube на вашем собственном сервере."
+  },
+  "watchTogether": {
+    "message": "Wogether"
+  },
+  "roomPanel": {
+    "message": "Комната Wogether"
+  },
+  "participants": {
+    "message": "Участники"
+  },
+  "playRoom": {
+    "message": "Воспроизвести вместе"
+  },
+  "pauseRoom": {
+    "message": "Пауза"
+  },
+  "invite": {
+    "message": "Пригласить"
+  },
+  "roomActions": {
+    "message": "Действия в комнате"
+  },
+  "getInviteLink": {
+    "message": "Получить ссылку"
+  },
+  "roomInviteSubject": {
+    "message": "Смотри со мной в Wogether"
+  },
+  "inviteCopied": {
+    "message": "Ссылка-приглашение скопирована."
+  },
+  "inviteCopyFallback": {
+    "message": "Выделите ссылку-приглашение, чтобы скопировать её."
+  },
+  "shareEmail": {
+    "message": "Эл. почта"
+  },
+  "copy": {
+    "message": "Копировать"
+  },
+  "send": {
+    "message": "Отправить"
+  },
+  "messagePrompt": {
+    "message": "Написать в комнату"
+  },
+  "roomSettings": {
+    "message": "Настройки комнаты"
+  },
+  "roomPlaybackSettings": {
+    "message": "Воспроизведение"
+  },
+  "waitForParticipants": {
+    "message": "Ждать всех участников"
+  },
+  "hostOnlyPlayback": {
+    "message": "Воспроизведением управляет только ведущий"
+  },
+  "roomLimits": {
+    "message": "Ограничения комнаты"
+  },
+  "roomCapacity": {
+    "message": "Вместимость"
+  },
+  "roomLifetime": {
+    "message": "Время жизни комнаты"
+  },
+  "oneHour": {
+    "message": "1 час"
+  },
+  "hoursLong": {
+    "message": "{hours} ч"
+  },
+  "revokeInvitation": {
+    "message": "Отозвать приглашение"
+  },
+  "confirmCloseRoom": {
+    "message": "Закрыть комнату для всех?"
+  },
+  "roomHost": {
+    "message": "Ведущий"
+  },
+  "makeRoomHost": {
+    "message": "Сделать ведущим"
+  },
+  "removeRoomMember": {
+    "message": "Удалить"
+  },
+  "leaveRoom": {
+    "message": "Покинуть комнату"
+  },
+  "closeRoom": {
+    "message": "Закрыть комнату"
+  },
+  "openSettings": {
+    "message": "Открыть настройки"
+  },
+  "enablePlayback": {
+    "message": "Включить воспроизведение"
+  },
+  "collapseRoom": {
+    "message": "Свернуть комнату"
+  },
+  "expandRoom": {
+    "message": "Развернуть комнату"
+  },
+  "invitationLink": {
+    "message": "Ссылка-приглашение"
+  },
+  "joinRoom": {
+    "message": "Войти в комнату"
+  },
+  "displayName": {
+    "message": "Отображаемое имя"
+  },
+  "verifyAndSave": {
+    "message": "Проверить и сохранить"
+  },
+  "serverAddress": {
+    "message": "Адрес сервера"
+  },
+  "roomServer": {
+    "message": "Сервер комнат"
+  },
+  "joinHeading": {
+    "message": "Вход в комнату"
+  },
+  "invitationSetup": {
+    "message": "Проверьте и сохраните этот сервер, чтобы перейти в комнату."
+  },
+  "joiningRoom": {
+    "message": "Вход в комнату…"
+  },
+  "loadingSettings": {
+    "message": "Загрузка настроек…"
+  },
+  "waiting": {
+    "message": "Ожидание плеера"
+  },
+  "paused": {
+    "message": "Пауза"
+  },
+  "blocked": {
+    "message": "Ожидание участников"
+  },
+  "scheduled": {
+    "message": "Начинаем вместе"
+  },
+  "playing": {
+    "message": "Воспроизведение"
+  },
+  "initializing": {
+    "message": "Загрузка плеера"
+  },
+  "ready": {
+    "message": "Готов"
+  },
+  "buffering": {
+    "message": "Буферизация"
+  },
+  "seeking": {
+    "message": "Перемотка"
+  },
+  "advertisement": {
+    "message": "Реклама"
+  },
+  "transition": {
+    "message": "Смена видео"
+  },
+  "playbackError": {
+    "message": "Плеер недоступен"
+  },
+  "disconnected": {
+    "message": "Отключён"
+  },
+  "connecting": {
+    "message": "Подключение"
+  },
+  "reconnecting": {
+    "message": "Переподключение"
+  },
+  "takeBreak": {
+    "message": "Сделать перерыв"
+  },
+  "startTime": {
+    "message": "Начало"
+  },
+  "breakDuration": {
+    "message": "Длительность"
+  },
+  "breakNote": {
+    "message": "Подробности (необязательно)"
+  },
+  "rightNow": {
+    "message": "Сейчас"
+  },
+  "inMinutes": {
+    "message": "Через {minutes} мин"
+  },
+  "whenReady": {
+    "message": "По готовности"
+  },
+  "custom": {
+    "message": "Своё"
+  },
+  "whenReadyHint": {
+    "message": "Начнётся, когда вы или ведущий нажмёте «Начать сейчас»."
+  },
+  "customDelay": {
+    "message": "Через сколько минут начать?"
+  },
+  "minutesLong": {
+    "message": "{minutes} мин"
+  },
+  "openEnded": {
+    "message": "Без ограничения"
+  },
+  "openEndedHint": {
+    "message": "Закончится, когда вы или ведущий нажмёте «Перерыв окончен»."
+  },
+  "customDuration": {
+    "message": "Сколько минут длится?"
+  },
+  "breakMinutesRange": {
+    "message": "Введите от 1 до {max} минут."
+  },
+  "untilHostResumes": {
+    "message": "Пока ведущий не продолжит"
+  },
+  "scheduleBreak": {
+    "message": "Запланировать перерыв"
+  },
+  "startBreak": {
+    "message": "Начать перерыв"
+  },
+  "startNow": {
+    "message": "Начать сейчас"
+  },
+  "breakOver": {
+    "message": "Перерыв окончен"
+  },
+  "cancelBreak": {
+    "message": "Отменить перерыв"
+  },
+  "breakInProgress": {
+    "message": "Перерыв"
+  },
+  "breakPlanned": {
+    "message": "Перерыв запланирован"
+  },
+  "breakBy": {
+    "message": "Запланировал(а): {name}"
+  },
+  "waitingToStartBreak": {
+    "message": "Ожидает начала"
+  },
+  "startsIn": {
+    "message": "Начнётся через {time}"
+  },
+  "endsIn": {
+    "message": "Закончится через {time}"
+  },
+  "breakScheduledToast": {
+    "message": "{name} запланировал(а) перерыв через {minutes} мин."
+  },
+  "breakManualToast": {
+    "message": "{name} запланировал(а) перерыв, который начнётся по готовности."
+  },
+  "breakStartedToast": {
+    "message": "В комнате перерыв."
+  },
+  "breakEndedToast": {
+    "message": "Перерыв окончен."
+  },
+  "breakCancelledToast": {
+    "message": "Перерыв отменён."
+  },
+  "emojiRain": {
+    "message": "Дождь из эмодзи"
+  },
+  "heart": {
+    "message": "Сердце"
+  },
+  "laugh": {
+    "message": "Смех"
+  },
+  "fire": {
+    "message": "Огонь"
+  },
+  "clap": {
+    "message": "Аплодисменты"
+  },
+  "surprise": {
+    "message": "Удивление"
+  },
+  "party": {
+    "message": "Конфетти"
+  },
+  "roomChat": {
+    "message": "Чат комнаты"
+  },
+  "messageLabel": {
+    "message": "Сообщение"
+  },
+  "roomPassword": {
+    "message": "Пароль комнаты"
+  },
+  "roomPasswordProtected": {
+    "message": "Защищена паролем"
+  },
+  "roomPasswordSave": {
+    "message": "Сохранить пароль"
+  },
+  "roomPasswordClear": {
+    "message": "Удалить пароль"
+  },
+  "roomPasswordRequired": {
+    "message": "Для входа в эту комнату нужен пароль."
+  },
+  "roomPasswordIncorrect": {
+    "message": "Неверный пароль комнаты."
+  },
+  "roomPasswordLength": {
+    "message": "Пароль должен быть от 4 до 72 байт."
+  },
+  "roomCall": {
+    "message": "Голос и видео"
+  },
+  "roomCallDisabled": {
+    "message": "Попросите администратора сервера включить LiveKit для звонков."
+  },
+  "callPreview": {
+    "message": "Присоединитесь к звонку, чтобы включить микрофон или камеру."
+  },
+  "callConnected": {
+    "message": "Подключено к звонку комнаты"
+  },
+  "callUnavailable": {
+    "message": "Не удалось подключиться к звонку. Попробуйте ещё раз чуть позже."
+  },
+  "callEnded": {
+    "message": "Это окно звонка больше не связано с комнатой."
+  },
+  "callGuest": {
+    "message": "Гость"
+  },
+  "callYou": {
+    "message": "{name} (вы)"
+  },
+  "callMicLive": {
+    "message": "Микрофон вкл."
+  },
+  "callMicMuted": {
+    "message": "Микрофон выкл."
+  },
+  "callDeviceError": {
+    "message": "Не удалось использовать устройство. Проверьте разрешения браузера и доступность устройства."
+  },
+  "callAudioError": {
+    "message": "Не удалось включить звук. Попробуйте ещё раз."
+  },
+  "callEnableAudio": {
+    "message": "Включить звук"
+  },
+  "callJoin": {
+    "message": "Присоединиться"
+  },
+  "callRetry": {
+    "message": "Повторить"
+  },
+  "callMicrophone": {
+    "message": "Микрофон"
+  },
+  "callCamera": {
+    "message": "Камера"
+  },
+  "callLeave": {
+    "message": "Покинуть звонок"
+  },
+  "callClose": {
+    "message": "Закрыть"
+  },
+  "callDevices": {
+    "message": "Аудио- и видеоустройства"
+  },
+  "callDefaultDevice": {
+    "message": "Системное по умолчанию"
+  },
+  "callDeviceNumber": {
+    "message": "Устройство {index}"
+  },
+  "invalidInvitation": {
+    "message": "Введите действительную ссылку-приглашение Wogether."
+  },
+  "invalidServer": {
+    "message": "Неверный адрес сервера."
+  },
+  "connectionFailed": {
+    "message": "Не удалось подключиться к серверу комнат. Проверьте адрес и попробуйте снова."
+  },
+  "authorizeServerFirst": {
+    "message": "Сначала откройте настройки и разрешите доступ к серверу комнат."
+  },
+  "openSupportedVideo": {
+    "message": "Откройте поддерживаемое видео, чтобы создать комнату."
+  },
+  "returningToHostVideo": {
+    "message": "Возвращаемся к видео, выбранному ведущим."
+  },
+  "playerPositionFailed": {
+    "message": "Плееру не удалось перейти к позиции комнаты."
+  },
+  "playbackBlocked": {
+    "message": "Браузер заблокировал удалённое воспроизведение. Нажмите «Включить воспроизведение», чтобы продолжить."
+  },
+  "errorInvalid": {
+    "message": "Сервер отклонил запрос."
+  },
+  "errorVersion": {
+    "message": "Расширение и сервер используют разные версии протокола."
+  },
+  "errorUnauthorized": {
+    "message": "Сеанс комнаты больше не авторизован."
+  },
+  "errorForbidden": {
+    "message": "У вас нет прав на это действие."
+  },
+  "errorExpired": {
+    "message": "Срок действия комнаты или приглашения истёк."
+  },
+  "errorCapacity": {
+    "message": "Комната или сервер заполнены."
+  },
+  "errorStale": {
+    "message": "Воспроизведение изменилось до того, как пришла ваша команда. Комната обновлена."
+  },
+  "errorRateLimited": {
+    "message": "Слишком много запросов. Подождите немного и попробуйте снова."
+  },
+  "errorUnavailable": {
+    "message": "Сервис комнат недоступен."
+  },
+  "errorBreakPending": {
+    "message": "В этой комнате уже запланирован перерыв."
+  },
+  "errorBreakActive": {
+    "message": "Воспроизведение приостановлено на время перерыва."
+  },
+  "errorBanned": {
+    "message": "Этот IP-адрес заблокирован сервером комнат."
+  },
+  "errorCreationDisabled": {
+    "message": "На этом сервере отключено создание новых комнат."
+  },
+  "joinFailed": {
+    "message": "Не удалось войти в комнату."
+  },
+  "serverSaved": {
+    "message": "Сервер проверен. Настройки сохранены."
+  },
+  "serverUnreachable": {
+    "message": "Не удалось связаться с сервером."
+  },
+  "optionsTagline": {
+    "message": "Приватные комнаты для совместного просмотра Netflix и YouTube."
+  },
+  "useHostedServer": {
+    "message": "Использовать размещённый сервер"
+  },
+  "showDiagnostics": {
+    "message": "Показывать диагностику подключения в комнатах"
+  },
+  "independentNotice": {
+    "message": "Независимое расширение. Не связано с Netflix или YouTube."
+  },
+  "permissionDeclined": {
+    "message": "Разрешение на подключение к этому серверу отклонено."
+  },
+  "unsupportedServer": {
+    "message": "Этот сервер не поддерживает нужный протокол."
+  },
+  "openFromToolbar": {
+    "message": "Откройте приглашение с панели инструментов расширения."
+  },
+  "roomNoAnswer": {
+    "message": "Комната не ответила."
+  },
+  "roomConnectionClosed": {
+    "message": "Соединение с комнатой закрыто."
+  },
+  "typingOne": {
+    "message": "{name} печатает…"
+  },
+  "typingMany": {
+    "message": "Печатают: {count}"
+  },
+  "personalSettings": {
+    "message": "Личные"
+  },
+  "language": {
+    "message": "Язык"
+  },
+  "languageAuto": {
+    "message": "Язык браузера ({language})"
+  },
+  "httpsServerRequired": {
+    "message": "Введите адрес сервера HTTPS или, для локальной разработки, адрес HTTP loopback."
+  }
+}

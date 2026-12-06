@@ -227,7 +227,7 @@ async fn call_access_is_private_to_an_authenticated_room_member() {
 }
 
 #[tokio::test]
-async fn guests_receive_reactions_and_breaks_but_only_hosts_can_cancel() {
+async fn guests_receive_reactions_and_breaks_that_only_planners_or_hosts_manage() {
     let server = Server::start().await;
     let mut host = server.client().await;
     let mut guest = server.client().await;
@@ -285,6 +285,50 @@ async fn guests_receive_reactions_and_breaks_but_only_hosts_can_cancel() {
     assert_eq!(plan.delay_minutes, Some(10));
     assert_eq!(plan.note.as_deref(), Some("Tea and snacks"));
     assert_eq!(plan.end, BreakEnd::Timed { minutes: 15 });
+    guest.send(Command::CancelBreak { break_id: plan.id }).await;
+    host.find(|event| {
+        matches!(
+            event,
+            Event::BreakNotice {
+                kind: BreakNoticeKind::Cancelled,
+                ..
+            }
+        )
+        .then_some(())
+    })
+    .await;
+
+    for (delay_minutes, minutes) in [(Some(121), 10), (Some(5), 0), (Some(5), 121)] {
+        host.send(Command::ScheduleBreak {
+            delay_minutes,
+            end: BreakEnd::Timed { minutes },
+            note: None,
+        })
+        .await;
+        host.error(ErrorCode::Invalid).await;
+    }
+    host.send(Command::ScheduleBreak {
+        delay_minutes: Some(7),
+        end: BreakEnd::Timed { minutes: 45 },
+        note: None,
+    })
+    .await;
+    let plan = guest
+        .find(|event| match event {
+            Event::BreakNotice {
+                kind: BreakNoticeKind::Scheduled,
+                plan,
+            } if plan.end == BreakEnd::Timed { minutes: 45 } => Some(plan),
+            _ => None,
+        })
+        .await;
+    assert_eq!(plan.delay_minutes, Some(7));
+    guest
+        .send(Command::StartBreak {
+            break_id: plan.id.clone(),
+        })
+        .await;
+    guest.error(ErrorCode::Forbidden).await;
     guest
         .send(Command::CancelBreak {
             break_id: plan.id.clone(),
@@ -337,6 +381,25 @@ async fn guests_receive_reactions_and_breaks_but_only_hosts_can_cancel() {
         revision: active.playback.revision,
     })
     .await;
+    host.state(|state| state.break_plan.is_none() && state.playback.intent == Intent::Play)
+        .await;
+
+    guest
+        .send(Command::ScheduleBreak {
+            delay_minutes: Some(0),
+            end: BreakEnd::Timed { minutes: 20 },
+            note: None,
+        })
+        .await;
+    let active = host
+        .state(|state| state.break_plan.as_ref().is_some_and(|plan| plan.active))
+        .await;
+    assert_eq!(active.playback.intent, Intent::Pause);
+    guest
+        .send(Command::EndBreak {
+            break_id: active.break_plan.unwrap().id,
+        })
+        .await;
     host.state(|state| state.break_plan.is_none() && state.playback.intent == Intent::Play)
         .await;
 }
@@ -821,7 +884,11 @@ async fn the_operator_can_moderate_active_connections_and_review_archived_watch_
         .await;
     guest.welcome().await;
 
-    let login = app.post("/admin/login").form([("password", OPERATOR_PASSWORD)]).await;
+    // Installations without WATCH_ADMIN_USERNAME keep the default operator name.
+    let login = app
+        .post("/admin/login")
+        .form([("username", "admin"), ("password", OPERATOR_PASSWORD)])
+        .await;
     login.assert_redirect_to("/admin");
     let detail = format!("/admin/rooms/{}", room.id);
     app.get(&detail)

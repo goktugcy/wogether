@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ChatMessage, ReactionEmoji, RoomState } from '../protocol/generated';
 import type { Control } from '../entrypoints/background';
 import type { ConnectionUpdate } from '../room-connection';
-import { translate as t } from '../i18n';
+import { currentLanguage, noticeText, translate as t, type Notice } from '../i18n';
 import { reactions } from '../network';
 import { BreakControls } from './room-break';
 import { CallIcon } from './call-icon';
@@ -16,7 +16,7 @@ export interface PanelState {
   room?: RoomState;
   participant?: string;
   status: Extract<ConnectionUpdate, { kind: 'connection' }>['status'];
-  message?: string;
+  message?: Notice;
   chat: ChatMessage[];
   invite?: { token: string; expires: number };
   latency?: number;
@@ -102,7 +102,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
     setBody('');
   }
 
-  return <aside className="panel" aria-label={t('roomPanel')} onKeyDown={event => {
+  return <aside className="panel" lang={currentLanguage()} aria-label={t('roomPanel')} onKeyDown={event => {
     if (event.key === 'Escape' && inlineTool) {
       event.preventDefault();
       closeTool();
@@ -118,7 +118,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
         <RoomIcon name="collapse" />
       </button>
     </header>
-    {value.message && <p className="notice" role="status">{value.message}</p>}
+    {value.message && <p className="notice" role="status">{noticeText(value.message)}</p>}
     {!room && <button className="item" onClick={options}>{t('openSettings')}</button>}
     {room && <>
       {value.diagnostics && <p className="diagnostics">Protocol v1 · Revision {room.playback.revision} · RTT {value.latency === undefined ? 'pending' : `${value.latency} ms`}</p>}
@@ -143,7 +143,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
           <RoomIcon name="settings" />
         </button>
       </div>
-      {value.message?.startsWith('Your browser blocked') && <button onClick={retry}>{t('enablePlayback')}</button>}
+      {value.message === 'playbackBlocked' && <button onClick={retry}>{t('enablePlayback')}</button>}
       {inlineTool && <section className="toolbar-sheet" id="room-tool-sheet" role="dialog" aria-labelledby="room-tool-title">
         <header className="sheet-header">
           <h3 id="room-tool-title">{toolLabel}</h3>
@@ -158,8 +158,8 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
           : <BreakControls key={room.id} plan={room.break_plan ?? null} host={host}
             clockOffset={value.clockOffset ?? 0} participant={value.participant} connected={connected} send={send} />}
       </section>}
-      {tool === 'settings' && <RoomSettings key={room.id} room={room} host={host} connected={connected} send={send} close={closeTool} />}
-      {room.break_plan && tool !== 'break' && <BreakControls key={room.id} plan={room.break_plan} host={host}
+      {tool === 'settings' && <RoomSettings key={`settings-${room.id}`} room={room} host={host} connected={connected} send={send} close={closeTool} />}
+      {room.break_plan && tool !== 'break' && <BreakControls key={`break-${room.id}`} plan={room.break_plan} host={host}
         clockOffset={value.clockOffset ?? 0} participant={value.participant} connected={connected} send={send} />}
       <details className="people">
         <summary><RoomIcon name="people" />{t('participants')} <span>{room.participants.length}</span></summary>
@@ -184,7 +184,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
             <span>{message.body}</span>
           </li>)}
         </ol>
-        {typing.length > 0 && <div className="typing" aria-live="polite">{typing.length === 1 ? `${typing[0]?.name} is typing…` : `${typing.length} people are typing…`}</div>}
+        {typing.length > 0 && <div className="typing" aria-live="polite">{typing.length === 1 ? t('typingOne', { name: typing[0]?.name ?? '' }) : t('typingMany', { count: typing.length })}</div>}
         <div className="chat-actions">
           {room.break_plan !== undefined && <div className="reactions" role="group" aria-label={t('emojiRain')}>
             {(Object.keys(reactions) as ReactionEmoji[]).map(emoji => <button key={emoji} type="button"

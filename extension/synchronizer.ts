@@ -1,6 +1,7 @@
 import type { Media, Readiness, RoomState } from './protocol/generated';
 import type { MediaAdapter, PlayerEvent, Sample } from './adapters/media';
 import type { Control } from './entrypoints/background';
+import type { MessageKey } from './i18n';
 import { mediaUrl, sameMedia } from './network';
 
 export function positionAt(playback: RoomState['playback'], now: number): number {
@@ -49,7 +50,7 @@ export class Synchronizer {
   constructor(
     private adapter: MediaAdapter,
     private send: (command: Control, id?: string) => void,
-    private feedback: (text: string) => void,
+    private feedback: (message: MessageKey) => void,
     private navigate: (url: string) => void = url => location.assign(url),
   ) {}
 
@@ -148,7 +149,7 @@ export class Synchronizer {
       }
       if (!this.transitioning && this.reported !== 'transition') this.report('transition', room.media);
       if (sample.media && this.participant !== room.host_id && sample.readiness === 'ready') {
-        this.feedback('Returning to the video selected by the host.');
+        this.feedback('returningToHostVideo');
         this.navigate(mediaUrl(room.media));
       }
       return;
@@ -183,7 +184,7 @@ export class Synchronizer {
         this.adapter.seek(target);
       } catch {
         this.report('playback_error', room.media);
-        this.feedback('The platform player could not apply the room position.');
+        this.feedback('playerPositionFailed');
       }
       this.restoreRate();
       if (aligning) return;
@@ -205,7 +206,7 @@ export class Synchronizer {
       this.operation.expect('play', now);
       void this.adapter.play().catch(() => {
         this.autoplayBlocked = true;
-        this.feedback('Your browser blocked remote playback. Use Enable playback to continue.');
+        this.feedback('playbackBlocked');
         this.report('playback_error', room.media);
       });
     } else if (moving && !start) {

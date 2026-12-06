@@ -133,7 +133,7 @@ export default defineBackground(() => {
           connect(origin, { type: 'create', credential: credential(), name, media, position_ms: Math.round(position * 1000) });
         } catch {
           if (alive && revision === generation) port.postMessage({
-            kind: 'connection', status: 'idle', message: 'Open Settings and authorize your room server first.',
+            kind: 'connection', status: 'idle', message: 'authorizeServerFirst',
           });
         }
       });

@@ -1,0 +1,515 @@
+{
+  "extensionName": {
+    "message": "Wogether"
+  },
+  "extensionDescription": {
+    "message": "在你自己的服务器上为 Netflix 和 YouTube 提供私密的同步观影房间。"
+  },
+  "watchTogether": {
+    "message": "Wogether"
+  },
+  "roomPanel": {
+    "message": "Wogether 房间"
+  },
+  "participants": {
+    "message": "参与者"
+  },
+  "playRoom": {
+    "message": "一起播放"
+  },
+  "pauseRoom": {
+    "message": "暂停"
+  },
+  "invite": {
+    "message": "邀请"
+  },
+  "roomActions": {
+    "message": "房间操作"
+  },
+  "getInviteLink": {
+    "message": "获取链接"
+  },
+  "roomInviteSubject": {
+    "message": "来 Wogether 和我一起看"
+  },
+  "inviteCopied": {
+    "message": "邀请链接已复制。"
+  },
+  "inviteCopyFallback": {
+    "message": "选中邀请链接即可复制。"
+  },
+  "shareEmail": {
+    "message": "电子邮件"
+  },
+  "copy": {
+    "message": "复制"
+  },
+  "send": {
+    "message": "发送"
+  },
+  "messagePrompt": {
+    "message": "给房间发消息"
+  },
+  "roomSettings": {
+    "message": "房间设置"
+  },
+  "roomPlaybackSettings": {
+    "message": "播放"
+  },
+  "waitForParticipants": {
+    "message": "等待所有参与者"
+  },
+  "hostOnlyPlayback": {
+    "message": "仅房主可控制播放"
+  },
+  "roomLimits": {
+    "message": "房间限制"
+  },
+  "roomCapacity": {
+    "message": "人数上限"
+  },
+  "roomLifetime": {
+    "message": "房间时长"
+  },
+  "oneHour": {
+    "message": "1 小时"
+  },
+  "hoursLong": {
+    "message": "{hours} 小时"
+  },
+  "revokeInvitation": {
+    "message": "撤销邀请"
+  },
+  "confirmCloseRoom": {
+    "message": "要为所有人关闭此房间吗？"
+  },
+  "roomHost": {
+    "message": "房主"
+  },
+  "makeRoomHost": {
+    "message": "设为房主"
+  },
+  "removeRoomMember": {
+    "message": "移除"
+  },
+  "leaveRoom": {
+    "message": "离开房间"
+  },
+  "closeRoom": {
+    "message": "关闭房间"
+  },
+  "openSettings": {
+    "message": "打开设置"
+  },
+  "enablePlayback": {
+    "message": "启用播放"
+  },
+  "collapseRoom": {
+    "message": "收起房间"
+  },
+  "expandRoom": {
+    "message": "展开房间"
+  },
+  "invitationLink": {
+    "message": "邀请链接"
+  },
+  "joinRoom": {
+    "message": "加入房间"
+  },
+  "displayName": {
+    "message": "显示名称"
+  },
+  "verifyAndSave": {
+    "message": "验证并保存"
+  },
+  "serverAddress": {
+    "message": "服务器地址"
+  },
+  "roomServer": {
+    "message": "房间服务器"
+  },
+  "joinHeading": {
+    "message": "加入房间"
+  },
+  "invitationSetup": {
+    "message": "验证并保存此服务器即可进入房间。"
+  },
+  "joiningRoom": {
+    "message": "正在加入房间…"
+  },
+  "loadingSettings": {
+    "message": "正在加载设置…"
+  },
+  "waiting": {
+    "message": "等待播放器"
+  },
+  "paused": {
+    "message": "已暂停"
+  },
+  "blocked": {
+    "message": "等待参与者"
+  },
+  "scheduled": {
+    "message": "即将一起开始"
+  },
+  "playing": {
+    "message": "正在播放"
+  },
+  "initializing": {
+    "message": "正在加载播放器"
+  },
+  "ready": {
+    "message": "就绪"
+  },
+  "buffering": {
+    "message": "正在缓冲"
+  },
+  "seeking": {
+    "message": "正在跳转"
+  },
+  "advertisement": {
+    "message": "广告"
+  },
+  "transition": {
+    "message": "正在切换视频"
+  },
+  "playbackError": {
+    "message": "播放器不可用"
+  },
+  "disconnected": {
+    "message": "已断开"
+  },
+  "connecting": {
+    "message": "正在连接"
+  },
+  "reconnecting": {
+    "message": "正在重新连接"
+  },
+  "takeBreak": {
+    "message": "休息一下"
+  },
+  "startTime": {
+    "message": "开始"
+  },
+  "breakDuration": {
+    "message": "时长"
+  },
+  "breakNote": {
+    "message": "详情（可选）"
+  },
+  "rightNow": {
+    "message": "现在"
+  },
+  "inMinutes": {
+    "message": "{minutes} 分钟后"
+  },
+  "whenReady": {
+    "message": "准备好时"
+  },
+  "custom": {
+    "message": "自定义"
+  },
+  "whenReadyHint": {
+    "message": "由你或房主点击“立即开始”后开始。"
+  },
+  "customDelay": {
+    "message": "几分钟后开始？"
+  },
+  "minutesLong": {
+    "message": "{minutes} 分钟"
+  },
+  "openEnded": {
+    "message": "不限时"
+  },
+  "openEndedHint": {
+    "message": "由你或房主点击“休息结束”后结束。"
+  },
+  "customDuration": {
+    "message": "持续几分钟？"
+  },
+  "breakMinutesRange": {
+    "message": "请输入 1 到 {max} 分钟。"
+  },
+  "untilHostResumes": {
+    "message": "直到房主继续播放"
+  },
+  "scheduleBreak": {
+    "message": "安排休息"
+  },
+  "startBreak": {
+    "message": "开始休息"
+  },
+  "startNow": {
+    "message": "立即开始"
+  },
+  "breakOver": {
+    "message": "休息结束"
+  },
+  "cancelBreak": {
+    "message": "取消休息"
+  },
+  "breakInProgress": {
+    "message": "休息中"
+  },
+  "breakPlanned": {
+    "message": "已安排休息"
+  },
+  "breakBy": {
+    "message": "由 {name} 安排"
+  },
+  "waitingToStartBreak": {
+    "message": "等待开始"
+  },
+  "startsIn": {
+    "message": "{time} 后开始"
+  },
+  "endsIn": {
+    "message": "{time} 后结束"
+  },
+  "breakScheduledToast": {
+    "message": "{name} 安排了 {minutes} 分钟后的休息。"
+  },
+  "breakManualToast": {
+    "message": "{name} 安排了一次休息，准备好后开始。"
+  },
+  "breakStartedToast": {
+    "message": "房间正在休息。"
+  },
+  "breakEndedToast": {
+    "message": "休息已结束。"
+  },
+  "breakCancelledToast": {
+    "message": "休息已取消。"
+  },
+  "emojiRain": {
+    "message": "表情雨"
+  },
+  "heart": {
+    "message": "爱心"
+  },
+  "laugh": {
+    "message": "大笑"
+  },
+  "fire": {
+    "message": "火焰"
+  },
+  "clap": {
+    "message": "鼓掌"
+  },
+  "surprise": {
+    "message": "惊讶"
+  },
+  "party": {
+    "message": "彩纸"
+  },
+  "roomChat": {
+    "message": "房间聊天"
+  },
+  "messageLabel": {
+    "message": "消息"
+  },
+  "roomPassword": {
+    "message": "房间密码"
+  },
+  "roomPasswordProtected": {
+    "message": "已设密码"
+  },
+  "roomPasswordSave": {
+    "message": "保存密码"
+  },
+  "roomPasswordClear": {
+    "message": "移除密码"
+  },
+  "roomPasswordRequired": {
+    "message": "此房间需要密码。"
+  },
+  "roomPasswordIncorrect": {
+    "message": "房间密码不正确。"
+  },
+  "roomPasswordLength": {
+    "message": "请使用 4 到 72 字节的密码。"
+  },
+  "roomCall": {
+    "message": "语音和视频"
+  },
+  "roomCallDisabled": {
+    "message": "请让服务器管理员为通话启用 LiveKit。"
+  },
+  "callPreview": {
+    "message": "加入通话后即可打开麦克风或摄像头。"
+  },
+  "callConnected": {
+    "message": "已连接到房间通话"
+  },
+  "callUnavailable": {
+    "message": "无法连接到通话，请稍后重试。"
+  },
+  "callEnded": {
+    "message": "此通话窗口已与房间断开。"
+  },
+  "callGuest": {
+    "message": "访客"
+  },
+  "callYou": {
+    "message": "{name}（你）"
+  },
+  "callMicLive": {
+    "message": "麦克风已开"
+  },
+  "callMicMuted": {
+    "message": "麦克风已关"
+  },
+  "callDeviceError": {
+    "message": "无法使用该设备。请检查浏览器权限以及设备是否可用。"
+  },
+  "callAudioError": {
+    "message": "无法播放声音，请再次尝试开启。"
+  },
+  "callEnableAudio": {
+    "message": "开启声音"
+  },
+  "callJoin": {
+    "message": "加入通话"
+  },
+  "callRetry": {
+    "message": "重试通话"
+  },
+  "callMicrophone": {
+    "message": "麦克风"
+  },
+  "callCamera": {
+    "message": "摄像头"
+  },
+  "callLeave": {
+    "message": "离开通话"
+  },
+  "callClose": {
+    "message": "关闭"
+  },
+  "callDevices": {
+    "message": "音频和视频设备"
+  },
+  "callDefaultDevice": {
+    "message": "系统默认"
+  },
+  "callDeviceNumber": {
+    "message": "设备 {index}"
+  },
+  "invalidInvitation": {
+    "message": "请输入有效的 Wogether 邀请链接。"
+  },
+  "invalidServer": {
+    "message": "服务器地址无效。"
+  },
+  "connectionFailed": {
+    "message": "无法连接到房间服务器。请检查地址后重试。"
+  },
+  "authorizeServerFirst": {
+    "message": "请先打开设置并授权你的房间服务器。"
+  },
+  "openSupportedVideo": {
+    "message": "打开受支持的视频即可创建房间。"
+  },
+  "returningToHostVideo": {
+    "message": "正在返回房主选择的视频。"
+  },
+  "playerPositionFailed": {
+    "message": "播放器无法跳转到房间位置。"
+  },
+  "playbackBlocked": {
+    "message": "浏览器阻止了远程播放。点击“启用播放”继续。"
+  },
+  "errorInvalid": {
+    "message": "服务器拒绝了该请求。"
+  },
+  "errorVersion": {
+    "message": "扩展与服务器使用的协议版本不同。"
+  },
+  "errorUnauthorized": {
+    "message": "房间会话已失去授权。"
+  },
+  "errorForbidden": {
+    "message": "你没有执行此操作的权限。"
+  },
+  "errorExpired": {
+    "message": "此房间或邀请已过期。"
+  },
+  "errorCapacity": {
+    "message": "房间或服务器已满。"
+  },
+  "errorStale": {
+    "message": "在你的指令到达前播放状态已改变，房间已刷新。"
+  },
+  "errorRateLimited": {
+    "message": "请求过多，请稍候再试。"
+  },
+  "errorUnavailable": {
+    "message": "房间服务不可用。"
+  },
+  "errorBreakPending": {
+    "message": "此房间已安排了休息。"
+  },
+  "errorBreakActive": {
+    "message": "房间休息中，播放已暂停。"
+  },
+  "errorBanned": {
+    "message": "此 IP 地址已被房间服务器屏蔽。"
+  },
+  "errorCreationDisabled": {
+    "message": "此服务器已禁止创建新房间。"
+  },
+  "joinFailed": {
+    "message": "无法加入房间。"
+  },
+  "serverSaved": {
+    "message": "服务器已验证，设置已保存。"
+  },
+  "serverUnreachable": {
+    "message": "无法访问服务器。"
+  },
+  "optionsTagline": {
+    "message": "一起观看 Netflix 和 YouTube 的私密房间。"
+  },
+  "useHostedServer": {
+    "message": "使用托管服务器"
+  },
+  "showDiagnostics": {
+    "message": "在房间内显示连接诊断"
+  },
+  "independentNotice": {
+    "message": "独立扩展，与 Netflix 或 YouTube 无关。"
+  },
+  "permissionDeclined": {
+    "message": "连接此服务器的权限被拒绝。"
+  },
+  "unsupportedServer": {
+    "message": "此服务器不支持所需的协议。"
+  },
+  "openFromToolbar": {
+    "message": "请从扩展工具栏打开邀请。"
+  },
+  "roomNoAnswer": {
+    "message": "房间没有响应。"
+  },
+  "roomConnectionClosed": {
+    "message": "房间连接已关闭。"
+  },
+  "typingOne": {
+    "message": "{name} 正在输入…"
+  },
+  "typingMany": {
+    "message": "{count} 人正在输入…"
+  },
+  "personalSettings": {
+    "message": "个人"
+  },
+  "language": {
+    "message": "语言"
+  },
+  "languageAuto": {
+    "message": "浏览器语言（{language}）"
+  },
+  "httpsServerRequired": {
+    "message": "请输入 HTTPS 服务器地址。本地开发时也可以使用 HTTP 回环地址。"
+  }
+}

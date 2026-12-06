@@ -110,14 +110,16 @@ input:not([type=checkbox]), select {
 }
 .break-form { display: grid; gap: 8px; }
 .toolbar-sheet .break-card { padding: 0; background: none; border: 0; }
-.break-form label, .break-start legend { color: #e9e1fb; font-size: 12px; font-weight: 600; }
+.break-form label, .break-choice legend { color: #e9e1fb; font-size: 12px; font-weight: 600; }
 .break-form label { min-width: 0; display: grid; gap: 4px; }
-.break-form input, .break-form select { width: 100%; font-weight: 400; }
-.break-start { min-width: 0; margin: 0; padding: 0; border: 0; }
-.break-start legend { padding: 0 0 5px; }
-.break-delays { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 81px), 1fr)); gap: 5px; }
-.break-delays button { min-height: 32px; padding: 4px; background: #181622; font-size: 12px; }
-.break-delays button[aria-pressed="true"] { background: #453864; border-color: #b09ae9; }
+.break-form input { width: 100%; font-weight: 400; }
+.break-form input[aria-invalid="true"] { border-color: #f6beca; }
+.break-form small { font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
+.break-choice { min-width: 0; display: grid; gap: 6px; margin: 0; padding: 0; border: 0; }
+.break-choice legend { padding: 0 0 5px; }
+.break-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 81px), 1fr)); gap: 5px; }
+.break-options button { min-height: 32px; padding: 4px; background: #181622; font-size: 12px; }
+.break-options button[aria-pressed="true"] { background: #453864; border-color: #b09ae9; }
 .break-heading { justify-content: space-between; flex-wrap: wrap; }
 .break-clock { color: #d8cbff; font-size: 12px; font-variant-numeric: tabular-nums; }
 .break-meta { font-size: 12px; overflow-wrap: anywhere; }

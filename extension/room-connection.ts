@@ -1,8 +1,9 @@
 import type { Command, Event } from './protocol/generated';
+import type { Notice } from './i18n';
 import { errorText, frame, openSocket, reconnectDelay, serverEvent } from './network';
 
 export type ConnectionUpdate =
-  | { kind: 'connection'; status: 'connecting' | 'connected' | 'reconnecting' | 'idle'; message?: string }
+  | { kind: 'connection'; status: 'connecting' | 'connected' | 'reconnecting' | 'idle'; message?: Notice }
   | { kind: 'event'; event: Event; resumed?: boolean }
   | { kind: 'clock'; offset: number; latency: number };
 
@@ -31,7 +32,7 @@ export class RoomConnection {
     try {
       socket = openSocket(this.backend);
     } catch {
-      this.stop('The server address is invalid.');
+      this.stop('invalidServer');
       return;
     }
     this.socket = socket;
@@ -74,7 +75,7 @@ export class RoomConnection {
       }
       if ((event.type === 'ack' || event.type === 'error') && event.id) this.pendingChat.delete(event.id);
       this.update({ kind: 'event', event, resumed });
-      if (event.type === 'closed') this.stop(event.reason);
+      if (event.type === 'closed') this.stop({ text: event.reason });
       if (event.type === 'error' && event.id === auth.id && !this.authenticated) this.stop(errorText[event.code]);
     };
     socket.onclose = () => {
@@ -83,7 +84,7 @@ export class RoomConnection {
       this.samples = [];
       clearInterval(this.heartbeat);
       if (this.auth.type !== 'resume' && this.attempts >= 4) {
-        this.stop('Could not connect to the room server. Check the endpoint and try again.');
+        this.stop('connectionFailed');
         return;
       }
       this.update({ kind: 'connection', status: 'reconnecting' });
@@ -96,7 +97,7 @@ export class RoomConnection {
     if (this.authenticated) this.write(command, id);
   }
 
-  stop(message?: string) {
+  stop(message?: Notice) {
     this.stopped = true;
     this.pendingChat.clear();
     this.authenticated = false;

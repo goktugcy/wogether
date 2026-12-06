@@ -24,6 +24,7 @@ const INVITE_LIFETIME: u64 = 30 * 60 * 1000;
 const CHAT_LIMIT: usize = 40;
 const CHAT_LENGTH: usize = 400;
 const MINUTE: u64 = 60_000;
+const MAX_BREAK_MINUTES: u8 = 120;
 const REACTION_OUTBOX_RESERVE: usize = 4;
 #[derive(Clone)]
 pub(super) struct Outbox {
@@ -1247,8 +1248,8 @@ impl Room {
                 if self.room_break.is_some() {
                     return Err(ErrorCode::BreakPending);
                 }
-                if !matches!(delay_minutes, None | Some(0 | 1 | 5 | 10 | 20))
-                    || matches!(end, BreakEnd::Timed { minutes } if !matches!(minutes, 5 | 10 | 15 | 20))
+                if delay_minutes.is_some_and(|minutes| minutes > MAX_BREAK_MINUTES)
+                    || matches!(end, BreakEnd::Timed { minutes } if !(1..=MAX_BREAK_MINUTES).contains(minutes))
                 {
                     return Err(ErrorCode::Invalid);
                 }
@@ -1293,7 +1294,7 @@ impl Room {
             }
             Command::EndBreak { break_id } => {
                 let plan = self.break_for(break_id)?;
-                if !host && (plan.end != BreakEnd::Manual || plan.planner_id != member.id) {
+                if !host && (plan.end == BreakEnd::UntilHostResumes || plan.planner_id != member.id) {
                     return Err(ErrorCode::Forbidden);
                 }
                 if !plan.active {
@@ -1301,8 +1302,11 @@ impl Room {
                 }
                 self.finish_break(now, BreakNoticeKind::Ended, plan.end == BreakEnd::UntilHostResumes);
             }
-            Command::CancelBreak { break_id } if host => {
-                self.break_for(break_id)?;
+            Command::CancelBreak { break_id } => {
+                let plan = self.break_for(break_id)?;
+                if !host && plan.planner_id != member.id {
+                    return Err(ErrorCode::Forbidden);
+                }
                 self.finish_break(now, BreakNoticeKind::Cancelled, false);
             }
             Command::Settings { .. }
@@ -1310,7 +1314,6 @@ impl Room {
             | Command::Revoke
             | Command::Transfer { .. }
             | Command::Remove { .. }
-            | Command::CancelBreak { .. }
             | Command::Close => return Err(ErrorCode::Forbidden),
             _ => return Err(ErrorCode::Invalid),
         }
@@ -1376,7 +1379,14 @@ impl Room {
     }
 
     fn expires_at(&self) -> u64 {
-        (self.created + u64::from(self.settings.lifetime_minutes) * MINUTE).min(self.active + IDLE_LIFETIME)
+        // Nobody sends commands during a long break, so its planned end counts as activity.
+        let planned_until = self
+            .room_break
+            .as_ref()
+            .and_then(|value| value.plan.ends_at_ms.or(value.plan.starts_at_ms))
+            .unwrap_or_default();
+        let idle_since = self.active.max(planned_until);
+        (self.created + u64::from(self.settings.lifetime_minutes) * MINUTE).min(idle_since + IDLE_LIFETIME)
     }
 
     fn expired(&self, now: u64) -> bool {
@@ -1630,5 +1640,42 @@ mod tests {
         assert!(room.room_break.is_none());
         assert_eq!(room.playback.intent, Intent::Play);
         assert_eq!(room.playback.position_ms, 10_000);
+    }
+
+    #[test]
+    fn a_long_break_keeps_an_idle_room_open_until_the_break_ends() {
+        let length = u64::from(MAX_BREAK_MINUTES) * MINUTE;
+        let mut room = Room::new(
+            Media {
+                platform: Platform::Youtube,
+                id: "dQw4w9WgXcQ".into(),
+            },
+            0,
+            0,
+        )
+        .unwrap();
+        room.room_break = Some(RoomBreak {
+            resume_playback: false,
+            plan: BreakPlan {
+                id: "break".into(),
+                planner_id: "host".into(),
+                planner_name: "Host".into(),
+                delay_minutes: Some(0),
+                end: BreakEnd::Timed {
+                    minutes: MAX_BREAK_MINUTES,
+                },
+                note: None,
+                active: false,
+                starts_at_ms: Some(0),
+                ends_at_ms: None,
+            },
+        });
+        room.start_break(0);
+
+        assert!(!room.expired(length - 1));
+        room.advance_break(length);
+        assert!(room.room_break.is_none());
+        assert!(!room.expired(length + IDLE_LIFETIME - 1));
+        assert!(room.expired(length + IDLE_LIFETIME));
     }
 }

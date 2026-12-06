@@ -1,0 +1,515 @@
+{
+  "extensionName": {
+    "message": "Wogether"
+  },
+  "extensionDescription": {
+    "message": "Private, synchronisierte Räume für Netflix und YouTube auf deinem eigenen Server."
+  },
+  "watchTogether": {
+    "message": "Wogether"
+  },
+  "roomPanel": {
+    "message": "Wogether-Raum"
+  },
+  "participants": {
+    "message": "Teilnehmende"
+  },
+  "playRoom": {
+    "message": "Gemeinsam abspielen"
+  },
+  "pauseRoom": {
+    "message": "Pausieren"
+  },
+  "invite": {
+    "message": "Einladen"
+  },
+  "roomActions": {
+    "message": "Raumaktionen"
+  },
+  "getInviteLink": {
+    "message": "Link abrufen"
+  },
+  "roomInviteSubject": {
+    "message": "Schau mit mir auf Wogether"
+  },
+  "inviteCopied": {
+    "message": "Einladungslink kopiert."
+  },
+  "inviteCopyFallback": {
+    "message": "Markiere den Einladungslink, um ihn zu kopieren."
+  },
+  "shareEmail": {
+    "message": "E-Mail"
+  },
+  "copy": {
+    "message": "Kopieren"
+  },
+  "send": {
+    "message": "Senden"
+  },
+  "messagePrompt": {
+    "message": "Nachricht an den Raum"
+  },
+  "roomSettings": {
+    "message": "Raumeinstellungen"
+  },
+  "roomPlaybackSettings": {
+    "message": "Wiedergabe"
+  },
+  "waitForParticipants": {
+    "message": "Auf alle Teilnehmenden warten"
+  },
+  "hostOnlyPlayback": {
+    "message": "Nur der Host steuert die Wiedergabe"
+  },
+  "roomLimits": {
+    "message": "Raumlimits"
+  },
+  "roomCapacity": {
+    "message": "Kapazität"
+  },
+  "roomLifetime": {
+    "message": "Raumdauer"
+  },
+  "oneHour": {
+    "message": "1 Stunde"
+  },
+  "hoursLong": {
+    "message": "{hours} Stunden"
+  },
+  "revokeInvitation": {
+    "message": "Einladung widerrufen"
+  },
+  "confirmCloseRoom": {
+    "message": "Diesen Raum für alle schließen?"
+  },
+  "roomHost": {
+    "message": "Host"
+  },
+  "makeRoomHost": {
+    "message": "Zum Host machen"
+  },
+  "removeRoomMember": {
+    "message": "Entfernen"
+  },
+  "leaveRoom": {
+    "message": "Raum verlassen"
+  },
+  "closeRoom": {
+    "message": "Raum schließen"
+  },
+  "openSettings": {
+    "message": "Einstellungen öffnen"
+  },
+  "enablePlayback": {
+    "message": "Wiedergabe aktivieren"
+  },
+  "collapseRoom": {
+    "message": "Raum einklappen"
+  },
+  "expandRoom": {
+    "message": "Raum ausklappen"
+  },
+  "invitationLink": {
+    "message": "Einladungslink"
+  },
+  "joinRoom": {
+    "message": "Raum beitreten"
+  },
+  "displayName": {
+    "message": "Anzeigename"
+  },
+  "verifyAndSave": {
+    "message": "Prüfen und speichern"
+  },
+  "serverAddress": {
+    "message": "Serveradresse"
+  },
+  "roomServer": {
+    "message": "Raumserver"
+  },
+  "joinHeading": {
+    "message": "Einem Raum beitreten"
+  },
+  "invitationSetup": {
+    "message": "Prüfe und speichere diesen Server, um zu deinem Raum zu gelangen."
+  },
+  "joiningRoom": {
+    "message": "Raum wird betreten…"
+  },
+  "loadingSettings": {
+    "message": "Einstellungen werden geladen…"
+  },
+  "waiting": {
+    "message": "Warte auf den Player"
+  },
+  "paused": {
+    "message": "Pausiert"
+  },
+  "blocked": {
+    "message": "Warte auf Teilnehmende"
+  },
+  "scheduled": {
+    "message": "Startet gemeinsam"
+  },
+  "playing": {
+    "message": "Wird abgespielt"
+  },
+  "initializing": {
+    "message": "Player wird geladen"
+  },
+  "ready": {
+    "message": "Bereit"
+  },
+  "buffering": {
+    "message": "Puffert"
+  },
+  "seeking": {
+    "message": "Springt"
+  },
+  "advertisement": {
+    "message": "Werbung"
+  },
+  "transition": {
+    "message": "Video wechselt"
+  },
+  "playbackError": {
+    "message": "Player nicht verfügbar"
+  },
+  "disconnected": {
+    "message": "Getrennt"
+  },
+  "connecting": {
+    "message": "Verbinde"
+  },
+  "reconnecting": {
+    "message": "Verbinde erneut"
+  },
+  "takeBreak": {
+    "message": "Pause machen"
+  },
+  "startTime": {
+    "message": "Beginn"
+  },
+  "breakDuration": {
+    "message": "Dauer"
+  },
+  "breakNote": {
+    "message": "Details (optional)"
+  },
+  "rightNow": {
+    "message": "Jetzt"
+  },
+  "inMinutes": {
+    "message": "In {minutes} Min."
+  },
+  "whenReady": {
+    "message": "Wenn bereit"
+  },
+  "custom": {
+    "message": "Eigene"
+  },
+  "whenReadyHint": {
+    "message": "Beginnt, wenn du oder der Host auf „Jetzt starten“ tippt."
+  },
+  "customDelay": {
+    "message": "In wie vielen Minuten?"
+  },
+  "minutesLong": {
+    "message": "{minutes} Min."
+  },
+  "openEnded": {
+    "message": "Unbegrenzt"
+  },
+  "openEndedHint": {
+    "message": "Endet, wenn du oder der Host auf „Pause vorbei“ tippt."
+  },
+  "customDuration": {
+    "message": "Wie viele Minuten?"
+  },
+  "breakMinutesRange": {
+    "message": "Gib 1 bis {max} Minuten ein."
+  },
+  "untilHostResumes": {
+    "message": "Bis der Host fortsetzt"
+  },
+  "scheduleBreak": {
+    "message": "Pause planen"
+  },
+  "startBreak": {
+    "message": "Pause starten"
+  },
+  "startNow": {
+    "message": "Jetzt starten"
+  },
+  "breakOver": {
+    "message": "Pause vorbei"
+  },
+  "cancelBreak": {
+    "message": "Pause absagen"
+  },
+  "breakInProgress": {
+    "message": "Pause läuft"
+  },
+  "breakPlanned": {
+    "message": "Pause geplant"
+  },
+  "breakBy": {
+    "message": "Geplant von {name}"
+  },
+  "waitingToStartBreak": {
+    "message": "Wartet auf Start"
+  },
+  "startsIn": {
+    "message": "Beginnt in {time}"
+  },
+  "endsIn": {
+    "message": "Endet in {time}"
+  },
+  "breakScheduledToast": {
+    "message": "{name} hat in {minutes} Min. eine Pause geplant."
+  },
+  "breakManualToast": {
+    "message": "{name} hat eine Pause geplant, die beginnt, wenn alle bereit sind."
+  },
+  "breakStartedToast": {
+    "message": "Der Raum macht Pause."
+  },
+  "breakEndedToast": {
+    "message": "Die Pause ist vorbei."
+  },
+  "breakCancelledToast": {
+    "message": "Die Pause wurde abgesagt."
+  },
+  "emojiRain": {
+    "message": "Emoji-Regen"
+  },
+  "heart": {
+    "message": "Herz"
+  },
+  "laugh": {
+    "message": "Lachen"
+  },
+  "fire": {
+    "message": "Feuer"
+  },
+  "clap": {
+    "message": "Applaus"
+  },
+  "surprise": {
+    "message": "Überraschung"
+  },
+  "party": {
+    "message": "Konfetti"
+  },
+  "roomChat": {
+    "message": "Raumchat"
+  },
+  "messageLabel": {
+    "message": "Nachricht"
+  },
+  "roomPassword": {
+    "message": "Raumpasswort"
+  },
+  "roomPasswordProtected": {
+    "message": "Passwortgeschützt"
+  },
+  "roomPasswordSave": {
+    "message": "Passwort speichern"
+  },
+  "roomPasswordClear": {
+    "message": "Passwort entfernen"
+  },
+  "roomPasswordRequired": {
+    "message": "Für diesen Raum ist ein Passwort nötig."
+  },
+  "roomPasswordIncorrect": {
+    "message": "Das Raumpasswort ist falsch."
+  },
+  "roomPasswordLength": {
+    "message": "Verwende ein Passwort mit 4 bis 72 Bytes."
+  },
+  "roomCall": {
+    "message": "Sprach- und Videoanruf"
+  },
+  "roomCallDisabled": {
+    "message": "Bitte die Serververwaltung, LiveKit für Anrufe zu aktivieren."
+  },
+  "callPreview": {
+    "message": "Tritt dem Anruf bei, um Mikrofon oder Kamera einzuschalten."
+  },
+  "callConnected": {
+    "message": "Mit dem Raumanruf verbunden"
+  },
+  "callUnavailable": {
+    "message": "Verbindung zum Anruf fehlgeschlagen. Versuche es gleich noch einmal."
+  },
+  "callEnded": {
+    "message": "Dieses Anruffenster ist nicht mehr mit dem Raum verbunden."
+  },
+  "callGuest": {
+    "message": "Gast"
+  },
+  "callYou": {
+    "message": "{name} (du)"
+  },
+  "callMicLive": {
+    "message": "Mikro an"
+  },
+  "callMicMuted": {
+    "message": "Mikro aus"
+  },
+  "callDeviceError": {
+    "message": "Dieses Gerät konnte nicht verwendet werden. Prüfe die Browserberechtigungen und ob das Gerät verfügbar ist."
+  },
+  "callAudioError": {
+    "message": "Ton konnte nicht gestartet werden. Versuche, ihn erneut zu aktivieren."
+  },
+  "callEnableAudio": {
+    "message": "Ton aktivieren"
+  },
+  "callJoin": {
+    "message": "Anruf beitreten"
+  },
+  "callRetry": {
+    "message": "Erneut verbinden"
+  },
+  "callMicrophone": {
+    "message": "Mikrofon"
+  },
+  "callCamera": {
+    "message": "Kamera"
+  },
+  "callLeave": {
+    "message": "Anruf verlassen"
+  },
+  "callClose": {
+    "message": "Schließen"
+  },
+  "callDevices": {
+    "message": "Audio- und Videogeräte"
+  },
+  "callDefaultDevice": {
+    "message": "Systemstandard"
+  },
+  "callDeviceNumber": {
+    "message": "Gerät {index}"
+  },
+  "invalidInvitation": {
+    "message": "Gib einen gültigen Wogether-Einladungslink ein."
+  },
+  "invalidServer": {
+    "message": "Die Serveradresse ist ungültig."
+  },
+  "connectionFailed": {
+    "message": "Keine Verbindung zum Raumserver. Prüfe die Adresse und versuche es erneut."
+  },
+  "authorizeServerFirst": {
+    "message": "Öffne zuerst die Einstellungen und erlaube den Zugriff auf deinen Raumserver."
+  },
+  "openSupportedVideo": {
+    "message": "Öffne ein unterstütztes Video, um einen Raum zu erstellen."
+  },
+  "returningToHostVideo": {
+    "message": "Zurück zum Video, das der Host ausgewählt hat."
+  },
+  "playerPositionFailed": {
+    "message": "Der Player konnte die Raumposition nicht übernehmen."
+  },
+  "playbackBlocked": {
+    "message": "Dein Browser hat die ferngesteuerte Wiedergabe blockiert. Tippe auf „Wiedergabe aktivieren“, um fortzufahren."
+  },
+  "errorInvalid": {
+    "message": "Der Server hat die Anfrage abgelehnt."
+  },
+  "errorVersion": {
+    "message": "Erweiterung und Server verwenden unterschiedliche Protokollversionen."
+  },
+  "errorUnauthorized": {
+    "message": "Die Raumsitzung ist nicht mehr berechtigt."
+  },
+  "errorForbidden": {
+    "message": "Dazu fehlt dir die Berechtigung."
+  },
+  "errorExpired": {
+    "message": "Dieser Raum oder diese Einladung ist abgelaufen."
+  },
+  "errorCapacity": {
+    "message": "Der Raum oder Server ist voll."
+  },
+  "errorStale": {
+    "message": "Die Wiedergabe hat sich geändert, bevor dein Befehl ankam. Der Raum wurde aktualisiert."
+  },
+  "errorRateLimited": {
+    "message": "Zu viele Anfragen. Warte kurz und versuche es erneut."
+  },
+  "errorUnavailable": {
+    "message": "Der Raumdienst ist nicht verfügbar."
+  },
+  "errorBreakPending": {
+    "message": "In diesem Raum ist bereits eine Pause geplant."
+  },
+  "errorBreakActive": {
+    "message": "Die Wiedergabe ist wegen der Pause angehalten."
+  },
+  "errorBanned": {
+    "message": "Diese IP-Adresse wird vom Raumserver blockiert."
+  },
+  "errorCreationDisabled": {
+    "message": "Auf diesem Server können keine neuen Räume erstellt werden."
+  },
+  "joinFailed": {
+    "message": "Dem Raum konnte nicht beigetreten werden."
+  },
+  "serverSaved": {
+    "message": "Server geprüft. Einstellungen gespeichert."
+  },
+  "serverUnreachable": {
+    "message": "Der Server ist nicht erreichbar."
+  },
+  "optionsTagline": {
+    "message": "Private Räume, um Netflix und YouTube gemeinsam zu schauen."
+  },
+  "useHostedServer": {
+    "message": "Gehosteten Server verwenden"
+  },
+  "showDiagnostics": {
+    "message": "Verbindungsdiagnose in Räumen anzeigen"
+  },
+  "independentNotice": {
+    "message": "Unabhängige Erweiterung. Keine Verbindung zu Netflix oder YouTube."
+  },
+  "permissionDeclined": {
+    "message": "Die Berechtigung zur Verbindung mit diesem Server wurde abgelehnt."
+  },
+  "unsupportedServer": {
+    "message": "Dieser Server unterstützt das erforderliche Protokoll nicht."
+  },
+  "openFromToolbar": {
+    "message": "Öffne die Einladung über die Symbolleiste der Erweiterung."
+  },
+  "roomNoAnswer": {
+    "message": "Der Raum hat nicht geantwortet."
+  },
+  "roomConnectionClosed": {
+    "message": "Die Raumverbindung wurde geschlossen."
+  },
+  "typingOne": {
+    "message": "{name} schreibt…"
+  },
+  "typingMany": {
+    "message": "{count} Personen schreiben…"
+  },
+  "personalSettings": {
+    "message": "Persönlich"
+  },
+  "language": {
+    "message": "Sprache"
+  },
+  "languageAuto": {
+    "message": "Browsersprache ({language})"
+  },
+  "httpsServerRequired": {
+    "message": "Gib eine HTTPS-Serveradresse ein oder für die lokale Entwicklung eine HTTP-Loopback-Adresse."
+  }
+}

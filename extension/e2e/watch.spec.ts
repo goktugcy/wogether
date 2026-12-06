@@ -105,8 +105,6 @@ async function setup(grantBackend = true, fakeMedia = false) {
   const directory = await mkdtemp(join(tmpdir(), 'watch-chromium-'));
   const bundle = join(directory, 'extension');
   await cp(resolve('.output', BUNDLE), bundle, { recursive: true });
-  // Keep label assertions consistent with Chromium's platform locale.
-  await rm(join(bundle, '_locales', 'tr'), { recursive: true, force: true });
   const manifestPath = join(bundle, 'manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   // Grant this fixture's loopback origin so headless Chromium has no permission dialog.
@@ -122,6 +120,11 @@ async function setup(grantBackend = true, fakeMedia = false) {
     ],
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 9_000 });
+  // Keep label assertions in English whatever the platform language is.
+  await worker.evaluate(async () => {
+    const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
+    await chrome.storage.local.set({ language: 'en' });
+  });
   const options = new URL('/options.html', worker.url()).href;
   return {
     context, options, worker,
@@ -465,8 +468,8 @@ test('first-time server setup keeps the Netflix invitation and saves access for 
   } finally { await hostExtension.close(); }
 });
 
-test('two room members see emoji rain, scheduled breaks, notes, and the host cancellation', async () => {
-  const { context, options, close } = await setup();
+test('two room members see emoji rain, scheduled breaks, notes, the planner cancellation, and a language change', async () => {
+  const { context, options, worker, close } = await setup();
   try {
     await fixture(context);
     await configureHost(context, options);
@@ -501,9 +504,8 @@ test('two room members see emoji rain, scheduled breaks, notes, and the host can
       && node.children?.some(child => child.nodeValue.includes('scheduled a break in 10 min.')) === true)).toBeTruthy();
     await expect.poll(() => shadowNode(host, node => node.nodeName === 'P' && !!hasText(node, 'Tea and snacks'))).toBeTruthy();
     await expect.poll(() => shadowNode(guest, node => node.nodeName === 'P' && !!hasText(node, 'Tea and snacks'))).toBeTruthy();
-    expect(await shadowNode(guest, node => node.nodeName === 'BUTTON' && !!hasText(node, 'Cancel break'))).toBeUndefined();
-    await extensionButton(host, 'Cancel break');
-    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'SPAN' && !!hasText(node, 'The host cancelled the break.'))).toBeTruthy();
+    await extensionButton(guest, 'Cancel break');
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'SPAN' && !!hasText(node, 'The break was cancelled.'))).toBeTruthy();
 
     await extensionButton(host, 'Play room');
     const paused = (page: Page) => page.locator('video').evaluate(video => (video as HTMLVideoElement).paused);
@@ -513,9 +515,20 @@ test('two room members see emoji rain, scheduled breaks, notes, and the host can
     await extensionButton(host, 'Start break');
     await expect.poll(() => paused(host)).toBe(true);
     await expect.poll(() => paused(guest)).toBe(true);
-    await extensionButton(host, 'End break');
+    const settingsDialog = (node: Node) => node.nodeName === 'DIALOG' && !!node.attributes?.includes('room-settings-dialog');
+    await extensionButton(host, 'Room settings');
+    await expect.poll(() => shadowNode(host, settingsDialog)).toBeTruthy();
+    await extensionButton(host, 'Close');
+    await expect.poll(() => shadowNode(host, settingsDialog)).toBeUndefined();
+    await extensionButton(host, 'Break’s over');
     await expect.poll(() => paused(host)).toBe(false);
     await expect.poll(() => paused(guest)).toBe(false);
+
+    await worker.evaluate(async () => {
+      const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
+      await chrome.storage.local.set({ language: 'de' });
+    });
+    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Raumeinstellungen'))).toBeTruthy();
   } finally { await close(); }
 });
 

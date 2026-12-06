@@ -1,0 +1,515 @@
+{
+  "extensionName": {
+    "message": "Wogether"
+  },
+  "extensionDescription": {
+    "message": "Salas privadas y sincronizadas para Netflix y YouTube en tu propio servidor."
+  },
+  "watchTogether": {
+    "message": "Wogether"
+  },
+  "roomPanel": {
+    "message": "Sala de Wogether"
+  },
+  "participants": {
+    "message": "Participantes"
+  },
+  "playRoom": {
+    "message": "Reproducir juntos"
+  },
+  "pauseRoom": {
+    "message": "Pausar"
+  },
+  "invite": {
+    "message": "Invitar"
+  },
+  "roomActions": {
+    "message": "Acciones de la sala"
+  },
+  "getInviteLink": {
+    "message": "Obtener enlace"
+  },
+  "roomInviteSubject": {
+    "message": "Mira conmigo en Wogether"
+  },
+  "inviteCopied": {
+    "message": "Enlace de invitación copiado."
+  },
+  "inviteCopyFallback": {
+    "message": "Selecciona el enlace de invitación para copiarlo."
+  },
+  "shareEmail": {
+    "message": "Correo"
+  },
+  "copy": {
+    "message": "Copiar"
+  },
+  "send": {
+    "message": "Enviar"
+  },
+  "messagePrompt": {
+    "message": "Escribe a la sala"
+  },
+  "roomSettings": {
+    "message": "Ajustes de la sala"
+  },
+  "roomPlaybackSettings": {
+    "message": "Reproducción"
+  },
+  "waitForParticipants": {
+    "message": "Esperar a todos los participantes"
+  },
+  "hostOnlyPlayback": {
+    "message": "Solo el anfitrión controla la reproducción"
+  },
+  "roomLimits": {
+    "message": "Límites de la sala"
+  },
+  "roomCapacity": {
+    "message": "Capacidad"
+  },
+  "roomLifetime": {
+    "message": "Duración de la sala"
+  },
+  "oneHour": {
+    "message": "1 hora"
+  },
+  "hoursLong": {
+    "message": "{hours} horas"
+  },
+  "revokeInvitation": {
+    "message": "Revocar invitación"
+  },
+  "confirmCloseRoom": {
+    "message": "¿Cerrar esta sala para todos?"
+  },
+  "roomHost": {
+    "message": "Anfitrión"
+  },
+  "makeRoomHost": {
+    "message": "Hacer anfitrión"
+  },
+  "removeRoomMember": {
+    "message": "Quitar"
+  },
+  "leaveRoom": {
+    "message": "Salir de la sala"
+  },
+  "closeRoom": {
+    "message": "Cerrar sala"
+  },
+  "openSettings": {
+    "message": "Abrir ajustes"
+  },
+  "enablePlayback": {
+    "message": "Activar reproducción"
+  },
+  "collapseRoom": {
+    "message": "Ocultar sala"
+  },
+  "expandRoom": {
+    "message": "Mostrar sala"
+  },
+  "invitationLink": {
+    "message": "Enlace de invitación"
+  },
+  "joinRoom": {
+    "message": "Unirse a la sala"
+  },
+  "displayName": {
+    "message": "Nombre visible"
+  },
+  "verifyAndSave": {
+    "message": "Verificar y guardar"
+  },
+  "serverAddress": {
+    "message": "Dirección del servidor"
+  },
+  "roomServer": {
+    "message": "Servidor de salas"
+  },
+  "joinHeading": {
+    "message": "Unirse a una sala"
+  },
+  "invitationSetup": {
+    "message": "Verifica y guarda este servidor para entrar en tu sala."
+  },
+  "joiningRoom": {
+    "message": "Entrando en la sala…"
+  },
+  "loadingSettings": {
+    "message": "Cargando ajustes…"
+  },
+  "waiting": {
+    "message": "Esperando al reproductor"
+  },
+  "paused": {
+    "message": "En pausa"
+  },
+  "blocked": {
+    "message": "Esperando a los participantes"
+  },
+  "scheduled": {
+    "message": "Empezando juntos"
+  },
+  "playing": {
+    "message": "Reproduciendo"
+  },
+  "initializing": {
+    "message": "Cargando reproductor"
+  },
+  "ready": {
+    "message": "Listo"
+  },
+  "buffering": {
+    "message": "Cargando búfer"
+  },
+  "seeking": {
+    "message": "Buscando posición"
+  },
+  "advertisement": {
+    "message": "Anuncio"
+  },
+  "transition": {
+    "message": "Cambiando de vídeo"
+  },
+  "playbackError": {
+    "message": "Reproductor no disponible"
+  },
+  "disconnected": {
+    "message": "Desconectado"
+  },
+  "connecting": {
+    "message": "Conectando"
+  },
+  "reconnecting": {
+    "message": "Reconectando"
+  },
+  "takeBreak": {
+    "message": "Tomar un descanso"
+  },
+  "startTime": {
+    "message": "Inicio"
+  },
+  "breakDuration": {
+    "message": "Duración"
+  },
+  "breakNote": {
+    "message": "Detalles (opcional)"
+  },
+  "rightNow": {
+    "message": "Ahora"
+  },
+  "inMinutes": {
+    "message": "En {minutes} min"
+  },
+  "whenReady": {
+    "message": "Cuando estén listos"
+  },
+  "custom": {
+    "message": "Personalizado"
+  },
+  "whenReadyHint": {
+    "message": "Empieza cuando tú o el anfitrión pulsa «Empezar ahora»."
+  },
+  "customDelay": {
+    "message": "¿En cuántos minutos empieza?"
+  },
+  "minutesLong": {
+    "message": "{minutes} min"
+  },
+  "openEnded": {
+    "message": "Sin límite"
+  },
+  "openEndedHint": {
+    "message": "Termina cuando tú o el anfitrión pulsa «Se acabó el descanso»."
+  },
+  "customDuration": {
+    "message": "¿Cuántos minutos dura?"
+  },
+  "breakMinutesRange": {
+    "message": "Introduce entre 1 y {max} minutos."
+  },
+  "untilHostResumes": {
+    "message": "Hasta que el anfitrión reanude"
+  },
+  "scheduleBreak": {
+    "message": "Programar descanso"
+  },
+  "startBreak": {
+    "message": "Empezar descanso"
+  },
+  "startNow": {
+    "message": "Empezar ahora"
+  },
+  "breakOver": {
+    "message": "Se acabó el descanso"
+  },
+  "cancelBreak": {
+    "message": "Cancelar descanso"
+  },
+  "breakInProgress": {
+    "message": "En descanso"
+  },
+  "breakPlanned": {
+    "message": "Descanso programado"
+  },
+  "breakBy": {
+    "message": "Programado por {name}"
+  },
+  "waitingToStartBreak": {
+    "message": "Esperando para empezar"
+  },
+  "startsIn": {
+    "message": "Empieza en {time}"
+  },
+  "endsIn": {
+    "message": "Termina en {time}"
+  },
+  "breakScheduledToast": {
+    "message": "{name} programó un descanso en {minutes} min."
+  },
+  "breakManualToast": {
+    "message": "{name} programó un descanso que empezará cuando estén listos."
+  },
+  "breakStartedToast": {
+    "message": "La sala está en descanso."
+  },
+  "breakEndedToast": {
+    "message": "El descanso ha terminado."
+  },
+  "breakCancelledToast": {
+    "message": "Se canceló el descanso."
+  },
+  "emojiRain": {
+    "message": "Lluvia de emojis"
+  },
+  "heart": {
+    "message": "Corazón"
+  },
+  "laugh": {
+    "message": "Risa"
+  },
+  "fire": {
+    "message": "Fuego"
+  },
+  "clap": {
+    "message": "Aplausos"
+  },
+  "surprise": {
+    "message": "Sorpresa"
+  },
+  "party": {
+    "message": "Confeti"
+  },
+  "roomChat": {
+    "message": "Chat de la sala"
+  },
+  "messageLabel": {
+    "message": "Mensaje"
+  },
+  "roomPassword": {
+    "message": "Contraseña de la sala"
+  },
+  "roomPasswordProtected": {
+    "message": "Protegida con contraseña"
+  },
+  "roomPasswordSave": {
+    "message": "Guardar contraseña"
+  },
+  "roomPasswordClear": {
+    "message": "Quitar contraseña"
+  },
+  "roomPasswordRequired": {
+    "message": "Esta sala requiere contraseña."
+  },
+  "roomPasswordIncorrect": {
+    "message": "La contraseña de la sala es incorrecta."
+  },
+  "roomPasswordLength": {
+    "message": "Usa una contraseña de entre 4 y 72 bytes."
+  },
+  "roomCall": {
+    "message": "Voz y vídeo"
+  },
+  "roomCallDisabled": {
+    "message": "Pide al administrador del servidor que active LiveKit para las llamadas."
+  },
+  "callPreview": {
+    "message": "Únete a la llamada para activar el micrófono o la cámara."
+  },
+  "callConnected": {
+    "message": "Conectado a la llamada de la sala"
+  },
+  "callUnavailable": {
+    "message": "No se pudo conectar a la llamada. Inténtalo de nuevo en un momento."
+  },
+  "callEnded": {
+    "message": "Esta ventana de llamada ya no está conectada a la sala."
+  },
+  "callGuest": {
+    "message": "Invitado"
+  },
+  "callYou": {
+    "message": "{name} (tú)"
+  },
+  "callMicLive": {
+    "message": "Micrófono activado"
+  },
+  "callMicMuted": {
+    "message": "Micrófono desactivado"
+  },
+  "callDeviceError": {
+    "message": "No se pudo usar ese dispositivo. Revisa los permisos del navegador y que el dispositivo esté disponible."
+  },
+  "callAudioError": {
+    "message": "No se pudo iniciar el sonido. Intenta activarlo de nuevo."
+  },
+  "callEnableAudio": {
+    "message": "Activar sonido"
+  },
+  "callJoin": {
+    "message": "Unirse a la llamada"
+  },
+  "callRetry": {
+    "message": "Reintentar llamada"
+  },
+  "callMicrophone": {
+    "message": "Micrófono"
+  },
+  "callCamera": {
+    "message": "Cámara"
+  },
+  "callLeave": {
+    "message": "Salir de la llamada"
+  },
+  "callClose": {
+    "message": "Cerrar"
+  },
+  "callDevices": {
+    "message": "Dispositivos de audio y vídeo"
+  },
+  "callDefaultDevice": {
+    "message": "Predeterminado del sistema"
+  },
+  "callDeviceNumber": {
+    "message": "Dispositivo {index}"
+  },
+  "invalidInvitation": {
+    "message": "Introduce un enlace de invitación de Wogether válido."
+  },
+  "invalidServer": {
+    "message": "La dirección del servidor no es válida."
+  },
+  "connectionFailed": {
+    "message": "No se pudo conectar al servidor de salas. Revisa la dirección e inténtalo de nuevo."
+  },
+  "authorizeServerFirst": {
+    "message": "Primero abre los ajustes y autoriza tu servidor de salas."
+  },
+  "openSupportedVideo": {
+    "message": "Abre un vídeo compatible para crear una sala."
+  },
+  "returningToHostVideo": {
+    "message": "Volviendo al vídeo elegido por el anfitrión."
+  },
+  "playerPositionFailed": {
+    "message": "El reproductor no pudo aplicar la posición de la sala."
+  },
+  "playbackBlocked": {
+    "message": "Tu navegador bloqueó la reproducción remota. Pulsa «Activar reproducción» para continuar."
+  },
+  "errorInvalid": {
+    "message": "El servidor rechazó la solicitud."
+  },
+  "errorVersion": {
+    "message": "La extensión y el servidor usan versiones de protocolo diferentes."
+  },
+  "errorUnauthorized": {
+    "message": "La sesión de la sala ya no está autorizada."
+  },
+  "errorForbidden": {
+    "message": "No tienes permiso para hacer eso."
+  },
+  "errorExpired": {
+    "message": "Esta sala o invitación ha caducado."
+  },
+  "errorCapacity": {
+    "message": "La sala o el servidor están llenos."
+  },
+  "errorStale": {
+    "message": "La reproducción cambió antes de que llegara tu orden. Se actualizó la sala."
+  },
+  "errorRateLimited": {
+    "message": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo."
+  },
+  "errorUnavailable": {
+    "message": "El servicio de salas no está disponible."
+  },
+  "errorBreakPending": {
+    "message": "Esta sala ya tiene un descanso programado."
+  },
+  "errorBreakActive": {
+    "message": "La reproducción está en pausa por el descanso."
+  },
+  "errorBanned": {
+    "message": "El servidor de salas bloqueó esta dirección IP."
+  },
+  "errorCreationDisabled": {
+    "message": "La creación de salas está desactivada en este servidor."
+  },
+  "joinFailed": {
+    "message": "No se pudo entrar en la sala."
+  },
+  "serverSaved": {
+    "message": "Servidor verificado. Ajustes guardados."
+  },
+  "serverUnreachable": {
+    "message": "No se pudo contactar con el servidor."
+  },
+  "optionsTagline": {
+    "message": "Salas privadas para ver Netflix y YouTube juntos."
+  },
+  "useHostedServer": {
+    "message": "Usar servidor alojado"
+  },
+  "showDiagnostics": {
+    "message": "Mostrar diagnóstico de conexión en las salas"
+  },
+  "independentNotice": {
+    "message": "Extensión independiente. Sin relación con Netflix ni YouTube."
+  },
+  "permissionDeclined": {
+    "message": "Se rechazó el permiso para conectarse a este servidor."
+  },
+  "unsupportedServer": {
+    "message": "Este servidor no admite el protocolo necesario."
+  },
+  "openFromToolbar": {
+    "message": "Abre la invitación desde la barra de herramientas de la extensión."
+  },
+  "roomNoAnswer": {
+    "message": "La sala no respondió."
+  },
+  "roomConnectionClosed": {
+    "message": "Se cerró la conexión con la sala."
+  },
+  "typingOne": {
+    "message": "{name} está escribiendo…"
+  },
+  "typingMany": {
+    "message": "{count} personas están escribiendo…"
+  },
+  "personalSettings": {
+    "message": "Personal"
+  },
+  "language": {
+    "message": "Idioma"
+  },
+  "languageAuto": {
+    "message": "Idioma del navegador ({language})"
+  },
+  "httpsServerRequired": {
+    "message": "Introduce una dirección de servidor HTTPS o, para desarrollo local, una dirección HTTP de loopback."
+  }
+}

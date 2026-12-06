@@ -10,7 +10,7 @@ import effectsCss from '../components/room-effects.css?inline';
 import panelCss from '../components/panel.css?inline';
 import '../components/room-layout.css';
 import watchButtonCss from '../components/watch-button.css?inline';
-import { translate } from '../i18n';
+import { loadLanguage, subscribeLanguage, translate } from '../i18n';
 import { errorText, mediaFromUrl, sameMedia } from '../network';
 import type { ConnectionUpdate } from '../room-connection';
 import { preferences } from '../storage';
@@ -138,6 +138,8 @@ export default defineContentScript({
     }
     const collapse = (value: boolean) => { collapsed = value; render(); };
     const openCall = () => post({ kind: 'open_call' });
+    subscribeLanguage(() => { render(); renderEffects(); });
+    void loadLanguage();
     function render() {
       renderLayout();
       root.render(<Panel value={state} logo={logo} collapsed={collapsed || !!document.fullscreenElement} collapse={collapse}
@@ -235,7 +237,7 @@ export default defineContentScript({
     function create(media: Media | undefined, kind: 'create' | 'playback_opened' = 'create') {
       if (state.room) return;
       if (!media) {
-        update({ message: 'Open a supported video to create a room.' });
+        update({ message: 'openSupportedVideo' });
         return;
       }
       const local = adapter.sample();

@@ -6,12 +6,13 @@
     <a class="brand" href="/admin"><span class="brand-mark"><img src="/wogether.svg" alt="" width="27" height="27"></span>Wogether</a>
     <div class="page-heading"><div>
       <h1 id="login-title">Yönetici girişi</h1>
-      <p>Sunucunuzu yönetmek için yönetici parolanızı girin.</p>
+      <p>Sunucunuzu yönetmek için kurulumda belirlediğiniz kullanıcı adı ve parolayı girin.</p>
     </div></div>
     {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
     <form method="post" action="/admin/login" class="form-grid">
       {{ csrf_field() }}
-      <label>Yönetici parolası<input type="password" name="password" autocomplete="current-password" required autofocus></label>
+      <label>Kullanıcı adı<input type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required autofocus></label>
+      <label>Parola<input type="password" name="password" autocomplete="current-password" required></label>
       <button class="primary" type="submit">Giriş yap</button>
     </form>
   </section>

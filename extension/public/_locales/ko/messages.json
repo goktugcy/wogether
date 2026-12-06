@@ -1,0 +1,515 @@
+{
+  "extensionName": {
+    "message": "Wogether"
+  },
+  "extensionDescription": {
+    "message": "내 서버에서 운영하는 Netflix·YouTube용 비공개 동기화 시청 방."
+  },
+  "watchTogether": {
+    "message": "Wogether"
+  },
+  "roomPanel": {
+    "message": "Wogether 방"
+  },
+  "participants": {
+    "message": "참여자"
+  },
+  "playRoom": {
+    "message": "함께 재생"
+  },
+  "pauseRoom": {
+    "message": "일시정지"
+  },
+  "invite": {
+    "message": "초대"
+  },
+  "roomActions": {
+    "message": "방 작업"
+  },
+  "getInviteLink": {
+    "message": "링크 받기"
+  },
+  "roomInviteSubject": {
+    "message": "Wogether에서 같이 봐요"
+  },
+  "inviteCopied": {
+    "message": "초대 링크를 복사했습니다."
+  },
+  "inviteCopyFallback": {
+    "message": "초대 링크를 선택해 복사하세요."
+  },
+  "shareEmail": {
+    "message": "이메일"
+  },
+  "copy": {
+    "message": "복사"
+  },
+  "send": {
+    "message": "보내기"
+  },
+  "messagePrompt": {
+    "message": "방에 메시지 보내기"
+  },
+  "roomSettings": {
+    "message": "방 설정"
+  },
+  "roomPlaybackSettings": {
+    "message": "재생"
+  },
+  "waitForParticipants": {
+    "message": "모든 참여자 기다리기"
+  },
+  "hostOnlyPlayback": {
+    "message": "방장만 재생 제어"
+  },
+  "roomLimits": {
+    "message": "방 제한"
+  },
+  "roomCapacity": {
+    "message": "정원"
+  },
+  "roomLifetime": {
+    "message": "방 유지 시간"
+  },
+  "oneHour": {
+    "message": "1시간"
+  },
+  "hoursLong": {
+    "message": "{hours}시간"
+  },
+  "revokeInvitation": {
+    "message": "초대 취소"
+  },
+  "confirmCloseRoom": {
+    "message": "모든 사람에게 이 방을 닫을까요?"
+  },
+  "roomHost": {
+    "message": "방장"
+  },
+  "makeRoomHost": {
+    "message": "방장으로 지정"
+  },
+  "removeRoomMember": {
+    "message": "내보내기"
+  },
+  "leaveRoom": {
+    "message": "방 나가기"
+  },
+  "closeRoom": {
+    "message": "방 닫기"
+  },
+  "openSettings": {
+    "message": "설정 열기"
+  },
+  "enablePlayback": {
+    "message": "재생 허용"
+  },
+  "collapseRoom": {
+    "message": "방 접기"
+  },
+  "expandRoom": {
+    "message": "방 펼치기"
+  },
+  "invitationLink": {
+    "message": "초대 링크"
+  },
+  "joinRoom": {
+    "message": "방 참여"
+  },
+  "displayName": {
+    "message": "표시 이름"
+  },
+  "verifyAndSave": {
+    "message": "확인 후 저장"
+  },
+  "serverAddress": {
+    "message": "서버 주소"
+  },
+  "roomServer": {
+    "message": "방 서버"
+  },
+  "joinHeading": {
+    "message": "방 참여하기"
+  },
+  "invitationSetup": {
+    "message": "이 서버를 확인하고 저장하면 방으로 이동합니다."
+  },
+  "joiningRoom": {
+    "message": "방에 참여하는 중…"
+  },
+  "loadingSettings": {
+    "message": "설정을 불러오는 중…"
+  },
+  "waiting": {
+    "message": "플레이어 대기 중"
+  },
+  "paused": {
+    "message": "일시정지됨"
+  },
+  "blocked": {
+    "message": "참여자 대기 중"
+  },
+  "scheduled": {
+    "message": "함께 시작하는 중"
+  },
+  "playing": {
+    "message": "재생 중"
+  },
+  "initializing": {
+    "message": "플레이어 불러오는 중"
+  },
+  "ready": {
+    "message": "준비됨"
+  },
+  "buffering": {
+    "message": "버퍼링 중"
+  },
+  "seeking": {
+    "message": "위치 이동 중"
+  },
+  "advertisement": {
+    "message": "광고"
+  },
+  "transition": {
+    "message": "동영상 변경 중"
+  },
+  "playbackError": {
+    "message": "플레이어 사용 불가"
+  },
+  "disconnected": {
+    "message": "연결 끊김"
+  },
+  "connecting": {
+    "message": "연결 중"
+  },
+  "reconnecting": {
+    "message": "다시 연결 중"
+  },
+  "takeBreak": {
+    "message": "쉬는 시간"
+  },
+  "startTime": {
+    "message": "시작"
+  },
+  "breakDuration": {
+    "message": "시간"
+  },
+  "breakNote": {
+    "message": "세부 내용(선택)"
+  },
+  "rightNow": {
+    "message": "지금"
+  },
+  "inMinutes": {
+    "message": "{minutes}분 후"
+  },
+  "whenReady": {
+    "message": "준비되면"
+  },
+  "custom": {
+    "message": "직접 입력"
+  },
+  "whenReadyHint": {
+    "message": "나 또는 방장이 ‘지금 시작’을 누르면 시작됩니다."
+  },
+  "customDelay": {
+    "message": "몇 분 후에 시작할까요?"
+  },
+  "minutesLong": {
+    "message": "{minutes}분"
+  },
+  "openEnded": {
+    "message": "제한 없음"
+  },
+  "openEndedHint": {
+    "message": "나 또는 방장이 ‘쉬는 시간 끝’을 누르면 끝납니다."
+  },
+  "customDuration": {
+    "message": "몇 분 동안 쉴까요?"
+  },
+  "breakMinutesRange": {
+    "message": "1~{max}분 사이로 입력하세요."
+  },
+  "untilHostResumes": {
+    "message": "방장이 다시 재생할 때까지"
+  },
+  "scheduleBreak": {
+    "message": "쉬는 시간 예약"
+  },
+  "startBreak": {
+    "message": "쉬는 시간 시작"
+  },
+  "startNow": {
+    "message": "지금 시작"
+  },
+  "breakOver": {
+    "message": "쉬는 시간 끝"
+  },
+  "cancelBreak": {
+    "message": "쉬는 시간 취소"
+  },
+  "breakInProgress": {
+    "message": "쉬는 중"
+  },
+  "breakPlanned": {
+    "message": "쉬는 시간 예약됨"
+  },
+  "breakBy": {
+    "message": "{name} 님이 예약"
+  },
+  "waitingToStartBreak": {
+    "message": "시작 대기 중"
+  },
+  "startsIn": {
+    "message": "{time} 후 시작"
+  },
+  "endsIn": {
+    "message": "{time} 후 종료"
+  },
+  "breakScheduledToast": {
+    "message": "{name} 님이 {minutes}분 후 쉬는 시간을 예약했습니다."
+  },
+  "breakManualToast": {
+    "message": "{name} 님이 준비되면 시작할 쉬는 시간을 예약했습니다."
+  },
+  "breakStartedToast": {
+    "message": "방이 쉬는 시간에 들어갔습니다."
+  },
+  "breakEndedToast": {
+    "message": "쉬는 시간이 끝났습니다."
+  },
+  "breakCancelledToast": {
+    "message": "쉬는 시간이 취소되었습니다."
+  },
+  "emojiRain": {
+    "message": "이모지 비"
+  },
+  "heart": {
+    "message": "하트"
+  },
+  "laugh": {
+    "message": "웃음"
+  },
+  "fire": {
+    "message": "불꽃"
+  },
+  "clap": {
+    "message": "박수"
+  },
+  "surprise": {
+    "message": "놀람"
+  },
+  "party": {
+    "message": "축하"
+  },
+  "roomChat": {
+    "message": "방 채팅"
+  },
+  "messageLabel": {
+    "message": "메시지"
+  },
+  "roomPassword": {
+    "message": "방 비밀번호"
+  },
+  "roomPasswordProtected": {
+    "message": "비밀번호로 보호됨"
+  },
+  "roomPasswordSave": {
+    "message": "비밀번호 저장"
+  },
+  "roomPasswordClear": {
+    "message": "비밀번호 삭제"
+  },
+  "roomPasswordRequired": {
+    "message": "이 방에 들어가려면 비밀번호가 필요합니다."
+  },
+  "roomPasswordIncorrect": {
+    "message": "방 비밀번호가 틀렸습니다."
+  },
+  "roomPasswordLength": {
+    "message": "4~72바이트 길이의 비밀번호를 사용하세요."
+  },
+  "roomCall": {
+    "message": "음성 및 영상 통화"
+  },
+  "roomCallDisabled": {
+    "message": "통화를 쓰려면 서버 관리자에게 LiveKit 활성화를 요청하세요."
+  },
+  "callPreview": {
+    "message": "통화에 참여하면 마이크나 카메라를 켤 수 있습니다."
+  },
+  "callConnected": {
+    "message": "방 통화에 연결됨"
+  },
+  "callUnavailable": {
+    "message": "통화에 연결할 수 없습니다. 잠시 후 다시 시도하세요."
+  },
+  "callEnded": {
+    "message": "이 통화 창은 더 이상 방과 연결되어 있지 않습니다."
+  },
+  "callGuest": {
+    "message": "게스트"
+  },
+  "callYou": {
+    "message": "{name}(나)"
+  },
+  "callMicLive": {
+    "message": "마이크 켜짐"
+  },
+  "callMicMuted": {
+    "message": "마이크 꺼짐"
+  },
+  "callDeviceError": {
+    "message": "이 기기를 사용할 수 없습니다. 브라우저 권한과 기기 연결 상태를 확인하세요."
+  },
+  "callAudioError": {
+    "message": "소리를 재생할 수 없습니다. 다시 켜 보세요."
+  },
+  "callEnableAudio": {
+    "message": "소리 켜기"
+  },
+  "callJoin": {
+    "message": "통화 참여"
+  },
+  "callRetry": {
+    "message": "다시 연결"
+  },
+  "callMicrophone": {
+    "message": "마이크"
+  },
+  "callCamera": {
+    "message": "카메라"
+  },
+  "callLeave": {
+    "message": "통화 나가기"
+  },
+  "callClose": {
+    "message": "닫기"
+  },
+  "callDevices": {
+    "message": "오디오 및 비디오 기기"
+  },
+  "callDefaultDevice": {
+    "message": "시스템 기본값"
+  },
+  "callDeviceNumber": {
+    "message": "기기 {index}"
+  },
+  "invalidInvitation": {
+    "message": "올바른 Wogether 초대 링크를 입력하세요."
+  },
+  "invalidServer": {
+    "message": "서버 주소가 올바르지 않습니다."
+  },
+  "connectionFailed": {
+    "message": "방 서버에 연결할 수 없습니다. 주소를 확인하고 다시 시도하세요."
+  },
+  "authorizeServerFirst": {
+    "message": "먼저 설정을 열고 방 서버 접근을 허용하세요."
+  },
+  "openSupportedVideo": {
+    "message": "방을 만들려면 지원되는 동영상을 여세요."
+  },
+  "returningToHostVideo": {
+    "message": "방장이 선택한 동영상으로 돌아갑니다."
+  },
+  "playerPositionFailed": {
+    "message": "플레이어가 방의 재생 위치로 이동하지 못했습니다."
+  },
+  "playbackBlocked": {
+    "message": "브라우저가 원격 재생을 차단했습니다. 계속하려면 ‘재생 허용’을 누르세요."
+  },
+  "errorInvalid": {
+    "message": "서버가 요청을 거부했습니다."
+  },
+  "errorVersion": {
+    "message": "확장 프로그램과 서버의 프로토콜 버전이 다릅니다."
+  },
+  "errorUnauthorized": {
+    "message": "방 세션 권한이 만료되었습니다."
+  },
+  "errorForbidden": {
+    "message": "이 작업을 할 권한이 없습니다."
+  },
+  "errorExpired": {
+    "message": "이 방 또는 초대가 만료되었습니다."
+  },
+  "errorCapacity": {
+    "message": "방 또는 서버가 가득 찼습니다."
+  },
+  "errorStale": {
+    "message": "명령이 도착하기 전에 재생 상태가 바뀌어 방을 새로 고쳤습니다."
+  },
+  "errorRateLimited": {
+    "message": "요청이 너무 많습니다. 잠시 후 다시 시도하세요."
+  },
+  "errorUnavailable": {
+    "message": "방 서비스를 사용할 수 없습니다."
+  },
+  "errorBreakPending": {
+    "message": "이 방에는 이미 예약된 쉬는 시간이 있습니다."
+  },
+  "errorBreakActive": {
+    "message": "쉬는 시간이라 재생이 일시정지되었습니다."
+  },
+  "errorBanned": {
+    "message": "이 IP 주소는 방 서버에서 차단되었습니다."
+  },
+  "errorCreationDisabled": {
+    "message": "이 서버에서는 새 방을 만들 수 없습니다."
+  },
+  "joinFailed": {
+    "message": "방에 참여할 수 없습니다."
+  },
+  "serverSaved": {
+    "message": "서버를 확인하고 설정을 저장했습니다."
+  },
+  "serverUnreachable": {
+    "message": "서버에 연결할 수 없습니다."
+  },
+  "optionsTagline": {
+    "message": "Netflix와 YouTube를 함께 보는 비공개 방."
+  },
+  "useHostedServer": {
+    "message": "호스팅 서버 사용"
+  },
+  "showDiagnostics": {
+    "message": "방에서 연결 진단 표시"
+  },
+  "independentNotice": {
+    "message": "독립 확장 프로그램이며 Netflix 또는 YouTube와 관련이 없습니다."
+  },
+  "permissionDeclined": {
+    "message": "이 서버에 연결할 권한이 거부되었습니다."
+  },
+  "unsupportedServer": {
+    "message": "이 서버는 필요한 프로토콜을 지원하지 않습니다."
+  },
+  "openFromToolbar": {
+    "message": "확장 프로그램 도구 모음에서 초대를 여세요."
+  },
+  "roomNoAnswer": {
+    "message": "방이 응답하지 않았습니다."
+  },
+  "roomConnectionClosed": {
+    "message": "방 연결이 종료되었습니다."
+  },
+  "typingOne": {
+    "message": "{name} 님이 입력 중…"
+  },
+  "typingMany": {
+    "message": "{count}명이 입력 중…"
+  },
+  "personalSettings": {
+    "message": "개인"
+  },
+  "language": {
+    "message": "언어"
+  },
+  "languageAuto": {
+    "message": "브라우저 언어({language})"
+  },
+  "httpsServerRequired": {
+    "message": "HTTPS 서버 주소를 입력하세요. 로컬 개발에는 HTTP 루프백 주소도 사용할 수 있습니다."
+  }
+}

@@ -1,4 +1,5 @@
-import type { ClientFrame, Command, Event, Media, ReactionEmoji } from './protocol/generated';
+import type { ClientFrame, Command, ErrorCode, Event, Media, ReactionEmoji } from './protocol/generated';
+import { translate as t, type MessageKey } from './i18n';
 
 export const VERSION = 1;
 const TOKEN = /^[0-9a-f]{64}$/;
@@ -27,7 +28,7 @@ export function normalizeBackend(value: string): string {
   const local = ['localhost', '127.0.0.1'].includes(url.hostname);
   if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && local))
       || url.username || url.password || url.search || url.hash || url.pathname !== '/') {
-    throw new Error('Enter an HTTPS server origin, or an HTTP loopback origin for local development.');
+    throw new Error(t('httpsServerRequired'));
   }
   return url.origin;
 }
@@ -36,7 +37,7 @@ export function invitation(value: string): { backend: string; token: string } {
   const url = new URL(value.trim());
   const token = url.hash.slice(1);
   if (url.pathname !== '/join' || url.search || url.username || url.password || !TOKEN.test(token)) {
-    throw new Error('Enter a valid Wogether invitation link.');
+    throw new Error(t('invalidInvitation'));
   }
   return { backend: normalizeBackend(url.origin), token };
 }
@@ -89,14 +90,20 @@ function validMedia(value: unknown): boolean {
 function validBreak(value: unknown): boolean {
   if (!record(value) || !matches(value.id, MEMBER_ID) || !matches(value.planner_id, MEMBER_ID)
       || typeof value.planner_name !== 'string' || value.planner_name.length > 64
-      || ![null, 0, 1, 5, 10, 20].includes(value.delay_minutes as number | null)
+      || !(value.delay_minutes === null || breakMinutes(value.delay_minutes, 0))
       || !(value.note === null || typeof value.note === 'string' && value.note.length <= 480)
       || typeof value.active !== 'boolean'
       || !(value.starts_at_ms === null || integer(value.starts_at_ms))
       || !(value.ends_at_ms === null || integer(value.ends_at_ms))) return false;
   const end = value.end;
   return record(end) && (end.type === 'manual' || end.type === 'until_host_resumes'
-    || end.type === 'timed' && integer(end.minutes) && [5, 10, 15, 20].includes(end.minutes));
+    || end.type === 'timed' && breakMinutes(end.minutes, 1));
+}
+
+export const MAX_BREAK_MINUTES = 120;
+
+export function breakMinutes(value: unknown, minimum: number): value is number {
+  return integer(value) && value >= minimum && value <= MAX_BREAK_MINUTES;
 }
 
 function validRoom(value: unknown): boolean {
@@ -125,22 +132,22 @@ function validChat(message: unknown): boolean {
     && typeof message.body === 'string' && message.body.length <= 800;
 }
 
-export const errorText: Record<string, string> = {
-  invalid: 'The server rejected that request.',
-  version: 'This extension and server use different protocol versions.',
-  unauthorized: 'The room session is no longer authorized.',
-  forbidden: 'Only the host can do that.',
-  expired: 'This room or invitation has expired.',
-  capacity: 'The room or server is full.',
-  stale: 'Playback changed before your command arrived. The room was refreshed.',
-  rate_limited: 'Too many requests. Wait a moment and try again.',
-  unavailable: 'The room service is unavailable.',
-  break_pending: 'This room already has a planned break.',
-  break_active: 'Playback is paused for the room break.',
-  password_required: 'This room requires a password.',
-  incorrect_password: 'That room password is incorrect.',
-  banned: 'This IP address is blocked by the room server.',
-  creation_disabled: 'New rooms are disabled on this server.',
+export const errorText: Record<ErrorCode, MessageKey> = {
+  invalid: 'errorInvalid',
+  version: 'errorVersion',
+  unauthorized: 'errorUnauthorized',
+  forbidden: 'errorForbidden',
+  expired: 'errorExpired',
+  capacity: 'errorCapacity',
+  stale: 'errorStale',
+  rate_limited: 'errorRateLimited',
+  unavailable: 'errorUnavailable',
+  break_pending: 'errorBreakPending',
+  break_active: 'errorBreakActive',
+  password_required: 'roomPasswordRequired',
+  incorrect_password: 'roomPasswordIncorrect',
+  banned: 'errorBanned',
+  creation_disabled: 'errorCreationDisabled',
 };
 
 export function serverEvent(raw: unknown): Event | undefined {

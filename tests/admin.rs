@@ -1,10 +1,11 @@
 use laravel::testing::prelude::*;
 
+const USERNAME: &str = "operator";
 const PASSWORD: &str = "test-operator-password";
 
 fn configured() -> Application {
     app::testing::configure()
-        .with_env("WATCH_ADMIN_PASSWORD", PASSWORD)
+        .with_envs([("WATCH_ADMIN_USERNAME", USERNAME), ("WATCH_ADMIN_PASSWORD", PASSWORD)])
         .create()
 }
 
@@ -36,16 +37,21 @@ async fn the_operator_can_manage_ip_bans_and_room_defaults_from_a_session(app: A
         .await
         .assert_redirect_to("/admin/login");
     app.get("/admin/login").await.assert_ok().assert_see("Yönetici girişi");
-    let rejected = app
+    for (username, password) in [(USERNAME, "wrong-operator-password"), ("admin", PASSWORD)] {
+        let rejected = app
+            .post("/admin/login")
+            .form([("username", username), ("password", password)])
+            .await;
+        rejected.assert_see("Kullanıcı adı veya parola hatalı.");
+        app.get("/admin")
+            .with_cookies_from(&rejected)
+            .await
+            .assert_redirect_to("/admin/login");
+    }
+    let login = app
         .post("/admin/login")
-        .form([("password", "wrong-operator-password")])
+        .form([("username", USERNAME), ("password", PASSWORD)])
         .await;
-    rejected.assert_see("Yönetici parolası hatalı.");
-    app.get("/admin")
-        .with_cookies_from(&rejected)
-        .await
-        .assert_redirect_to("/admin/login");
-    let login = app.post("/admin/login").form([("password", PASSWORD)]).await;
     login.assert_redirect_to("/admin");
     for (page, heading) in pages {
         app.get(page)

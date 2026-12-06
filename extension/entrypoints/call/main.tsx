@@ -5,6 +5,7 @@ import { browser } from 'wxt/browser';
 import type { CallUpdate } from '../../call-windows';
 import { translate as t } from '../../i18n';
 import { CallIcon } from '../../components/call-icon';
+import { usePageLanguage } from '../../components/language';
 import './call.css';
 
 type Status = 'preview' | 'connecting' | 'connected' | 'reconnecting' | 'unavailable' | 'ended';
@@ -55,6 +56,7 @@ function Tile({ participant, local }: { participant: Participant; local: boolean
 }
 
 function CallPage() {
+  usePageLanguage();
   const [status, setStatus] = useState<Status>('preview');
   const [notice, setNotice] = useState<Message>();
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);

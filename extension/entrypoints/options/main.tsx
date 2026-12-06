@@ -3,8 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { browser } from 'wxt/browser';
 import { credential, errorText, frame, invitation, mediaUrl, normalizeBackend, openSocket, serverEvent, VERSION } from '../../network';
 import { hostedBackend, preferences, savePreferences, saveSession } from '../../storage';
-import './options.css';
+import { LanguagePicker, usePageLanguage } from '../../components/language';
 import { translate as t } from '../../i18n';
+import './options.css';
 
 type Invitation = ReturnType<typeof invitation>;
 
@@ -19,6 +20,7 @@ function inviteFromHash() {
 }
 
 function Options() {
+  usePageLanguage();
   const [initialInvite] = useState(inviteFromHash);
   const [backend, setBackend] = useState('');
   const [name, setName] = useState('Guest');
@@ -50,7 +52,7 @@ function Options() {
           await enterRoom(invite, value.name.trim() || 'Guest');
         } catch (error) {
           if (error instanceof RoomPasswordError) setProtectedInvite(invite);
-          setStatus(error instanceof Error ? error.message : 'The room could not be joined.');
+          setStatus(error instanceof Error ? error.message : t('joinFailed'));
           setInitializing(false);
         }
       } else {
@@ -59,14 +61,14 @@ function Options() {
         setInitializing(false);
       }
     }).catch(error => {
-      setStatus(error instanceof Error ? error.message : 'The room could not be joined.');
+      setStatus(error instanceof Error ? error.message : t('joinFailed'));
       setInitializing(false);
     });
   }, [initialInvite]);
 
   function showJoinError(error: unknown, invite?: Invitation) {
     if (error instanceof RoomPasswordError) setProtectedInvite(invite);
-    setStatus(error instanceof Error ? error.message : 'The room could not be joined.');
+    setStatus(error instanceof Error ? error.message : t('joinFailed'));
   }
 
   async function save(event: FormEvent) {
@@ -82,9 +84,9 @@ function Options() {
         try { await enterRoom(setupInvite, name.trim()); }
         catch (error) { showJoinError(error, setupInvite); }
       } else {
-        setStatus('Server verified. Settings saved.');
+        setStatus(t('serverSaved'));
       }
-    } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not reach the server.'); }
+    } catch (error) { setStatus(error instanceof Error ? error.message : t('serverUnreachable')); }
     finally { setBusy(false); }
   }
 
@@ -116,8 +118,9 @@ function Options() {
   return <main>
     <header>
       <h1 className="wordmark"><img src="/logo.svg" alt="" width="44" height="44" />{t('watchTogether')}</h1>
-      {!protectedInvite && <p>{setupInvite ? t('invitationSetup') : 'Private watch rooms in Netflix and YouTube.'}</p>}
+      {!protectedInvite && <p>{setupInvite ? t('invitationSetup') : t('optionsTagline')}</p>}
     </header>
+    <LanguagePicker />
     <label>{t('displayName')}<input required maxLength={32} value={name} onChange={event => setName(event.target.value)} /></label>
     {protectedInvite && <form onSubmit={join}>
       <h2>{t('joinHeading')}</h2>
@@ -134,18 +137,18 @@ function Options() {
       <h2>{t('roomServer')}</h2>
       <label>{t('serverAddress')}<input type="url" required readOnly={!!setupInvite} placeholder="https://watch.example.com"
         value={backend} onChange={event => setBackend(event.target.value)} /></label>
-      {!setupInvite && hostedBackend && <button type="button" className="secondary" onClick={() => setBackend(hostedBackend)}>Use hosted server</button>}
-      <label className="check"><input type="checkbox" checked={diagnostics} onChange={event => setDiagnostics(event.target.checked)} /> Show connection diagnostics inside rooms</label>
+      {!setupInvite && hostedBackend && <button type="button" className="secondary" onClick={() => setBackend(hostedBackend)}>{t('useHostedServer')}</button>}
+      <label className="check"><input type="checkbox" checked={diagnostics} onChange={event => setDiagnostics(event.target.checked)} /> {t('showDiagnostics')}</label>
       <button disabled={busy || !name.trim()}>{t('verifyAndSave')}</button>
     </form>}
     <p role="status" className="status">{status}</p>
-    <footer>Independent extension. No affiliation with Netflix or YouTube.</footer>
+    <footer>{t('independentNotice')}</footer>
   </main>;
 }
 
 async function requestAccess(origin: string) {
   const allowed = await browser.permissions.request({ origins: [`${origin}/*`] });
-  if (!allowed) throw new Error('Permission to connect to this server was declined.');
+  if (!allowed) throw new Error(t('permissionDeclined'));
 }
 
 async function verifyServer(origin: string) {
@@ -154,12 +157,12 @@ async function verifyServer(origin: string) {
   });
   const service = await response.json();
   if (!response.ok || !['wogether', 'watch-together'].includes(service?.service) || service.version !== VERSION
-      || service.websocket_path !== '/api/watch/socket') throw new Error('This server does not support the required protocol.');
+      || service.websocket_path !== '/api/watch/socket') throw new Error(t('unsupportedServer'));
 }
 
 async function enterRoom({ backend, token }: Invitation, name: string, password?: string) {
   const tab = await browser.tabs.getCurrent();
-  if (tab?.id === undefined) throw new Error('Open the invitation from the extension toolbar.');
+  if (tab?.id === undefined) throw new Error(t('openFromToolbar'));
   const guest = credential();
   const state = await exchange(backend, token, guest, name, password);
   await saveSession(tab.id, { backend, credential: guest, roomId: state.id });
@@ -170,7 +173,7 @@ function exchange(backend: string, invite: string, guest: string, name: string, 
   const command = frame({ type: 'join', credential: guest, invite, name, password });
   return new Promise<Extract<NonNullable<ReturnType<typeof serverEvent>>, { type: 'welcome' }>['state']>((resolve, reject) => {
     const socket = openSocket(backend);
-    const timeout = setTimeout(() => { socket.close(); reject(new Error('The room did not answer.')); }, 8000);
+    const timeout = setTimeout(() => { socket.close(); reject(new Error(t('roomNoAnswer'))); }, 8000);
     socket.onopen = () => socket.send(JSON.stringify(command));
     socket.onmessage = ({ data }) => {
       const event = serverEvent(data);
@@ -182,12 +185,12 @@ function exchange(backend: string, invite: string, guest: string, name: string, 
         const code = event.code;
         reject(code === 'password_required' || code === 'incorrect_password'
           ? new RoomPasswordError(code === 'incorrect_password')
-          : new Error(errorText[code]));
+          : new Error(t(errorText[code])));
         clearTimeout(timeout);
         socket.close();
       }
     };
-    socket.onclose = () => { clearTimeout(timeout); reject(new Error('The room connection closed.')); };
+    socket.onclose = () => { clearTimeout(timeout); reject(new Error(t('roomConnectionClosed'))); };
   });
 }
 

@@ -1,0 +1,515 @@
+{
+  "extensionName": {
+    "message": "Wogether"
+  },
+  "extensionDescription": {
+    "message": "自分のサーバーで動く、Netflix と YouTube 向けのプライベートな同期視聴ルーム。"
+  },
+  "watchTogether": {
+    "message": "Wogether"
+  },
+  "roomPanel": {
+    "message": "Wogether ルーム"
+  },
+  "participants": {
+    "message": "参加者"
+  },
+  "playRoom": {
+    "message": "一緒に再生"
+  },
+  "pauseRoom": {
+    "message": "一時停止"
+  },
+  "invite": {
+    "message": "招待"
+  },
+  "roomActions": {
+    "message": "ルームの操作"
+  },
+  "getInviteLink": {
+    "message": "リンクを取得"
+  },
+  "roomInviteSubject": {
+    "message": "Wogether で一緒に見よう"
+  },
+  "inviteCopied": {
+    "message": "招待リンクをコピーしました。"
+  },
+  "inviteCopyFallback": {
+    "message": "招待リンクを選択してコピーしてください。"
+  },
+  "shareEmail": {
+    "message": "メール"
+  },
+  "copy": {
+    "message": "コピー"
+  },
+  "send": {
+    "message": "送信"
+  },
+  "messagePrompt": {
+    "message": "ルームにメッセージ"
+  },
+  "roomSettings": {
+    "message": "ルーム設定"
+  },
+  "roomPlaybackSettings": {
+    "message": "再生"
+  },
+  "waitForParticipants": {
+    "message": "全員がそろうまで待つ"
+  },
+  "hostOnlyPlayback": {
+    "message": "再生操作はホストのみ"
+  },
+  "roomLimits": {
+    "message": "ルームの制限"
+  },
+  "roomCapacity": {
+    "message": "定員"
+  },
+  "roomLifetime": {
+    "message": "ルームの有効時間"
+  },
+  "oneHour": {
+    "message": "1 時間"
+  },
+  "hoursLong": {
+    "message": "{hours} 時間"
+  },
+  "revokeInvitation": {
+    "message": "招待を取り消す"
+  },
+  "confirmCloseRoom": {
+    "message": "全員に対してこのルームを閉じますか？"
+  },
+  "roomHost": {
+    "message": "ホスト"
+  },
+  "makeRoomHost": {
+    "message": "ホストにする"
+  },
+  "removeRoomMember": {
+    "message": "退出させる"
+  },
+  "leaveRoom": {
+    "message": "ルームを退出"
+  },
+  "closeRoom": {
+    "message": "ルームを閉じる"
+  },
+  "openSettings": {
+    "message": "設定を開く"
+  },
+  "enablePlayback": {
+    "message": "再生を有効にする"
+  },
+  "collapseRoom": {
+    "message": "ルームをたたむ"
+  },
+  "expandRoom": {
+    "message": "ルームを開く"
+  },
+  "invitationLink": {
+    "message": "招待リンク"
+  },
+  "joinRoom": {
+    "message": "ルームに参加"
+  },
+  "displayName": {
+    "message": "表示名"
+  },
+  "verifyAndSave": {
+    "message": "確認して保存"
+  },
+  "serverAddress": {
+    "message": "サーバーのアドレス"
+  },
+  "roomServer": {
+    "message": "ルームサーバー"
+  },
+  "joinHeading": {
+    "message": "ルームに参加する"
+  },
+  "invitationSetup": {
+    "message": "このサーバーを確認して保存すると、ルームに進めます。"
+  },
+  "joiningRoom": {
+    "message": "ルームに参加しています…"
+  },
+  "loadingSettings": {
+    "message": "設定を読み込んでいます…"
+  },
+  "waiting": {
+    "message": "プレーヤーを待機中"
+  },
+  "paused": {
+    "message": "一時停止中"
+  },
+  "blocked": {
+    "message": "参加者を待機中"
+  },
+  "scheduled": {
+    "message": "一緒に開始します"
+  },
+  "playing": {
+    "message": "再生中"
+  },
+  "initializing": {
+    "message": "プレーヤーを読み込み中"
+  },
+  "ready": {
+    "message": "準備完了"
+  },
+  "buffering": {
+    "message": "バッファリング中"
+  },
+  "seeking": {
+    "message": "シーク中"
+  },
+  "advertisement": {
+    "message": "広告"
+  },
+  "transition": {
+    "message": "動画を切り替え中"
+  },
+  "playbackError": {
+    "message": "プレーヤーを利用できません"
+  },
+  "disconnected": {
+    "message": "切断されました"
+  },
+  "connecting": {
+    "message": "接続中"
+  },
+  "reconnecting": {
+    "message": "再接続中"
+  },
+  "takeBreak": {
+    "message": "休憩する"
+  },
+  "startTime": {
+    "message": "開始"
+  },
+  "breakDuration": {
+    "message": "長さ"
+  },
+  "breakNote": {
+    "message": "詳細（任意）"
+  },
+  "rightNow": {
+    "message": "今すぐ"
+  },
+  "inMinutes": {
+    "message": "{minutes} 分後"
+  },
+  "whenReady": {
+    "message": "準備ができたら"
+  },
+  "custom": {
+    "message": "指定する"
+  },
+  "whenReadyHint": {
+    "message": "あなたかホストが「今すぐ開始」を押すと始まります。"
+  },
+  "customDelay": {
+    "message": "何分後に始めますか？"
+  },
+  "minutesLong": {
+    "message": "{minutes} 分"
+  },
+  "openEnded": {
+    "message": "時間指定なし"
+  },
+  "openEndedHint": {
+    "message": "あなたかホストが「休憩終わり」を押すと終わります。"
+  },
+  "customDuration": {
+    "message": "何分間休憩しますか？"
+  },
+  "breakMinutesRange": {
+    "message": "1～{max} 分の範囲で入力してください。"
+  },
+  "untilHostResumes": {
+    "message": "ホストが再開するまで"
+  },
+  "scheduleBreak": {
+    "message": "休憩を予約"
+  },
+  "startBreak": {
+    "message": "休憩を開始"
+  },
+  "startNow": {
+    "message": "今すぐ開始"
+  },
+  "breakOver": {
+    "message": "休憩終わり"
+  },
+  "cancelBreak": {
+    "message": "休憩を取り消す"
+  },
+  "breakInProgress": {
+    "message": "休憩中"
+  },
+  "breakPlanned": {
+    "message": "休憩を予約済み"
+  },
+  "breakBy": {
+    "message": "{name} さんが予約"
+  },
+  "waitingToStartBreak": {
+    "message": "開始待ち"
+  },
+  "startsIn": {
+    "message": "{time} 後に開始"
+  },
+  "endsIn": {
+    "message": "{time} 後に終了"
+  },
+  "breakScheduledToast": {
+    "message": "{name} さんが {minutes} 分後の休憩を予約しました。"
+  },
+  "breakManualToast": {
+    "message": "{name} さんが、準備ができたら始まる休憩を予約しました。"
+  },
+  "breakStartedToast": {
+    "message": "ルームは休憩中です。"
+  },
+  "breakEndedToast": {
+    "message": "休憩が終わりました。"
+  },
+  "breakCancelledToast": {
+    "message": "休憩が取り消されました。"
+  },
+  "emojiRain": {
+    "message": "絵文字の雨"
+  },
+  "heart": {
+    "message": "ハート"
+  },
+  "laugh": {
+    "message": "笑い"
+  },
+  "fire": {
+    "message": "炎"
+  },
+  "clap": {
+    "message": "拍手"
+  },
+  "surprise": {
+    "message": "びっくり"
+  },
+  "party": {
+    "message": "紙吹雪"
+  },
+  "roomChat": {
+    "message": "ルームチャット"
+  },
+  "messageLabel": {
+    "message": "メッセージ"
+  },
+  "roomPassword": {
+    "message": "ルームのパスワード"
+  },
+  "roomPasswordProtected": {
+    "message": "パスワード保護"
+  },
+  "roomPasswordSave": {
+    "message": "パスワードを保存"
+  },
+  "roomPasswordClear": {
+    "message": "パスワードを削除"
+  },
+  "roomPasswordRequired": {
+    "message": "このルームにはパスワードが必要です。"
+  },
+  "roomPasswordIncorrect": {
+    "message": "ルームのパスワードが違います。"
+  },
+  "roomPasswordLength": {
+    "message": "4～72 バイトのパスワードを使ってください。"
+  },
+  "roomCall": {
+    "message": "音声・ビデオ通話"
+  },
+  "roomCallDisabled": {
+    "message": "通話を使うには、サーバー管理者に LiveKit を有効にしてもらってください。"
+  },
+  "callPreview": {
+    "message": "通話に参加すると、マイクやカメラをオンにできます。"
+  },
+  "callConnected": {
+    "message": "ルームの通話に接続しました"
+  },
+  "callUnavailable": {
+    "message": "通話に接続できませんでした。少ししてからもう一度お試しください。"
+  },
+  "callEnded": {
+    "message": "この通話ウィンドウはルームとの接続が切れています。"
+  },
+  "callGuest": {
+    "message": "ゲスト"
+  },
+  "callYou": {
+    "message": "{name}（あなた）"
+  },
+  "callMicLive": {
+    "message": "マイク オン"
+  },
+  "callMicMuted": {
+    "message": "マイク オフ"
+  },
+  "callDeviceError": {
+    "message": "そのデバイスを使用できません。ブラウザーの権限とデバイスの接続を確認してください。"
+  },
+  "callAudioError": {
+    "message": "音声を開始できませんでした。もう一度有効にしてください。"
+  },
+  "callEnableAudio": {
+    "message": "音声を有効にする"
+  },
+  "callJoin": {
+    "message": "通話に参加"
+  },
+  "callRetry": {
+    "message": "再接続"
+  },
+  "callMicrophone": {
+    "message": "マイク"
+  },
+  "callCamera": {
+    "message": "カメラ"
+  },
+  "callLeave": {
+    "message": "通話を退出"
+  },
+  "callClose": {
+    "message": "閉じる"
+  },
+  "callDevices": {
+    "message": "オーディオとビデオのデバイス"
+  },
+  "callDefaultDevice": {
+    "message": "システムの既定"
+  },
+  "callDeviceNumber": {
+    "message": "デバイス {index}"
+  },
+  "invalidInvitation": {
+    "message": "有効な Wogether の招待リンクを入力してください。"
+  },
+  "invalidServer": {
+    "message": "サーバーのアドレスが無効です。"
+  },
+  "connectionFailed": {
+    "message": "ルームサーバーに接続できません。アドレスを確認してもう一度お試しください。"
+  },
+  "authorizeServerFirst": {
+    "message": "まず設定を開いて、ルームサーバーへのアクセスを許可してください。"
+  },
+  "openSupportedVideo": {
+    "message": "ルームを作成するには、対応する動画を開いてください。"
+  },
+  "returningToHostVideo": {
+    "message": "ホストが選んだ動画に戻ります。"
+  },
+  "playerPositionFailed": {
+    "message": "プレーヤーがルームの再生位置に移動できませんでした。"
+  },
+  "playbackBlocked": {
+    "message": "ブラウザーがリモート再生をブロックしました。続けるには「再生を有効にする」を押してください。"
+  },
+  "errorInvalid": {
+    "message": "サーバーがリクエストを拒否しました。"
+  },
+  "errorVersion": {
+    "message": "拡張機能とサーバーのプロトコル バージョンが異なります。"
+  },
+  "errorUnauthorized": {
+    "message": "ルームのセッションは認証されていません。"
+  },
+  "errorForbidden": {
+    "message": "この操作を行う権限がありません。"
+  },
+  "errorExpired": {
+    "message": "このルームまたは招待は期限切れです。"
+  },
+  "errorCapacity": {
+    "message": "ルームまたはサーバーが満員です。"
+  },
+  "errorStale": {
+    "message": "コマンドが届く前に再生状態が変わったため、ルームを更新しました。"
+  },
+  "errorRateLimited": {
+    "message": "リクエストが多すぎます。少し待ってからもう一度お試しください。"
+  },
+  "errorUnavailable": {
+    "message": "ルームサービスを利用できません。"
+  },
+  "errorBreakPending": {
+    "message": "このルームにはすでに休憩が予約されています。"
+  },
+  "errorBreakActive": {
+    "message": "休憩中のため再生は一時停止しています。"
+  },
+  "errorBanned": {
+    "message": "この IP アドレスはルームサーバーによってブロックされています。"
+  },
+  "errorCreationDisabled": {
+    "message": "このサーバーでは新しいルームを作成できません。"
+  },
+  "joinFailed": {
+    "message": "ルームに参加できませんでした。"
+  },
+  "serverSaved": {
+    "message": "サーバーを確認し、設定を保存しました。"
+  },
+  "serverUnreachable": {
+    "message": "サーバーに接続できませんでした。"
+  },
+  "optionsTagline": {
+    "message": "Netflix と YouTube を一緒に見るためのプライベートルーム。"
+  },
+  "useHostedServer": {
+    "message": "ホスト型サーバーを使う"
+  },
+  "showDiagnostics": {
+    "message": "ルーム内に接続診断を表示"
+  },
+  "independentNotice": {
+    "message": "独立した拡張機能です。Netflix や YouTube とは関係ありません。"
+  },
+  "permissionDeclined": {
+    "message": "このサーバーへの接続が許可されませんでした。"
+  },
+  "unsupportedServer": {
+    "message": "このサーバーは必要なプロトコルに対応していません。"
+  },
+  "openFromToolbar": {
+    "message": "拡張機能のツールバーから招待を開いてください。"
+  },
+  "roomNoAnswer": {
+    "message": "ルームから応答がありません。"
+  },
+  "roomConnectionClosed": {
+    "message": "ルームとの接続が閉じられました。"
+  },
+  "typingOne": {
+    "message": "{name} さんが入力中…"
+  },
+  "typingMany": {
+    "message": "{count} 人が入力中…"
+  },
+  "personalSettings": {
+    "message": "個人設定"
+  },
+  "language": {
+    "message": "言語"
+  },
+  "languageAuto": {
+    "message": "ブラウザーの言語（{language}）"
+  },
+  "httpsServerRequired": {
+    "message": "HTTPS のサーバーアドレスを入力してください。ローカル開発では HTTP のループバック アドレスも使えます。"
+  }
+}

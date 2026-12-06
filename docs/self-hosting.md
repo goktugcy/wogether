@@ -12,7 +12,9 @@ sh ./wogether-server-v0.2.2-linux-amd64.run --domain watch.example.com
 
 Substitute the release filename and hostname. For public HTTPS, point that hostname to the server and allow TCP ports 80 and 443. The installer starts Caddy for certificates and proxying. Leave out `--domain` to listen at `http://127.0.0.1:8000` for local testing or an existing proxy. The installer accepts `--port` for the loopback port and `--directory` for the install path. It defaults to `${XDG_DATA_HOME:-$HOME/.local/share}/wogether`.
 
-Open `/admin` on the server origin. The generated `WATCH_ADMIN_PASSWORD` is in the installation directory's private `.env` file. Use the same origin as the server address in the browser extension.
+Run the installer in a terminal to use its setup wizard. A first installation asks for the domain (unless you pass `--domain`), the administrator username (default `admin`), and a 16–72 character administrator password. Leave the password empty to generate one. The installer writes the answers to `WATCH_DOMAIN`, `WATCH_ADMIN_USERNAME`, and `WATCH_ADMIN_PASSWORD` in the installation directory's private `.env` file. Passwords cannot contain `'` or `\`, because `.env` stores them single-quoted. When you run the installer again on an existing installation, it offers to change the administrator credentials. Without a terminal, the installer asks nothing. It uses `--admin-user` (default `admin`) and generates the password.
+
+Open `/admin` on the server origin and sign in with those credentials. Use the same origin as the server address in the browser extension.
 
 To upgrade, run the new installer with the same directory. It replaces the application container while reusing `.env` and the SQLite volume. Compose runs migrations at startup. Run `docker compose ps` or `docker compose logs watch` from the installation directory to check the service.
 
@@ -35,6 +37,7 @@ Set the extension server address to the HTTPS origin. If using an existing rever
 | `WATCH_PORT` | `8000` | Loopback host port in Compose or the local script |
 | `WATCH_DOMAIN` | `localhost` | Host served by the optional TLS profile |
 | `WATCH_EXTENSION_ORIGINS` | empty | Comma-separated exact extension origins. Empty accepts syntactically valid Chrome and Firefox extension origins |
+| `WATCH_ADMIN_USERNAME` | `admin` | Operator username for `/admin` |
 | `WATCH_ADMIN_PASSWORD` | empty | Operator password for `/admin` (16–72 bytes) |
 | `WATCH_TRUSTED_PROXIES` | unset for direct deployments | Comma-separated trusted reverse proxy IPs or CIDRs |
 | `WATCH_CHAT_RETENTION_SECONDS` | `900` | Memory-only chat retention, clamped to 60–3600 seconds |
@@ -62,7 +65,7 @@ For self-hosted LiveKit, set up [trusted TLS and TURN](https://docs.livekit.io/t
 
 ## Administration
 
-Set `WATCH_ADMIN_PASSWORD` to a strong password between 16 and 72 bytes in the server environment or local `.env` file. Restart the server and open `/admin` on the same origin as the room service. A blank or invalid password disables the admin routes. Compose applies migrations at startup. Direct installations should run `cargo run --locked -- migrate` before starting the updated server. Set the production application URL to the HTTPS origin so session cookies are secure.
+Set `WATCH_ADMIN_PASSWORD` to a strong password between 16 and 72 bytes in the server environment or local `.env` file. Set `WATCH_ADMIN_USERNAME` to choose the sign-in name. It defaults to `admin`. Restart the server and open `/admin` on the same origin as the room service. A blank or invalid password disables the admin routes. Compose applies migrations at startup. Direct installations should run `cargo run --locked -- migrate` before starting the updated server. Set the production application URL to the HTTPS origin so session cookies are secure.
 
 If a reverse proxy terminates connections, configure `WATCH_TRUSTED_PROXIES` with the immediate proxy's IP or controlled CIDR. This lets Laravel resolve the participant's IP. Without trusted proxies, the panel shows the connecting peer's IP, which can be the proxy. Compose trusts its bundled Caddy's static address by default. If the default Docker subnet overlaps another network, set `WATCH_PROXY_SUBNET` and choose distinct `WATCH_CADDY_IP` and `WATCH_BACKEND_IP` addresses within it. To use a different reverse proxy in Compose, explicitly set `WATCH_TRUSTED_PROXIES`.
 

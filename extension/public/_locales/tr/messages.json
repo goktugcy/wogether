@@ -165,14 +165,32 @@
   "inMinutes": {
     "message": "{minutes} dakika sonra"
   },
+  "whenReady": {
+    "message": "Hazır olunca"
+  },
+  "custom": {
+    "message": "Özel"
+  },
+  "whenReadyHint": {
+    "message": "Sen ya da oda sahibi “Şimdi başlat” deyince başlar."
+  },
+  "customDelay": {
+    "message": "Kaç dakika sonra başlasın?"
+  },
   "minutesLong": {
     "message": "{minutes} dakika"
   },
-  "startManually": {
-    "message": "Elle başlat"
+  "openEnded": {
+    "message": "Süresiz"
   },
-  "endManually": {
-    "message": "Elle bitir"
+  "openEndedHint": {
+    "message": "Sen ya da oda sahibi “Mola bitti” deyince biter."
+  },
+  "customDuration": {
+    "message": "Kaç dakika sürsün?"
+  },
+  "breakMinutesRange": {
+    "message": "1 ile {max} dakika arasında bir değer girin."
   },
   "untilHostResumes": {
     "message": "Oda sahibi oynatana kadar"
@@ -183,14 +201,14 @@
   "startBreak": {
     "message": "Molayı başlat"
   },
-  "endBreak": {
-    "message": "Molayı bitir"
+  "startNow": {
+    "message": "Şimdi başlat"
+  },
+  "breakOver": {
+    "message": "Mola bitti"
   },
   "cancelBreak": {
     "message": "Molayı iptal et"
-  },
-  "resumeTogether": {
-    "message": "Birlikte devam et"
   },
   "breakInProgress": {
     "message": "Mola devam ediyor"
@@ -214,7 +232,7 @@
     "message": "{name}, {minutes} dakika sonra mola planladı."
   },
   "breakManualToast": {
-    "message": "{name} elle başlatılacak bir mola planladı."
+    "message": "{name}, hazır olunca başlatılacak bir mola planladı."
   },
   "breakStartedToast": {
     "message": "Oda molaya girdi."
@@ -223,7 +241,7 @@
     "message": "Mola bitti."
   },
   "breakCancelledToast": {
-    "message": "Oda sahibi molayı iptal etti."
+    "message": "Mola iptal edildi."
   },
   "emojiRain": {
     "message": "Emoji yağmuru"
@@ -280,5 +298,122 @@
   "callClose": { "message": "Kapat" },
   "callDevices": { "message": "Ses ve görüntü cihazları" },
   "callDefaultDevice": { "message": "Sistem varsayılanı" },
-  "callDeviceNumber": { "message": "Cihaz {index}" }
+  "callDeviceNumber": { "message": "Cihaz {index}" },
+  "invalidInvitation": {
+    "message": "Geçerli bir Wogether davet bağlantısı gir."
+  },
+  "invalidServer": {
+    "message": "Sunucu adresi geçersiz."
+  },
+  "connectionFailed": {
+    "message": "Oda sunucusuna bağlanılamadı. Adresi kontrol edip tekrar dene."
+  },
+  "authorizeServerFirst": {
+    "message": "Önce Ayarlar’ı açıp oda sunucuna izin ver."
+  },
+  "openSupportedVideo": {
+    "message": "Oda oluşturmak için desteklenen bir video aç."
+  },
+  "returningToHostVideo": {
+    "message": "Oda sahibinin seçtiği videoya dönülüyor."
+  },
+  "playerPositionFailed": {
+    "message": "Oynatıcı oda konumuna geçemedi."
+  },
+  "playbackBlocked": {
+    "message": "Tarayıcın uzaktan oynatmayı engelledi. Devam etmek için “Oynatmayı etkinleştir”e bas."
+  },
+  "errorInvalid": {
+    "message": "Sunucu bu isteği reddetti."
+  },
+  "errorVersion": {
+    "message": "Eklenti ile sunucu farklı protokol sürümleri kullanıyor."
+  },
+  "errorUnauthorized": {
+    "message": "Oda oturumunun yetkisi sona erdi."
+  },
+  "errorForbidden": {
+    "message": "Bunu yapmaya yetkin yok."
+  },
+  "errorExpired": {
+    "message": "Bu odanın veya davetin süresi doldu."
+  },
+  "errorCapacity": {
+    "message": "Oda veya sunucu dolu."
+  },
+  "errorStale": {
+    "message": "Komutun ulaşmadan oynatma değişti. Oda yenilendi."
+  },
+  "errorRateLimited": {
+    "message": "Çok fazla istek gönderildi. Biraz bekleyip tekrar dene."
+  },
+  "errorUnavailable": {
+    "message": "Oda hizmeti şu anda kullanılamıyor."
+  },
+  "errorBreakPending": {
+    "message": "Bu odada zaten planlanmış bir mola var."
+  },
+  "errorBreakActive": {
+    "message": "Oda molada olduğu için oynatma duraklatıldı."
+  },
+  "errorBanned": {
+    "message": "Bu IP adresi oda sunucusu tarafından engellendi."
+  },
+  "errorCreationDisabled": {
+    "message": "Bu sunucuda yeni oda oluşturma kapalı."
+  },
+  "joinFailed": {
+    "message": "Odaya katılınamadı."
+  },
+  "serverSaved": {
+    "message": "Sunucu doğrulandı. Ayarlar kaydedildi."
+  },
+  "serverUnreachable": {
+    "message": "Sunucuya ulaşılamadı."
+  },
+  "optionsTagline": {
+    "message": "Netflix ve YouTube’da özel izleme odaları."
+  },
+  "useHostedServer": {
+    "message": "Barındırılan sunucuyu kullan"
+  },
+  "showDiagnostics": {
+    "message": "Odalarda bağlantı tanılamasını göster"
+  },
+  "independentNotice": {
+    "message": "Bağımsız bir eklentidir. Netflix veya YouTube ile bağlantısı yoktur."
+  },
+  "permissionDeclined": {
+    "message": "Bu sunucuya bağlanma izni verilmedi."
+  },
+  "unsupportedServer": {
+    "message": "Bu sunucu gerekli protokolü desteklemiyor."
+  },
+  "openFromToolbar": {
+    "message": "Daveti eklenti araç çubuğundan aç."
+  },
+  "roomNoAnswer": {
+    "message": "Oda yanıt vermedi."
+  },
+  "roomConnectionClosed": {
+    "message": "Oda bağlantısı kapandı."
+  },
+  "typingOne": {
+    "message": "{name} yazıyor…"
+  },
+  "typingMany": {
+    "message": "{count} kişi yazıyor…"
+  },
+  "personalSettings": {
+    "message": "Kişisel"
+  },
+  "language": {
+    "message": "Dil"
+  },
+  "languageAuto": {
+    "message": "Tarayıcı dili ({language})"
+  },
+  "httpsServerRequired": {
+    "message": "HTTPS bir sunucu adresi gir. Yerel geliştirme için HTTP loopback adresi de kullanabilirsin."
+  }
 }

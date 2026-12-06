@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Control } from '../entrypoints/background';
 import type { RoomState, Settings } from '../protocol/generated';
 import { translate as t } from '../i18n';
+import { LanguagePicker } from './language';
 import { RoomIcon } from './room-icon';
 
 const capacities = Array.from({ length: 15 }, (_, index) => index + 2);
@@ -42,6 +43,10 @@ export function RoomSettings({ room, host, connected, send, close }: {
       </button>
     </header>
     <div className="settings-body">
+      <fieldset className="settings-group">
+        <legend>{t('personalSettings')}</legend>
+        <div className="settings-fields"><LanguagePicker /></div>
+      </fieldset>
       {host && <>
         <fieldset className="settings-group" disabled={!connected}>
           <legend>{t('roomPlaybackSettings')}</legend>

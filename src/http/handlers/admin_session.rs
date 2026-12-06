@@ -7,8 +7,15 @@ use sha2::{Digest, Sha256};
 use crate::config::watch::Watch;
 
 const SESSION_KEY: &str = "wogether_admin";
+const DEFAULT_USERNAME: &str = "admin";
 
-pub struct AdminAccess(Option<(PasswordHash, [u8; 32])>);
+pub struct AdminAccess(Option<Operator>);
+
+struct Operator {
+    username: String,
+    password: PasswordHash,
+    marker: [u8; 32],
+}
 
 impl AdminAccess {
     pub async fn load() -> laravel::Result<Self> {
@@ -21,21 +28,34 @@ impl AdminAccess {
         else {
             return Ok(Self(None));
         };
+        let username = config
+            .admin_username
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or(DEFAULT_USERNAME)
+            .to_owned();
         let password = hash::make(password).await?;
         let marker = Sha256::digest(password.as_str().as_bytes()).into();
-        Ok(Self(Some((password, marker))))
+        Ok(Self(Some(Operator {
+            username,
+            password,
+            marker,
+        })))
     }
 
     fn authenticated(&self, session: &Session) -> bool {
         self.0
             .as_ref()
-            .is_some_and(|(_, marker)| session.get::<[u8; 32]>(SESSION_KEY).as_ref() == Some(marker))
+            .is_some_and(|operator| session.get::<[u8; 32]>(SESSION_KEY) == Some(operator.marker))
     }
 }
 
 #[laravel::input]
 #[validate(anyone)]
 pub struct Login {
+    #[validate(required)]
+    username: String,
     #[validate(required)]
     password: Password,
 }
@@ -77,14 +97,17 @@ pub async fn create(access: Inject<AdminAccess>, session: Session) -> laravel::R
 }
 
 pub async fn store(access: Inject<AdminAccess>, session: Session, form: Valid<Login>) -> laravel::Result<Response> {
-    let Some((hash, marker)) = access.0.as_ref() else {
+    let Some(operator) = access.0.as_ref() else {
         laravel::abort!(404);
     };
-    if !(16..=72).contains(&form.password.as_str().len()) || !hash::check(&form.password, hash).await {
-        return Ok(login(Some("Yönetici parolası hatalı.")));
+    let username = form.username.trim() == operator.username;
+    let password =
+        (16..=72).contains(&form.password.as_str().len()) && hash::check(&form.password, &operator.password).await;
+    if !(username && password) {
+        return Ok(login(Some("Kullanıcı adı veya parola hatalı.")));
     }
     session.regenerate()?;
-    session.put(SESSION_KEY, marker);
+    session.put(SESSION_KEY, operator.marker);
     Ok(Redirect::to("/admin").into_response())
 }
 

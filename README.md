@@ -33,8 +33,9 @@ npm run build
 3. On Netflix, select **Wogether** next to **Play** on the featured title or in the title details. In a compact preview, use the icon to the left of **My List**. You can also start a Netflix or YouTube video and use **Wogether** on the video page. The room opens paused in a column beside the player. Select **Invite**, then **Copy**. Hide the panel with its minimize button and reopen it from the extension toolbar.
 4. Your guest opens the link. On first use, Wogether opens setup with the server address filled in. They select **Verify and save** and approve the server to join. Later invitations from the saved server open the video directly. A protected invitation asks for the room password before opening the video. Guests can also paste an invite into the extension settings. Once the participants are ready, select **Play room** or use the player controls.
 5. The host can add, replace, or remove a password under **Room settings**.
-6. Use **Take a break** to pause now, schedule a pause, or start it manually. Optional details stay in the room panel. The host can cancel a plan or end an active break. Tap an emoji in the room panel to show it in a random position for everyone. Tap it repeatedly to send several.
+6. Use **Take a break** to pause now, in a few minutes, or when someone starts it. Pick a preset length, enter 1–120 minutes, or choose **Open-ended**. Optional details stay in the room panel. The planner and the host can start a planned break early, cancel it, or end an active break with **Break’s over**. Tap an emoji in the room panel to show it in a random position for everyone. Tap it repeatedly to send several.
 7. When the host server has [LiveKit configured](docs/self-hosting.md#voice-and-video), select **Voice and video** in the room panel. Join with your microphone and camera off, then turn on the devices you want to use.
+8. The extension follows your browser language when it supports it: English, Turkish, Spanish, Portuguese, Russian, German, Italian, Chinese (Simplified), Korean, or Japanese. Otherwise it uses English. Any participant can choose another language under **Room settings** or in the extension settings. The choice applies only to that browser.
 
 For Firefox, build with `npm run zip:firefox` and temporarily load `extension/.output/firefox-mv3/manifest.json` through `about:debugging#/runtime/this-firefox`. A normal Firefox installation requires an add-on signed by Mozilla. The project does not publish or sign packages automatically. See [Development and browser installation](docs/development.md).
 
@@ -42,7 +43,7 @@ Loopback addresses are for testing on a single device. Participants on different
 
 ## Server administration
 
-Set `WATCH_ADMIN_PASSWORD` in your server environment and open `/admin` on your room server. The dashboard shows active rooms, participant IP addresses, viewing history, and playback duration. Operators can manage rooms, passwords, IP bans, and server defaults. [Administration and proxy setup](docs/self-hosting.md#administration)
+The server installer's setup wizard asks for an administrator username and password and saves them in `.env` as `WATCH_ADMIN_USERNAME` and `WATCH_ADMIN_PASSWORD`. Open `/admin` on your room server and sign in. The dashboard shows active rooms, participant IP addresses, viewing history, and playback duration. Operators can manage rooms, passwords, IP bans, and server defaults. [Administration and proxy setup](docs/self-hosting.md#administration)
 
 ## Guides
 
