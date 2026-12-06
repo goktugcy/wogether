@@ -22,7 +22,8 @@ usage() {
         "In a terminal, setup asks for the domain and the administrator username and password." \
         "Without a terminal, it uses the options and generates the administrator password." \
         "Use --domain for automatic HTTPS. The default install listens on loopback." \
-        "Existing installations keep their .env and database volume."
+        "Existing installations keep their .env and database volume." \
+        "Afterwards, the wogether command checks, updates, and removes the server."
 }
 
 valid_domain() {
@@ -96,6 +97,26 @@ generate_password() {
     admin_password=$(od -An -N24 -tx1 /dev/urandom | tr -d '[:space:]')
     [ "${#admin_password}" -eq 48 ] || fail 'Could not generate the administrator password.'
     generated_password=1
+}
+
+install_script() {
+    cp "$staging/$1" "$directory/$1.new"
+    chmod 700 "$directory/$1.new"
+    mv "$directory/$1.new" "$directory/$1"
+}
+
+# Leave a wogether command alone while it still manages another installation.
+link_command() {
+    bin=/usr/local/bin
+    [ "$(id -u)" -eq 0 ] || bin=$HOME/.local/bin
+    link=$bin/wogether
+    if [ -L "$link" ]; then
+        current=$(readlink "$link")
+        [ "$current" = "$directory/wogether" ] || [ ! -e "$current" ] || return 1
+    elif [ -e "$link" ]; then
+        return 1
+    fi
+    mkdir -p "$bin" && ln -sfn "$directory/wogether" "$link"
 }
 
 set_env() {
@@ -209,6 +230,14 @@ docker image load --input "$staging/wogether-image.tar"
 mkdir -p "$directory/docker"
 cp "$staging/Caddyfile" "$directory/docker/Caddyfile"
 cp "$staging/compose.yaml" "$directory/compose.yaml"
+install_script wogether
+install_script uninstall.sh
+manage="$directory/wogether"
+if link_command; then
+    manage=wogether
+    case ":$PATH:" in *":$bin:"*) ;; *) manage=$link ;; esac
+fi
+[ -z "${SUDO_USER:-}" ] || manage="sudo $manage"
 
 cd "$directory"
 compose() { docker compose --file compose.yaml --env-file .env "$@"; }
@@ -232,4 +261,5 @@ if [ -n "$generated_password" ] && [ -n "$interactive" ]; then
     printf 'Generated administrator password: %s\n' "$admin_password"
 fi
 printf 'The private %s/.env file stores the administrator credentials.\n' "$directory"
+printf 'Run %s --help to check, update, or remove the server.\n' "$manage"
 exit 0

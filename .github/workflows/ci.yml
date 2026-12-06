@@ -119,11 +119,17 @@ jobs:
           first_config=$(sha256sum "$INSTALL_DIRECTORY/.env")
           sh "$installer" --directory "$INSTALL_DIRECTORY"
           test "$first_config" = "$(sha256sum "$INSTALL_DIRECTORY/.env")"
-          (
-            cd "$INSTALL_DIRECTORY"
-            docker compose exec -T watch test -s /app/storage/app/watch.sqlite
-            docker compose down --volumes
-          )
+          (cd "$INSTALL_DIRECTORY" && docker compose exec -T watch test -s /app/storage/app/watch.sqlite)
+          wogether="$HOME/.local/bin/wogether"
+          test "$(readlink "$wogether")" = "$INSTALL_DIRECTORY/wogether"
+          "$wogether" --version | grep -Fx "Wogether $RELEASE_TAG for Linux $SERVER_ARCH"
+          "$wogether" --restart
+          "$wogether" --status
+          "$wogether" --uninstall --yes
+          test ! -e "$INSTALL_DIRECTORY"
+          test ! -L "$wogether"
+          test -z "$(docker volume ls --quiet --filter label=com.docker.compose.project=wogether)"
+          test -z "$(docker image ls --quiet wogether)"
       - name: Verify domain installation through Caddy TLS
         env:
           INSTALL_DIRECTORY: ${{ runner.temp }}/wogether-tls

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the `wogether` server command to check status, update, restart, follow logs, and uninstall. The installation directory also includes `uninstall.sh`.
+
 ## 0.2.2
 
 - Wait for saved settings before accepting edits to the room server or display name.

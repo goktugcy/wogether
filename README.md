@@ -8,6 +8,8 @@ Wogether is an independent project. Netflix and YouTube are unaffiliated with it
 
 Download the installer for your Linux server from [GitHub Releases](https://github.com/goktugcy/wogether/releases/latest) and run it with your domain. The package includes a ready-to-load Docker image. [Installation and HTTPS setup](docs/self-hosting.md#one-command-release-installer)
 
+The installer adds the `wogether` command. Run `wogether --status` to check the server, `wogether --update` to install the latest release, and `wogether --uninstall` to remove Wogether and its data. If you installed with `sudo`, use `sudo` for these commands too. [Server commands](docs/self-hosting.md#server-commands)
+
 ## Run a local room server
 
 Install Rust 1.99 or later, Node.js 24 or later, and npm. Run from the repository root on macOS or Linux.
