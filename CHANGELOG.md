@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.2.4
+
+- Keep a participant's seek forward instead of snapping back to the previous room position or the start while the server confirms it. Readiness changes no longer reject play, pause, or seek requests.
+- Move joining participants to the live room position once the server clock is known. Late Netflix seeks no longer pull the whole room back.
+- Show seeks in the room chat, such as "Guest moved playback from 12:04 to 45:30."
+
 ## 0.2.3
 
 - Add the `wogether` server command to check status, update, restart, follow logs, and uninstall. The installation directory also includes `uninstall.sh`.
