@@ -671,8 +671,10 @@ test('two watch room members exchange audio and video until their room access en
     async function openCall(page: Page) {
       await expect.poll(() => shadowNode(page, node => {
         if (node.nodeName !== 'DIV' || !node.attributes?.includes('composer-actions')) return false;
-        const [send, call] = node.children ?? [];
+        const [send, anchor] = node.children ?? [];
+        const call = anchor?.children?.[0];
         return send?.nodeName === 'BUTTON' && hasLabel(send, 'Send')
+          && anchor?.attributes?.includes('call-tooltip') === true && anchor.children?.length === 1
           && send.children?.length === 1 && send.children[0]?.nodeName.toLowerCase() === 'svg'
           && call?.nodeName === 'BUTTON' && hasLabel(call, 'Voice and video')
           && call.children?.length === 1 && call.children[0]?.nodeName.toLowerCase() === 'svg';
