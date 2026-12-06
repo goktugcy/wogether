@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.6
+
 - Serve the privacy policy at `/privacy` on every Wogether server, for store listings.
 - Prepare the store listings: platform-neutral descriptions in 10 languages, new icons from the Wogether icon set, listing images, permission justifications, and reviewer notes. `npm run store:assets` regenerates the images.
 - Set the Firefox add-on ID to `extension@wogether.live` and the homepage to wogether.live. Chrome and Edge packages no longer include Firefox-only manifest settings.
