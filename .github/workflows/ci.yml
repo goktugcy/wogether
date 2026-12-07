@@ -226,6 +226,16 @@ jobs:
             gh release create "$RELEASE_TAG" --verify-tag --title "Wogether $RELEASE_TAG" \
               --generate-notes --notes-file notes.md *.run *.zip SHA256SUMS
           fi
+      # The website reads the newest release when it builds, so a rebuild shows the new version.
+      - name: Rebuild the website
+        env:
+          SITE_DEPLOY_HOOK: ${{ secrets.SITE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$SITE_DEPLOY_HOOK" ]; then
+            echo 'No website deploy hook is configured.'
+          elif ! curl --fail --silent --show-error --retry 3 --request POST --output /dev/null "$SITE_DEPLOY_HOOK"; then
+            echo '::warning::The website deploy hook failed. Rebuild wogether.live by hand.'
+          fi
 
   stores:
     name: Extension stores

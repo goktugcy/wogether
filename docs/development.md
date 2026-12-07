@@ -49,6 +49,8 @@ Submit the first version of each store listing by hand. [Store listings](store-l
 | Microsoft Edge Add-ons | `EDGE_PRODUCT_ID`, plus `EDGE_CLIENT_ID` and `EDGE_API_KEY` from the Partner Center publish API settings |
 | Firefox Add-ons | `FIREFOX_JWT_ISSUER` and `FIREFOX_JWT_SECRET` from the AMO API keys page |
 
+The wogether.live site reads the newest release when it builds. To rebuild it after each release, add the site's deploy hook URL as the `SITE_DEPLOY_HOOK` repository secret. Without it, CI skips that step.
+
 Each store reviews new versions, which can delay updates. Chrome and Edge listings can be unlisted or hidden. Installed copies still update. Firefox receives the add-on ID `extension@wogether.live` and the sources ZIP for review. A listed Firefox add-on updates from AMO.
 
 Updating the extension clears room sessions. A downloaded update therefore waits until no tab is in a room. The new version then restores the room script in open Netflix and YouTube tabs without a page reload.
