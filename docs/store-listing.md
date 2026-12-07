@@ -6,7 +6,7 @@ This page holds what the Chrome Web Store, Microsoft Edge Add-ons, and Firefox A
 
 1. Create the developer accounts. The Chrome Web Store charges a one-time registration fee and requires 2-step verification. Microsoft Partner Center and Firefox Add-ons are free.
 2. Make the privacy policy public. Every Wogether server serves it at `/privacy`. Use that address on a public server, or publish a copy at `https://wogether.live/privacy`. See [Privacy policy](privacy.md).
-3. Prepare a test server for reviewers. Keep `WATCH_EXTENSION_ORIGINS` empty, or add each store's extension origin to it once the listing exists. Otherwise the server rejects the store builds.
+3. Run the default room server at `https://watch.wogether.live`. Reviewers and new users connect to it without setup. Keep `WATCH_EXTENSION_ORIGINS` empty, or add each store's extension origin to it once the listing exists. Otherwise the server rejects the store builds.
 4. Build the packages with `npm run zip`, `npm run zip:edge`, and `npm run zip:firefox` in `extension/`, or download them from the GitHub Release.
 5. After each store creates the listing, add its IDs and API credentials as repository secrets.
 
@@ -227,7 +227,8 @@ Watch videos together with other people in synchronized rooms: shared playback, 
 | `webNavigation` | Recognizes a Wogether invitation link when it opens in a tab, so the room opens on the right video page. The extension filters these events and records no browsing history. |
 | `scripting` | After an extension update, restores the room panel in video tabs that are already open, so rooms continue without reloading the page. |
 | Host permissions for supported streaming sites | Adds the Wogether button and room panel to the video page and reads and controls the page's video player to keep everyone in sync. |
-| Optional host permissions (`https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`) | Requested at runtime for the single room server address the user enters, so the extension can connect to it. Users run their own servers, so the address isn't known in advance. |
+| Host permission for `https://watch.wogether.live` | Connects to the default room server, which coordinates playback, chat, and presence, so rooms work right after installation. |
+| Optional host permissions (`https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`) | Requested at runtime only when the user enters another room server address, so the extension can connect to it. Users can run their own servers, so the address isn't known in advance. |
 
 **Remote code:** No. All code ships in the package.
 
@@ -242,12 +243,12 @@ Certify all three statements: the data isn't sold to third parties, isn't used o
 
 ## Edge certification notes and Firefox reviewer notes
 
-Edge has a **Notes for certification** field, and Firefox has **Notes to reviewer**. Chrome reviewers read the description and test the package. Replace `SERVER` with the address of the test server.
+Edge has a **Notes for certification** field, and Firefox has **Notes to reviewer**. Chrome reviewers read the description and test the package.
 
 ```text
-Wogether needs a room server. Test server: https://SERVER (no account needed).
+Wogether uses its default room server, https://watch.wogether.live. No account or setup is needed.
 
-1. Select the Wogether toolbar icon to open its settings. Enter the server address and a display name, select "Verify and save", and allow access to the server.
+1. Optionally select the Wogether toolbar icon to set a display name.
 2. Open a YouTube video, for example https://www.youtube.com/watch?v=jNQXAC9IVRw. Select "Wogether" next to the video's actions. The room panel opens beside the player.
 3. Select "Invite", then "Copy". Open the link in a second browser profile with the extension and choose another display name. The second profile joins the same room.
 4. Play, pause, or seek in either window, and the other follows. Try the chat, the emoji row and box, and "Take a break".

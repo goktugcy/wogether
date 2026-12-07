@@ -51,6 +51,8 @@ main() {
     trap 'exit 1' HUP INT TERM
 
     cd "$directory"
+    # Older installations have no automatic update to remove.
+    "$directory/wogether" --auto-update off >/dev/null 2>&1 || true
     tls=
     grep -Eqs '^WATCH_DOMAIN=.+$' .env && tls=1
     project=

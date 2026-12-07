@@ -3,7 +3,7 @@ import { browser } from 'wxt/browser';
 export interface Preferences { backend: string; name: string; diagnostics: boolean }
 export interface Session { backend: string; credential: string; roomId: string }
 
-export const hostedBackend = import.meta.env.WXT_HOSTED_URL?.trim() || '';
+export const hostedBackend: string = import.meta.env.WXT_HOSTED_URL ?? '';
 const sessionPrefix = 'room:';
 const sessionKey = (tab: number) => `${sessionPrefix}${tab}`;
 

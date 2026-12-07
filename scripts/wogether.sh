@@ -13,6 +13,8 @@ usage() {
         'Usage: wogether COMMAND' \
         '  --status                      Show the containers, server address, and health' \
         '  --update [vMAJOR.MINOR.PATCH] Install the latest or the given release' \
+        '  --update --idle               Install the latest release only while no one is connected' \
+        '  --auto-update [on|off]        Show or change the hourly automatic update' \
         '  --restart                     Recreate the containers and apply .env changes' \
         '  --logs                        Follow the container logs' \
         '  --uninstall [--keep-data] [--yes]' \
@@ -75,9 +77,20 @@ restart() {
     printf 'Wogether restarted.\n'
 }
 
+connections() {
+    port=$(env_value WATCH_PORT)
+    curl -fsS --max-time 10 "http://127.0.0.1:${port:-8000}/api/watch" 2>/dev/null |
+        sed -n 's/.*"connections":\([0-9]*\).*/\1/p'
+}
+
 update() {
     target=${1:-}
-    if [ -n "$target" ]; then
+    idle=
+    if [ "$target" = --idle ]; then
+        idle=1
+        target=
+        use_installation
+    elif [ -n "$target" ]; then
         printf '%s\n' "$target" | LC_ALL=C grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' ||
             fail 'Use a release version such as v0.2.3.'
     fi
@@ -91,17 +104,21 @@ update() {
         printf '%s\n' "$target" | LC_ALL=C grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' ||
             fail "No published release was found in $releases."
         if [ "$target" = "$version" ]; then
-            printf 'Wogether %s is the latest release.\n' "$version"
+            [ -n "$idle" ] || printf 'Wogether %s is the latest release.\n' "$version"
             return
         fi
     fi
+    # A server that doesn't answer has no one to disconnect.
+    if [ -n "$idle" ] && [ "$(connections)" -gt 0 ] 2>/dev/null; then return; fi
 
     package="wogether-server-$target-linux-$architecture.run"
     downloads=$(mktemp -d)
     trap 'rm -rf "$downloads"' EXIT
     trap 'exit 1' HUP INT TERM
-    printf 'Downloading Wogether %s...\n' "$target"
-    curl -fL --progress-bar --output "$downloads/$package" "$releases/download/$target/$package" ||
+    progress=--progress-bar
+    [ -t 1 ] || progress=--silent
+    printf '%s Updating Wogether %s to %s...\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$version" "$target"
+    curl -fL "$progress" --show-error --output "$downloads/$package" "$releases/download/$target/$package" ||
         fail "Could not download $package."
     curl -fsSL --output "$downloads/SHA256SUMS" "$releases/download/$target/SHA256SUMS" ||
         fail 'Could not download SHA256SUMS.'
@@ -111,6 +128,44 @@ update() {
     sh "$downloads/$package" --directory "$directory"
 }
 
+# The cron line ends with this tag, so each installation finds its own line.
+cron_lines() {
+    crontab -l 2>/dev/null | awk -v tag="# wogether-auto-update $directory" \
+        -v keep="$1" '(substr($0, length($0) - length(tag) + 1) == tag) == keep'
+}
+
+auto_update() {
+    command -v crontab >/dev/null 2>&1 || fail 'Install cron to update Wogether automatically.'
+    case "${1:-}" in
+        '')
+            if [ -n "$(cron_lines 1)" ]; then
+                printf 'Automatic updates are on. Each hour, Wogether installs a new release while no one is connected.\n'
+            else
+                printf 'Automatic updates are off. Turn them on with: wogether --auto-update on\n'
+            fi
+            ;;
+        on)
+            case "$directory" in *\'*|*%*) fail "Cron can't run Wogether from $directory." ;; esac
+            rm -f "$directory/.auto-update-off"
+            if [ -z "$(cron_lines 1)" ]; then
+                others=$(cron_lines 0)
+                minute=$(($(od -An -N1 -tu1 /dev/urandom) % 60))
+                { [ -z "$others" ] || printf '%s\n' "$others"
+                  printf "%s * * * * PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin '%s/wogether' --update --idle >>'%s/update.log' 2>&1 # wogether-auto-update %s\n" \
+                    "$minute" "$directory" "$directory" "$directory"; } | crontab -
+            fi
+            printf 'Automatic updates are on. Each hour, Wogether installs a new release while no one is connected.\n'
+            ;;
+        off)
+            touch "$directory/.auto-update-off"
+            others=$(cron_lines 0)
+            if [ -n "$others" ]; then printf '%s\n' "$others" | crontab -; else crontab -r 2>/dev/null || true; fi
+            printf 'Automatic updates are off.\n'
+            ;;
+        *) fail 'Usage: wogether --auto-update [on|off]' ;;
+    esac
+}
+
 main() {
     self=$(readlink -f "$0")
     directory=${self%/*}
@@ -118,7 +173,8 @@ main() {
     [ "$#" -eq 0 ] || shift
     case "$command" in
         --status) [ "$#" -eq 0 ] || fail 'Usage: wogether --status'; status ;;
-        --update) [ "$#" -le 1 ] || fail 'Usage: wogether --update [vMAJOR.MINOR.PATCH]'; update "$@" ;;
+        --update) [ "$#" -le 1 ] || fail 'Usage: wogether --update [vMAJOR.MINOR.PATCH | --idle]'; update "$@" ;;
+        --auto-update) [ "$#" -le 1 ] || fail 'Usage: wogether --auto-update [on|off]'; auto_update "$@" ;;
         --restart) [ "$#" -eq 0 ] || fail 'Usage: wogether --restart'; restart ;;
         --logs) [ "$#" -eq 0 ] || fail 'Usage: wogether --logs'; use_installation; compose logs --follow --tail 100 ;;
         --uninstall) exec sh "$directory/uninstall.sh" "$@" ;;

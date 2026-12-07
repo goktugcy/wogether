@@ -24,12 +24,18 @@ The installer adds a `wogether` command. When the installer runs as root, it put
 | --- | --- |
 | `wogether --status` | Show the containers, server address, and service health, and check that the server address responds |
 | `wogether --update` | Download the latest release for the server architecture, verify it against `SHA256SUMS`, and install it. Use `wogether --update v0.2.3` to install a specific release |
+| `wogether --update --idle` | Install the latest release only while no one is connected to the server |
+| `wogether --auto-update` | Show whether automatic updates are on. Add `on` or `off` to change it |
 | `wogether --restart` | Recreate the containers. Run it after editing `.env` |
 | `wogether --logs` | Follow the container logs |
 | `wogether --uninstall` | After confirmation, remove the containers, Wogether images, Docker volumes, installation directory, and command |
 | `wogether --version` | Show the installed version |
 
 An update replaces the application container while reusing `.env` and the SQLite volume. Compose runs migrations at startup. In a terminal, the update offers to change the administrator credentials. To upgrade without GitHub access from the server, run a downloaded installer with the same directory. Installations from version 0.2.2 and earlier don't include the command. Run a newer installer once to add it.
+
+### Automatic updates
+
+The installer turns on automatic updates. Every hour, a cron job runs `wogether --update --idle`. When GitHub has a newer release and no one is connected, it installs the release, so rooms in use are never interrupted. Each automatic update is logged to `update.log` in the installation directory. The job needs the `cron` package, which Debian and Ubuntu include. Pass `--no-auto-update` to the installer, or run `wogether --auto-update off`, to update only by hand. Later updates keep that choice. Installations from releases without automatic updates turn them on with their next update.
 
 `wogether --uninstall` permanently deletes rooms, history, server settings, and TLS certificates. Add `--keep-data` to keep the Docker volumes. A later installation in the same directory uses them again. Without a terminal, add `--yes` to confirm. The installation directory also contains the same removal as `uninstall.sh`.
 

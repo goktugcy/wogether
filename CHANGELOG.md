@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Use the room server at `https://watch.wogether.live` by default, so new installations open rooms without setup. Any other server can still be chosen in settings, and **Use hosted server** switches back.
+- Update the server automatically. Every hour, it installs a newer GitHub release while no one is connected. `wogether --auto-update off` or the installer's `--no-auto-update` keeps updates manual. `wogether --update --idle` runs the same check by hand.
+
 ## 0.2.6
 
 - Serve the privacy policy at `/privacy` on every Wogether server, for store listings.

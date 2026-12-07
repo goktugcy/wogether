@@ -10,6 +10,7 @@ port=
 admin_user=
 admin_password=
 generated_password=
+auto_update=1
 interactive=
 if [ -t 0 ] && [ -t 1 ]; then interactive=1; fi
 
@@ -17,12 +18,13 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 
 usage() {
     printf '%s\n' "Wogether $version for Linux $architecture" \
-        "Usage: sh $0 [--domain watch.example.com] [--admin-user NAME] [--directory PATH] [--port NUMBER]" \
+        "Usage: sh $0 [--domain watch.example.com] [--admin-user NAME] [--directory PATH] [--port NUMBER] [--no-auto-update]" \
         "Requires a running Docker Engine with Docker Compose v2." \
         "In a terminal, setup asks for the domain and the administrator username and password." \
         "Without a terminal, it uses the options and generates the administrator password." \
         "Use --domain for automatic HTTPS. The default install listens on loopback." \
         "Existing installations keep their .env and database volume." \
+        "The server installs new releases hourly while no one is connected, unless you pass --no-auto-update." \
         "Afterwards, the wogether command checks, updates, and removes the server."
 }
 
@@ -127,6 +129,7 @@ set_env() {
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --help|-h) usage; exit 0 ;;
+        --no-auto-update) auto_update=; shift ;;
         --domain|--directory|--port|--admin-user)
             [ "$#" -ge 2 ] && [ -n "$2" ] || fail "Missing value for $1"
             case "$1" in
@@ -232,6 +235,10 @@ cp "$staging/Caddyfile" "$directory/docker/Caddyfile"
 cp "$staging/compose.yaml" "$directory/compose.yaml"
 install_script wogether
 install_script uninstall.sh
+[ -n "$auto_update" ] || touch "$directory/.auto-update-off"
+if [ ! -f "$directory/.auto-update-off" ]; then
+    "$directory/wogether" --auto-update on || printf '%s\n' 'Update the server with wogether --update.' >&2
+fi
 manage="$directory/wogether"
 if link_command; then
     manage=wogether
