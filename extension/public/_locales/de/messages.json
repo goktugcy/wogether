@@ -514,5 +514,56 @@
   },
   "httpsServerRequired": {
     "message": "Gib eine HTTPS-Serveradresse ein oder für die lokale Entwicklung eine HTTP-Loopback-Adresse."
+  },
+  "privacyNoticeTitle": {
+    "message": "Bevor du loslegst"
+  },
+  "privacyNoticeIntro": {
+    "message": "Wogether synchronisiert deine Räume über einen Raumserver. Standard ist watch.wogether.live, betrieben vom Entwickler von Wogether. Wenn du einen Server speicherst oder einen Raum erstellst oder betrittst, sendet Wogether an diesen Server:"
+  },
+  "privacyNoticeName": {
+    "message": "Deinen Anzeigenamen, einen zufälligen Schlüssel, der deinen Platz im Raum hält, und ein Raumpasswort, wenn du eines festlegst oder eingibst."
+  },
+  "privacyNoticeVideo": {
+    "message": "Die Netflix- oder YouTube-Video-ID sowie deine Aktionen zum Abspielen, Pausieren, Spulen und Bereitmelden."
+  },
+  "privacyNoticeMessages": {
+    "message": "Chatnachrichten, Pausennotizen, Emoji-Reaktionen und den Tippstatus, die andere Raummitglieder sehen."
+  },
+  "privacyNoticeIp": {
+    "message": "Deine IP-Adresse, die der Server bei jeder Verbindung sieht."
+  },
+  "privacyNoticeCalls": {
+    "message": "Deine Stimme und dein Video, wenn du einem Anruf beitrittst. Sie gehen an den Anrufdienst, den der Server nutzt."
+  },
+  "privacyNoticeRetention": {
+    "message": "Der Server speichert deinen Namen und deine IP-Adresse nur, bis der Raum geschlossen wird, es sei denn, der Betreiber sperrt die Adresse wegen Missbrauchs. Danach bleiben nur anonyme Raumstatistiken. Der Chat bleibt höchstens eine Stunde im Arbeitsspeicher des Servers. Wogether hat keine Werbung, keine Analysen und kein Tracking."
+  },
+  "privacyNoticeConsent": {
+    "message": "Wähle „Zustimmen und fortfahren“, um das zu erlauben. Bis dahin verbindet sich Wogether mit keinem Server. Du kannst deine Einwilligung jederzeit in den Einstellungen widerrufen."
+  },
+  "privacyAgree": {
+    "message": "Zustimmen und fortfahren"
+  },
+  "privacyPolicy": {
+    "message": "Datenschutzerklärung"
+  },
+  "privacyHeading": {
+    "message": "Datenschutz"
+  },
+  "privacySummary": {
+    "message": "Raumserver speichern deinen Namen und deine IP-Adresse nur, bis der Raum geschlossen wird."
+  },
+  "privacyRequest": {
+    "message": "Wenn du sehen oder löschen lassen willst, was ein Server über dich speichert, wende dich an seinen Betreiber. Für watch.wogether.live schreib an privacy@wogether.live."
+  },
+  "privacyWithdraw": {
+    "message": "Einwilligung widerrufen"
+  },
+  "privacyWithdrawn": {
+    "message": "Einwilligung widerrufen. Wogether hat die in deinen Tabs geöffneten Räume verlassen und verbindet sich mit keinem Server, bis du erneut zustimmst."
+  },
+  "acceptPrivacyFirst": {
+    "message": "Öffne zuerst die Einstellungen und stimme dem Datenschutzhinweis zu."
   }
 }

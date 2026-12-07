@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { browser } from 'wxt/browser';
 import { credential, errorText, frame, invitation, mediaUrl, normalizeBackend, openSocket, serverEvent, VERSION } from '../../network';
-import { hostedBackend, preferences, savePreferences, saveSession } from '../../storage';
+import {
+  hostedBackend, preferences, privacyAccepted, privacyPolicyUrl, savePreferences, saveSession, setPrivacyConsent,
+} from '../../storage';
 import { LanguagePicker, usePageLanguage } from '../../components/language';
 import { translate as t } from '../../i18n';
 import './options.css';
@@ -27,6 +29,7 @@ function Options() {
   const [diagnostics, setDiagnostics] = useState(false);
   const [link, setLink] = useState(initialInvite);
   const [initializing, setInitializing] = useState(true);
+  const [consented, setConsented] = useState(false);
   const [setupInvite, setSetupInvite] = useState<Invitation>();
   const [protectedInvite, setProtectedInvite] = useState<Invitation>();
   const [password, setPassword] = useState('');
@@ -35,6 +38,15 @@ function Options() {
 
   useEffect(() => {
     if (location.hash) history.replaceState(null, '', location.pathname);
+    void privacyAccepted().then(accepted => {
+      setConsented(accepted);
+      if (accepted) begin();
+      else setInitializing(false);
+    });
+  }, [initialInvite]);
+
+  // Loads the settings and follows an invitation the page was opened with. Runs only after consent.
+  function begin() {
     void preferences().then(async value => {
       setBackend(value.backend);
       setName(value.name);
@@ -64,7 +76,23 @@ function Options() {
       setStatus(error instanceof Error ? error.message : t('joinFailed'));
       setInitializing(false);
     });
-  }, [initialInvite]);
+  }
+
+  async function agree() {
+    setBusy(true);
+    await setPrivacyConsent(true);
+    setBusy(false);
+    setStatus('');
+    setConsented(true);
+    setInitializing(true);
+    begin();
+  }
+
+  async function withdraw() {
+    await setPrivacyConsent(false);
+    setConsented(false);
+    setStatus(t('privacyWithdrawn'));
+  }
 
   function showJoinError(error: unknown, invite?: Invitation) {
     if (error instanceof RoomPasswordError) setProtectedInvite(invite);
@@ -115,6 +143,16 @@ function Options() {
     <p role="status">{t(initialInvite ? 'joiningRoom' : 'loadingSettings')}</p>
   </main>;
 
+  if (!consented) return <main>
+    <header>
+      <h1 className="wordmark"><img src="/logo.svg" alt="" width="44" height="44" />{t('watchTogether')}</h1>
+    </header>
+    <LanguagePicker />
+    <PrivacyNotice busy={busy} onAgree={() => void agree()} />
+    <p role="status" className="status">{status}</p>
+    <footer>{t('independentNotice')}</footer>
+  </main>;
+
   return <main>
     <header>
       <h1 className="wordmark"><img src="/logo.svg" alt="" width="44" height="44" />{t('watchTogether')}</h1>
@@ -141,9 +179,28 @@ function Options() {
       <label className="check"><input type="checkbox" checked={diagnostics} onChange={event => setDiagnostics(event.target.checked)} /> {t('showDiagnostics')}</label>
       <button disabled={busy || !name.trim()}>{t('verifyAndSave')}</button>
     </form>}
+    {!protectedInvite && !setupInvite && <section className="panel" aria-labelledby="privacy-heading">
+      <h2 id="privacy-heading">{t('privacyHeading')}</h2>
+      <p>{t('privacySummary')} {t('privacyRequest')}</p>
+      <a href={privacyPolicyUrl} target="_blank" rel="noopener">{t('privacyPolicy')}</a>
+      <button type="button" className="secondary" onClick={() => void withdraw()}>{t('privacyWithdraw')}</button>
+    </section>}
     <p role="status" className="status">{status}</p>
     <footer>{t('independentNotice')}</footer>
   </main>;
+}
+
+function PrivacyNotice({ busy, onAgree }: { busy: boolean; onAgree: () => void }) {
+  const items = ['privacyNoticeName', 'privacyNoticeVideo', 'privacyNoticeMessages', 'privacyNoticeIp', 'privacyNoticeCalls'] as const;
+  return <section className="panel" aria-labelledby="privacy-notice-title">
+    <h2 id="privacy-notice-title">{t('privacyNoticeTitle')}</h2>
+    <p>{t('privacyNoticeIntro')}</p>
+    <ul>{items.map(item => <li key={item}>{t(item)}</li>)}</ul>
+    <p>{t('privacyNoticeRetention')}</p>
+    <p>{t('privacyNoticeConsent')}</p>
+    <a href={privacyPolicyUrl} target="_blank" rel="noopener">{t('privacyPolicy')}</a>
+    <button type="button" disabled={busy} onClick={onAgree}>{t('privacyAgree')}</button>
+  </section>;
 }
 
 async function requestAccess(origin: string) {

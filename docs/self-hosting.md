@@ -7,7 +7,7 @@ Use one Laravel Rust process per deployment and one persistent SQLite volume. We
 Download the Linux amd64 or arm64 installer from the [GitHub Release](https://github.com/goktugcy/wogether/releases/latest) and copy it to your server. Install Docker Engine and Docker Compose v2 on the server. The installer carries the Wogether image, so the server needs no GitHub access or container registry login to load it. Compare the file with the release's `SHA256SUMS` when verifying a download.
 
 ```sh
-sh ./wogether-server-v0.2.7-linux-amd64.run --domain watch.example.com
+sh ./wogether-server-v0.2.8-linux-amd64.run --domain watch.example.com
 ```
 
 Substitute the release filename and hostname. For public HTTPS, point that hostname to the server and allow TCP ports 80 and 443. The installer starts Caddy for certificates and proxying. Leave out `--domain` to listen at `http://127.0.0.1:8000` for local testing or an existing proxy. The installer accepts `--port` for the loopback port and `--directory` for the install path. It defaults to `${XDG_DATA_HOME:-$HOME/.local/share}/wogether`.

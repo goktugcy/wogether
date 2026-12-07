@@ -969,7 +969,11 @@ async fn the_operator_can_moderate_active_connections_and_review_archived_watch_
         .await
         .assert_ok()
         .assert_see("Kapalı")
-        .assert_see("Banned guest")
+        .assert_see("Anonim katılımcı")
+        .assert_dont_see("Room host")
+        .assert_dont_see("Banned guest")
+        .assert_dont_see("203.0.113.9")
+        .assert_dont_see("198.51.100.4")
         .assert_see("jNQXAC9IVRw")
         .assert_see("1 sn")
         .assert_dont_see("1 sa");
@@ -977,7 +981,7 @@ async fn the_operator_can_moderate_active_connections_and_review_archived_watch_
         .with_cookies_from(&login)
         .await
         .assert_ok()
-        .assert_see(&detail);
+        .assert_dont_see(&detail);
 }
 
 #[tokio::test]

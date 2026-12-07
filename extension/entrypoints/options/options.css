@@ -14,7 +14,7 @@ h1 { margin: 0; font-size: clamp(2.15rem, 6vw, 3.1rem); letter-spacing: -.06em; 
 h2 { margin: 0; font-size: 1.12rem; letter-spacing: -.02em; }
 p, footer { color: #bbb2d1; }
 header p { margin: .55rem 0 0; }
-form {
+form, .panel {
   display: grid; justify-items: start; gap: .9rem;
   background: #201c30; border: 1px solid #463e5c; border-radius: 16px;
   padding: 1.2rem; margin-top: 1rem; box-shadow: 0 10px 28px #08051140;
@@ -32,4 +32,7 @@ button.secondary:hover:not(:disabled) { background: #504465; }
 button:disabled { opacity: .6; cursor: default; }
 :focus-visible { outline: 2px solid #dfd2ff; outline-offset: 3px; }
 .status { min-height: 1.5em; overflow-wrap: anywhere; }
+.panel p, .panel ul { margin: 0; }
+.panel ul { display: grid; gap: .35rem; padding-left: 1.2rem; color: #bbb2d1; }
+a { color: #d1c1ff; }
 footer { margin-top: 1.5rem; font-size: .85rem; }

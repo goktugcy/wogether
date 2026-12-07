@@ -29,7 +29,13 @@ export default defineConfig({
           // AMO binds this ID to the listing permanently.
           id: 'extension@wogether.live',
           strict_min_version: '142.0',
-          data_collection_permissions: { required: ['personalCommunications', 'browsingActivity', 'websiteActivity', 'personallyIdentifyingInfo'] },
+          // Keep this in step with the privacy notice and docs/store-listing.md. The IP address is declared as location.
+          data_collection_permissions: {
+            required: [
+              'personallyIdentifyingInfo', 'authenticationInfo', 'personalCommunications', 'locationInfo',
+              'browsingActivity', 'websiteActivity', 'websiteContent',
+            ],
+          },
         },
       },
     },

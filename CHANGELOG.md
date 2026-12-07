@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.2.8
+
+- Show a privacy notice after installation, in all 10 languages. Wogether contacts no room server until you select **Agree and continue**. The settings page links to the privacy policy, explains how to ask for access or deletion, and offers **Withdraw consent**, which leaves your open rooms.
+- Keep participant names and IP addresses only while a room is open. Closed room history keeps anonymous entries, and the server clears names and addresses from rooms that earlier versions recorded.
+- Stop reporting playback drift from the extension. Servers still accept it from older versions.
+- Declare the Firefox data categories for authentication, location (IP address), and website content.
+- Rewrite the privacy policy for the official and self-hosted servers, with retention, GDPR and KVKK rights, and the Chrome Web Store Limited Use statement.
+
 ## 0.2.7
 
 - Use the room server at `https://watch.wogether.live` by default, so new installations open rooms without setup. Any other server can still be chosen in settings, and **Use hosted server** switches back.

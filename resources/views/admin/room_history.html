@@ -3,7 +3,7 @@
 {% block title %}Oda geçmişi{% endblock %}
 {% block breadcrumb %}<a href="/admin/history">Geçmiş</a><span aria-hidden="true">/</span><span>Oda geçmişi</span>{% endblock %}
 {% block content %}
-<div class="page-heading"><div><h1>Oda geçmişi</h1><p>Oda kayıtları son etkinlikten itibaren {{ retention }} gün saklanır.</p></div></div>
+<div class="page-heading"><div><h1>Oda geçmişi</h1><p>Oda kayıtları son etkinlikten itibaren {{ retention }} gün saklanır. Oda kapandığında katılımcı adları ve IP adresleri silinir.</p></div></div>
 {% with history_tab = "rooms" %}{% include "admin.history_tabs" %}{% endwith %}
 <section class="section" aria-labelledby="room-history-title">
   <div class="section-head"><h2 id="room-history-title">Oda kayıtları</h2></div>

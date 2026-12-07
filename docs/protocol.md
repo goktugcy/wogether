@@ -23,7 +23,7 @@ Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a t
 | `chat`, `typing` | Send plain-text chat or temporary typing status |
 | `react` | Show one emoji, such as `🍿` or `👍🏽`, at a random position for members of the room |
 | `schedule_break`, `start_break`, `end_break`, `cancel_break` | Set and manage a shared break. The planner or the host can start, end, or cancel it |
-| `drift` | Report observed signed playback drift in milliseconds |
+| `drift` | Report observed signed playback drift in milliseconds. Accepted from older clients; the current extension doesn't send it. |
 
 `welcome` identifies the authenticated participant and delivers a room snapshot and recent history. `state` replaces the room snapshot, subject to its monotonically increasing serial. `ack` matches the command ID. `chat` delivers a message with a server-generated message ID and timestamp. `invite` carries a private token and expiry. `error` has an optional command ID and stable code. `closed` ends membership on the current connection. `pong` echoes the client timestamp and supplies server epoch time.
 

@@ -17,6 +17,21 @@ export async function savePreferences(value: Preferences) {
   await browser.storage.local.set({ preferences: value });
 }
 
+export const privacyPolicyUrl = 'https://wogether.live/privacy/';
+// Raise this when the privacy notice changes enough that everyone must agree to it again.
+const privacyNoticeVersion = 1;
+export const privacyConsentKey = 'privacyConsent';
+
+export async function privacyAccepted() {
+  const consent = (await browser.storage.local.get(privacyConsentKey))[privacyConsentKey] as { version?: number } | undefined;
+  return consent?.version === privacyNoticeVersion;
+}
+
+export async function setPrivacyConsent(accepted: boolean) {
+  if (accepted) await browser.storage.local.set({ [privacyConsentKey]: { version: privacyNoticeVersion } });
+  else await browser.storage.local.remove(privacyConsentKey);
+}
+
 export async function tabSession(tab: number): Promise<Session | undefined> {
   const key = sessionKey(tab);
   return (await browser.storage.session.get(key))[key] as Session | undefined;

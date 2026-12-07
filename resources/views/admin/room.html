@@ -27,7 +27,7 @@
   <div class="scroll" tabindex="0" role="region" aria-label="Katılımcı listesi">
   <table><thead><tr><th scope="col">Katılımcı</th><th scope="col">IP adresi</th><th scope="col">Durum</th><th scope="col">Katılma / Son bağlantı (UTC)</th><th scope="col">Bağlı / İzledi</th>{% if room.open %}<th scope="col" class="table-actions">İşlemler</th>{% endif %}</tr></thead>
     <tbody>{% for member in participants %}<tr>
-      <td><span class="stack"><strong>{{ member.name }}</strong><code>{{ member.id }}</code>{% if member.host %}<small>Oda sahibi</small>{% endif %}</span></td>
+      <td><span class="stack"><strong>{% if member.name %}{{ member.name }}{% else %}Anonim katılımcı{% endif %}</strong><code>{{ member.id }}</code>{% if member.host %}<small>Oda sahibi</small>{% endif %}</span></td>
       <td>{% if member.ip %}<a href="/admin/{% if room.open %}rooms{% else %}history/rooms{% endif %}?ip={{ member.ip }}">{{ member.ip }}</a>{% else %}—{% endif %}</td>
       <td><span class="badge{% if member.connected %} live{% endif %}"><span class="dot"></span>{% if member.connected %}{{ member.readiness }}{% else %}Çevrimdışı{% endif %}</span></td>
       <td><span class="stack"><span>{{ member.joined }}</span><small>{{ member.seen }}</small></span></td>

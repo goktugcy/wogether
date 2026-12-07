@@ -514,5 +514,56 @@
   },
   "httpsServerRequired": {
     "message": "HTTPS のサーバーアドレスを入力してください。ローカル開発では HTTP のループバック アドレスも使えます。"
+  },
+  "privacyNoticeTitle": {
+    "message": "はじめる前に"
+  },
+  "privacyNoticeIntro": {
+    "message": "Wogether はルームサーバーを通じてルームを同期します。既定のサーバーは、Wogether の開発者が運営する watch.wogether.live です。サーバーを保存したとき、またはルームを作成・参加したときに、Wogether はそのサーバーへ次の情報を送信します。"
+  },
+  "privacyNoticeName": {
+    "message": "表示名、ルーム内の参加枠を保つためのランダムなキー、設定または入力したルームパスワード。"
+  },
+  "privacyNoticeVideo": {
+    "message": "Netflix または YouTube の動画 ID と、再生・一時停止・シーク・準備完了の操作。"
+  },
+  "privacyNoticeMessages": {
+    "message": "ルームの他のメンバーに表示されるチャットメッセージ、休憩メモ、絵文字リアクション、入力中の状態。"
+  },
+  "privacyNoticeIp": {
+    "message": "サーバーが接続のたびに受け取る IP アドレス。"
+  },
+  "privacyNoticeCalls": {
+    "message": "通話に参加したときの音声と映像。サーバーが使う通話サービスに送信されます。"
+  },
+  "privacyNoticeRetention": {
+    "message": "サーバーは、運営者が不正利用を理由にアドレスをブロックしない限り、ルームが閉じるまでしか名前と IP アドレスを保存しません。その後は匿名のルーム統計だけが残ります。チャットはサーバーのメモリに最長 1 時間だけ保持されます。Wogether には広告、分析、トラッキングはありません。"
+  },
+  "privacyNoticeConsent": {
+    "message": "許可するには「同意して続行」を選択してください。それまで Wogether はどのサーバーにも接続しません。同意はいつでも設定で取り消せます。"
+  },
+  "privacyAgree": {
+    "message": "同意して続行"
+  },
+  "privacyPolicy": {
+    "message": "プライバシーポリシー"
+  },
+  "privacyHeading": {
+    "message": "プライバシー"
+  },
+  "privacySummary": {
+    "message": "ルームサーバーは、ルームが閉じるまでしか名前と IP アドレスを保存しません。"
+  },
+  "privacyRequest": {
+    "message": "サーバーが保存している自分の情報を確認または削除するには、その運営者に連絡してください。watch.wogether.live については privacy@wogether.live までメールしてください。"
+  },
+  "privacyWithdraw": {
+    "message": "同意を取り消す"
+  },
+  "privacyWithdrawn": {
+    "message": "同意を取り消しました。Wogether はタブで開いていたルームから退出し、再び同意するまでどのサーバーにも接続しません。"
+  },
+  "acceptPrivacyFirst": {
+    "message": "まず設定を開いて、プライバシーに関するお知らせに同意してください。"
   }
 }

@@ -416,5 +416,56 @@
   },
   "httpsServerRequired": {
     "message": "Enter an HTTPS server address, or an HTTP loopback address for local development."
+  },
+  "privacyNoticeTitle": {
+    "message": "Before you start"
+  },
+  "privacyNoticeIntro": {
+    "message": "Wogether syncs your rooms through a room server. The default is watch.wogether.live, run by the Wogether developer. When you save a server, or create or join a room, Wogether sends that server:"
+  },
+  "privacyNoticeName": {
+    "message": "Your display name, a random key that keeps your place in the room, and a room password when you set or enter one."
+  },
+  "privacyNoticeVideo": {
+    "message": "The Netflix or YouTube video ID, and your play, pause, seek, and readiness actions."
+  },
+  "privacyNoticeMessages": {
+    "message": "Chat messages, break notes, emoji reactions, and typing status, which other room members see."
+  },
+  "privacyNoticeIp": {
+    "message": "Your IP address, which the server sees with every connection."
+  },
+  "privacyNoticeCalls": {
+    "message": "Your voice and video when you join a call, which go to the call service the server uses."
+  },
+  "privacyNoticeRetention": {
+    "message": "The server keeps your name and IP address only until the room closes, unless its operator blocks the address for abuse. After that, it keeps only anonymous room statistics. Chat stays in server memory for one hour at most. Wogether has no ads, analytics, or tracking."
+  },
+  "privacyNoticeConsent": {
+    "message": "Select Agree and continue to allow this. Until then, Wogether doesn’t contact any server. You can withdraw consent in Settings at any time."
+  },
+  "privacyAgree": {
+    "message": "Agree and continue"
+  },
+  "privacyPolicy": {
+    "message": "Privacy policy"
+  },
+  "privacyHeading": {
+    "message": "Privacy"
+  },
+  "privacySummary": {
+    "message": "Room servers keep your name and IP address only until the room closes."
+  },
+  "privacyRequest": {
+    "message": "To see or delete what a server keeps about you, contact its operator. For watch.wogether.live, write to privacy@wogether.live."
+  },
+  "privacyWithdraw": {
+    "message": "Withdraw consent"
+  },
+  "privacyWithdrawn": {
+    "message": "Consent withdrawn. Wogether left the rooms open in your tabs and won’t contact a server until you agree again."
+  },
+  "acceptPrivacyFirst": {
+    "message": "Open Settings and agree to the privacy notice first."
   }
 }

@@ -39,7 +39,6 @@ export class Synchronizer {
   private timer?: ReturnType<typeof setInterval>;
   private scheduled?: ReturnType<typeof setTimeout>;
   private nextSeek = 0;
-  private lastDrift = 0;
   private appliedRevision = -1;
   private reported?: Readiness;
   private reportedMedia?: Media;
@@ -242,10 +241,6 @@ export class Synchronizer {
       });
     } else if (moving && !start) {
       this.schedule();
-    }
-    if (start && now - this.lastDrift > 15_000) {
-      this.lastDrift = now;
-      this.send({ type: 'drift', milliseconds: Math.round(Math.max(-30_000, Math.min(30_000, drift * 1000))) });
     }
   }
 

@@ -514,5 +514,56 @@
   },
   "httpsServerRequired": {
     "message": "Inserisci un indirizzo server HTTPS oppure, per lo sviluppo locale, un indirizzo HTTP di loopback."
+  },
+  "privacyNoticeTitle": {
+    "message": "Prima di iniziare"
+  },
+  "privacyNoticeIntro": {
+    "message": "Wogether sincronizza le tue stanze tramite un server delle stanze. Quello predefinito è watch.wogether.live, gestito dallo sviluppatore di Wogether. Quando salvi un server, o crei una stanza o entri in una stanza, Wogether invia a quel server:"
+  },
+  "privacyNoticeName": {
+    "message": "Il tuo nome visualizzato, una chiave casuale che conserva il tuo posto nella stanza e la password della stanza quando la imposti o la inserisci."
+  },
+  "privacyNoticeVideo": {
+    "message": "L’ID del video di Netflix o YouTube e le tue azioni di riproduzione, pausa, spostamento e disponibilità."
+  },
+  "privacyNoticeMessages": {
+    "message": "Messaggi della chat, note delle pause, reazioni emoji e lo stato di digitazione, visibili agli altri membri della stanza."
+  },
+  "privacyNoticeIp": {
+    "message": "Il tuo indirizzo IP, che il server vede a ogni connessione."
+  },
+  "privacyNoticeCalls": {
+    "message": "La tua voce e il tuo video quando partecipi a una chiamata, che vanno al servizio di chiamata usato dal server."
+  },
+  "privacyNoticeRetention": {
+    "message": "Il server conserva il tuo nome e il tuo indirizzo IP solo fino alla chiusura della stanza, a meno che il gestore non blocchi l’indirizzo per abuso. Dopo, conserva solo statistiche anonime della stanza. La chat resta nella memoria del server per un’ora al massimo. Wogether non ha pubblicità, analisi né tracciamento."
+  },
+  "privacyNoticeConsent": {
+    "message": "Seleziona Accetta e continua per consentirlo. Fino ad allora, Wogether non si connette a nessun server. Puoi revocare il consenso nelle impostazioni in qualsiasi momento."
+  },
+  "privacyAgree": {
+    "message": "Accetta e continua"
+  },
+  "privacyPolicy": {
+    "message": "Informativa sulla privacy"
+  },
+  "privacyHeading": {
+    "message": "Privacy"
+  },
+  "privacySummary": {
+    "message": "I server delle stanze conservano il tuo nome e il tuo indirizzo IP solo fino alla chiusura della stanza."
+  },
+  "privacyRequest": {
+    "message": "Per vedere o eliminare ciò che un server conserva su di te, contatta il suo gestore. Per watch.wogether.live, scrivi a privacy@wogether.live."
+  },
+  "privacyWithdraw": {
+    "message": "Revoca il consenso"
+  },
+  "privacyWithdrawn": {
+    "message": "Consenso revocato. Wogether è uscito dalle stanze aperte nelle tue schede e non si connetterà a nessun server finché non accetterai di nuovo."
+  },
+  "acceptPrivacyFirst": {
+    "message": "Apri prima le impostazioni e accetta l’informativa sulla privacy."
   }
 }

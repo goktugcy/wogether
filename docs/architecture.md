@@ -18,6 +18,6 @@ The host can transfer ownership, remove participants, revoke invitations, change
 
 The extension grants permission to the selected room server after explicit interaction. The socket verifies extension origins, protocol version, credentials, and roles. The room service bounds concurrent sockets, room capacity, frame size, outgoing queues, retransmissions, chat retention, and send rate. Plain-text rendering and validation limit content injection. HTTPS and WSS terminate at the deployment edge.
 
-The capability response exposes aggregate connections, rooms, WebSocket read errors, reconnections, buffering events, and absolute drift. The extension’s diagnostics setting adds RTT and revision to the room panel. Logs omit chat, raw credentials, and invitation tokens.
+The capability response exposes aggregate connections, rooms, WebSocket read errors, reconnections, buffering events, and the absolute drift that older extensions report. The extension’s diagnostics setting adds RTT and revision to the room panel. Logs omit IP addresses, query strings, chat, raw credentials, and invitation tokens. When a room closes, its history keeps no participant names or IP addresses. See [Privacy](privacy.md).
 
 Latency and drift depend on network conditions, browser throttling, the streaming player, and advertisement behavior. See [measured results](testing.md#measurements).

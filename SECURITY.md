@@ -1,7 +1,35 @@
 # Security policy
 
-This project handles bearer invitation links, short-lived guest credentials, and room chat. If you find a security issue, contact the repository maintainer privately and include the affected version and impact. Use GitHub private vulnerability reporting once the repository enables it. Omit invitation links, chat contents, and session credentials from public reports.
+## Supported versions
 
-Deploy over HTTPS, keep dependencies current, and restrict the backend’s public ingress through a reverse proxy as appropriate. Configure `WATCH_EXTENSION_ORIGINS` when the install origins are known. Rotate an exposed invitation through room settings. Alert the operator if SQLite storage or the application key is exposed.
+Security fixes go into the latest release of the extension and the server. Store installations and servers with automatic updates enabled receive them without any action.
 
-The extension scope covers normal playback controls. It does not handle streaming account credentials, cookies, DRM keys, or media streams. See [Privacy](docs/privacy.md).
+## Reporting a vulnerability
+
+Report vulnerabilities privately through GitHub: open the repository's **Security** tab and select **Report a vulnerability**. If you can't use GitHub, email privacy@wogether.live with "Security" in the subject.
+
+Include the affected version, the steps to reproduce, and the impact. Leave invitation links, room credentials, chat contents, IP addresses, and other personal data out of the report. Use placeholders instead. Don't open public issues for vulnerabilities, and don't test against rooms or data that belong to other people.
+
+You'll get a reply as soon as possible, usually within a week. Once a fix is released, the advisory credits you unless you prefer otherwise.
+
+## Scope
+
+In scope: the browser extension, the room server, the administration panel, the installer and update scripts, and the official server at watch.wogether.live. Out of scope: Netflix, YouTube, and other streaming services, self-hosted servers run by other people, and LiveKit itself.
+
+## How Wogether protects data
+
+- The extension connects to room servers only over HTTPS and secure WebSockets. Plain HTTP is accepted only for loopback addresses during development. The default proxy enables HTTP Strict Transport Security.
+- The server accepts room connections only from Wogether extension origins that use the Wogether WebSocket subprotocol.
+- Room credentials and invitation tokens are random 256-bit values. The server stores only their SHA-256 hashes. Room passwords are stored as bcrypt hashes, and password attempts are rate limited.
+- The administration panel requires an operator password of 16 to 72 bytes, limits login attempts, and protects its forms against cross-site request forgery. It never shows chat, room passwords, or credentials.
+- Request logs record no IP addresses, query strings, chat, credentials, or invitation tokens.
+- Participant names and IP addresses are removed when a room closes. Chat stays in memory only.
+- LiveKit join credentials are scoped to one room and one participant and expire after 75 seconds.
+
+See [Privacy](docs/privacy.md) for the full data inventory.
+
+## Operating a server
+
+Deploy over HTTPS, keep the server updated, and expose the backend only through the reverse proxy. Set `WATCH_EXTENSION_ORIGINS` when the extension origins are known. Use a long, unique admin password. To revoke an exposed invitation, issue a new one in the room settings. If the SQLite data or the application key is exposed, rotate the admin password and the application key, and tell the affected users as the law requires.
+
+The extension works only with normal playback controls. It never handles streaming account credentials, cookies, DRM keys, or media streams.

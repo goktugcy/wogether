@@ -514,5 +514,56 @@
   },
   "httpsServerRequired": {
     "message": "Digite um endereço de servidor HTTPS ou, para desenvolvimento local, um endereço HTTP de loopback."
+  },
+  "privacyNoticeTitle": {
+    "message": "Antes de começar"
+  },
+  "privacyNoticeIntro": {
+    "message": "O Wogether sincroniza suas salas por meio de um servidor de salas. O padrão é watch.wogether.live, mantido pelo desenvolvedor do Wogether. Quando você salva um servidor, ou cria ou entra em uma sala, o Wogether envia a esse servidor:"
+  },
+  "privacyNoticeName": {
+    "message": "Seu nome de exibição, uma chave aleatória que mantém seu lugar na sala e a senha da sala quando você a define ou digita."
+  },
+  "privacyNoticeVideo": {
+    "message": "O ID do vídeo da Netflix ou do YouTube e suas ações de reproduzir, pausar, avançar ou voltar e ficar pronto."
+  },
+  "privacyNoticeMessages": {
+    "message": "Mensagens do chat, notas de pausa, reações com emoji e o status de digitação, que os outros membros da sala veem."
+  },
+  "privacyNoticeIp": {
+    "message": "Seu endereço IP, que o servidor vê em cada conexão."
+  },
+  "privacyNoticeCalls": {
+    "message": "Sua voz e seu vídeo quando você entra em uma chamada, que vão para o serviço de chamadas usado pelo servidor."
+  },
+  "privacyNoticeRetention": {
+    "message": "O servidor guarda seu nome e seu endereço IP apenas até a sala ser fechada, a menos que o operador bloqueie o endereço por abuso. Depois disso, guarda apenas estatísticas anônimas da sala. O chat fica na memória do servidor por no máximo uma hora. O Wogether não tem anúncios, análises nem rastreamento."
+  },
+  "privacyNoticeConsent": {
+    "message": "Selecione Concordar e continuar para permitir. Até lá, o Wogether não se conecta a nenhum servidor. Você pode retirar o consentimento nas configurações a qualquer momento."
+  },
+  "privacyAgree": {
+    "message": "Concordar e continuar"
+  },
+  "privacyPolicy": {
+    "message": "Política de privacidade"
+  },
+  "privacyHeading": {
+    "message": "Privacidade"
+  },
+  "privacySummary": {
+    "message": "Os servidores de salas guardam seu nome e seu endereço IP apenas até a sala ser fechada."
+  },
+  "privacyRequest": {
+    "message": "Para ver ou excluir o que um servidor guarda sobre você, fale com o operador dele. Para watch.wogether.live, escreva para privacy@wogether.live."
+  },
+  "privacyWithdraw": {
+    "message": "Retirar consentimento"
+  },
+  "privacyWithdrawn": {
+    "message": "Consentimento retirado. O Wogether saiu das salas abertas nas suas abas e não vai se conectar a nenhum servidor até você concordar de novo."
+  },
+  "acceptPrivacyFirst": {
+    "message": "Abra as configurações e aceite o aviso de privacidade primeiro."
   }
 }

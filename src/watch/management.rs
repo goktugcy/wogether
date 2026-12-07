@@ -90,6 +90,14 @@ pub struct ParticipantHistory {
     pub connected: bool,
 }
 
+impl ParticipantHistory {
+    /// A closed room keeps how long each participant watched, but not who they were.
+    pub(super) fn forget(&mut self) {
+        self.name.clear();
+        self.ip = None;
+    }
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct RoomRecord {
     pub id: String,
@@ -203,6 +211,31 @@ pub(super) async fn write_history(
     )
     .delete()
     .await?;
+    Ok(())
+}
+
+/// Removes names and IP addresses from rooms that aren't open, including records that predate this rule or a room
+/// whose checkpoint was lost.
+pub(super) async fn forget_closed_participants(storage: &AnyConnection, open: &[String]) -> laravel::Result<()> {
+    let rows = db::query!(storage, "SELECT record FROM watch_room_history WHERE EXISTS (SELECT 1 FROM json_each(record, '$.participants') WHERE json_extract(value, '$.ip') IS NOT NULL OR json_extract(value, '$.name') != '')").select().await?;
+    for row in rows {
+        let value: String = row.try_get("record")?;
+        let Ok(mut record) = serde_json::from_str::<RoomRecord>(&value) else {
+            continue;
+        };
+        if open.contains(&record.id) {
+            continue;
+        }
+        record.participants.iter_mut().for_each(ParticipantHistory::forget);
+        let id = &record.id;
+        let value = serde_json::to_string(&record).expect("room history serializes");
+        db::query!(
+            storage,
+            "UPDATE watch_room_history SET record = {value} WHERE id = {id}"
+        )
+        .update()
+        .await?;
+    }
     Ok(())
 }
 

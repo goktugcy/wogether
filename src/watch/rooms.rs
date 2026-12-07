@@ -216,6 +216,8 @@ impl Rooms {
             room.serial += 1;
             rooms.rooms.lock().unwrap().insert(room.id.clone(), room);
         }
+        let open = rooms.rooms.lock().unwrap().keys().cloned().collect::<Vec<_>>();
+        management::forget_closed_participants(&storage, &open).await?;
         Ok(rooms)
     }
 
@@ -998,6 +1000,7 @@ impl Room {
         if closed.is_some() {
             for guest in &mut participants {
                 guest.connected = false;
+                guest.forget();
             }
         }
         RoomRecord {

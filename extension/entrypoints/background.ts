@@ -3,7 +3,7 @@ import type { ScriptPublicPath } from 'wxt/utils/inject-script';
 import type { Command, Media } from '../protocol/generated';
 import { credential, invitation, mediaFromUrl, normalizeBackend } from '../network';
 import { RoomConnection } from '../room-connection';
-import { hasRoomSessions, preferences, saveSession, tabSession } from '../storage';
+import { hasRoomSessions, preferences, privacyAccepted, privacyConsentKey, saveSession, tabSession } from '../storage';
 import { CallWindows } from '../call-windows';
 
 export type Control = Exclude<Command, { type: 'create' | 'join' | 'resume' | 'ping' | 'call_access' }>;
@@ -51,13 +51,15 @@ export default defineBackground(() => {
   browser.storage.onChanged.addListener((_changes, area) => {
     if (area === 'session') void applyUpdate();
   });
+  const optionsUrl = browser.runtime.getURL('/options.html');
   browser.runtime.onInstalled.addListener(({ reason }) => {
     if (reason === 'update') void restoreOpenPages();
+    // The privacy notice must be seen and accepted before Wogether contacts a room server.
+    if (reason === 'install') void browser.tabs.create({ url: optionsUrl });
   });
 
   const pendingPlayback = new Map<number, number>();
   const openingInvitations = new Set<number>();
-  const optionsUrl = browser.runtime.getURL('/options.html');
   const calls = new CallWindows();
 
   async function openInvitation(tab: number, url: string) {
@@ -158,8 +160,12 @@ export default defineBackground(() => {
       if (connection || media?.platform !== platform) return;
       pendingPlayback.delete(tab);
       const revision = ++generation;
-      void preferences().then(async ({ backend, name }) => {
+      void Promise.all([preferences(), privacyAccepted()]).then(async ([{ backend, name }, accepted]) => {
         if (!alive || revision !== generation) return;
+        if (!accepted) {
+          port.postMessage({ kind: 'connection', status: 'idle', message: 'acceptPrivacyFirst' });
+          return;
+        }
         try {
           const origin = normalizeBackend(backend);
           if (!await browser.permissions.contains({ origins: [`${origin}/*`] })) throw new Error();
@@ -178,13 +184,19 @@ export default defineBackground(() => {
       return true;
     };
 
-    void tabSession(tab).then(session => {
+    void Promise.all([tabSession(tab), privacyAccepted()]).then(([session, accepted]) => {
       if (!alive || generation !== 0) return;
-      if (session) connect(session.backend, { type: 'resume', credential: session.credential, room_id: session.roomId });
+      if (session && accepted) connect(session.backend, { type: 'resume', credential: session.credential, room_id: session.roomId });
       else if (!followPlayback(mediaFromUrl(url), 0)) port.postMessage({ kind: 'connection', status: 'idle' });
     });
+    // Withdrawing consent leaves the room, as if the participant had selected Leave.
+    const onConsentChange = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+      if (area === 'local' && privacyConsentKey in changes && !changes[privacyConsentKey]?.newValue) connection?.send({ type: 'leave' });
+    };
+    browser.storage.onChanged.addListener(onConsentChange);
     port.onDisconnect.addListener(() => {
       alive = false;
+      browser.storage.onChanged.removeListener(onConsentChange);
       calls.suspend(tab, port);
       connection?.stop();
     });

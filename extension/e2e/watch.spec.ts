@@ -129,7 +129,7 @@ function extensionButton(page: Page, name: string, clicks?: number) {
   return clickShadowElement(page, node => node.nodeName === 'BUTTON' && !!(hasText(node, name) || hasLabel(node, name)), name, clicks);
 }
 
-async function setup(grantBackend = true, fakeMedia = false) {
+async function setup(grantBackend = true, fakeMedia = false, consent = true) {
   const directory = await mkdtemp(join(tmpdir(), 'watch-chromium-'));
   const bundle = join(directory, 'extension');
   await cp(resolve('.output', BUNDLE), bundle, { recursive: true });
@@ -149,11 +149,14 @@ async function setup(grantBackend = true, fakeMedia = false) {
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 9_000 });
   // Keep label assertions in English whatever the platform language is.
-  await worker.evaluate(async () => {
+  await worker.evaluate(async consent => {
     const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
-    await chrome.storage.local.set({ language: 'en' });
-  });
+    await chrome.storage.local.set({ language: 'en', ...consent && { privacyConsent: { version: 1 } } });
+  }, consent);
   const options = new URL('/options.html', worker.url()).href;
+  // Installing opens the privacy notice. Most tests begin after the participant has agreed to it.
+  await expect.poll(() => context.pages().some(page => page.url() === options)).toBe(true);
+  if (consent) await Promise.all(context.pages().filter(page => page.url() === options).map(page => page.close()));
   return {
     context, options, worker,
     close: async () => { await context.close(); await rm(directory, { recursive: true }); },
@@ -206,6 +209,43 @@ async function configureHost(context: BrowserContext, options: string, name = 'H
   await expect(settings.getByRole('status')).toHaveText('Server verified. Settings saved.');
   await settings.close();
 }
+
+test('a fresh install asks for privacy consent before Wogether contacts a room server', async () => {
+  const { context, options, worker, close } = await setup(true, false, false);
+  try {
+    await fixture(context);
+    const settings = context.pages().find(page => page.url() === options)!;
+    await expect(settings.getByRole('heading', { name: 'Before you start' })).toBeVisible();
+    await expect(settings.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', 'https://wogether.live/privacy/');
+    await expect(settings.getByLabel('Server address')).toHaveCount(0);
+
+    const video = await context.newPage();
+    await video.goto(VIDEO);
+    await extensionButton(video, 'Wogether');
+    await expect.poll(() => shadowNode(video, node => !!hasText(node, 'Open Settings and agree to the privacy notice first.'))).toBeTruthy();
+    expect(await shadowNode(video, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Play room'))).toBeUndefined();
+
+    await settings.getByRole('button', { name: 'Agree and continue' }).click();
+    await settings.getByLabel('Display name').fill('Host');
+    await settings.getByLabel('Server address').fill(BACKEND);
+    await settings.getByRole('button', { name: 'Verify and save' }).click();
+    await expect(settings.getByRole('status')).toHaveText('Server verified. Settings saved.');
+
+    await extensionButton(video, 'Wogether');
+    await expect.poll(() => shadowNode(video, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Play room'))).toBeTruthy();
+
+    await settings.getByRole('button', { name: 'Withdraw consent' }).click();
+    await expect(settings.getByRole('status')).toHaveText(
+      'Consent withdrawn. Wogether left the rooms open in your tabs and won’t contact a server until you agree again.',
+    );
+    await expect(settings.getByRole('heading', { name: 'Before you start' })).toBeVisible();
+    await expect.poll(() => shadowNode(video, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Play room'))).toBeUndefined();
+    await expect.poll(() => worker.evaluate(async () => {
+      const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
+      return Object.keys(await chrome.storage.session.get(null)).filter(key => key.startsWith('room:'));
+    })).toEqual([]);
+  } finally { await close(); }
+});
 
 test('options wait for saved preferences before accepting edits', async () => {
   const { context, options, close } = await setup();

@@ -514,5 +514,56 @@
   },
   "httpsServerRequired": {
     "message": "请输入 HTTPS 服务器地址。本地开发时也可以使用 HTTP 回环地址。"
+  },
+  "privacyNoticeTitle": {
+    "message": "开始之前"
+  },
+  "privacyNoticeIntro": {
+    "message": "Wogether 通过房间服务器同步你的房间。默认服务器是由 Wogether 开发者运营的 watch.wogether.live。当你保存服务器、创建房间或加入房间时，Wogether 会向该服务器发送："
+  },
+  "privacyNoticeName": {
+    "message": "你的显示名称、一个用于保留你在房间中位置的随机密钥，以及你设置或输入的房间密码。"
+  },
+  "privacyNoticeVideo": {
+    "message": "Netflix 或 YouTube 视频 ID，以及你的播放、暂停、跳转和准备就绪操作。"
+  },
+  "privacyNoticeMessages": {
+    "message": "聊天消息、休息备注、表情反应和输入状态，房间中的其他成员都能看到。"
+  },
+  "privacyNoticeIp": {
+    "message": "你的 IP 地址，服务器在每次连接时都能看到。"
+  },
+  "privacyNoticeCalls": {
+    "message": "你加入通话时的语音和视频，会发送到服务器使用的通话服务。"
+  },
+  "privacyNoticeRetention": {
+    "message": "服务器只在房间关闭前保存你的名称和 IP 地址，除非运营者因滥用行为封禁该地址。房间关闭后只保留匿名的房间统计数据。聊天内容最多在服务器内存中保留一小时。Wogether 没有广告、分析或跟踪。"
+  },
+  "privacyNoticeConsent": {
+    "message": "选择“同意并继续”即表示允许。在此之前，Wogether 不会连接任何服务器。你可以随时在设置中撤回同意。"
+  },
+  "privacyAgree": {
+    "message": "同意并继续"
+  },
+  "privacyPolicy": {
+    "message": "隐私政策"
+  },
+  "privacyHeading": {
+    "message": "隐私"
+  },
+  "privacySummary": {
+    "message": "房间服务器只在房间关闭前保存你的名称和 IP 地址。"
+  },
+  "privacyRequest": {
+    "message": "如需查看或删除服务器保存的你的信息，请联系其运营者。对于 watch.wogether.live，请发送邮件至 privacy@wogether.live。"
+  },
+  "privacyWithdraw": {
+    "message": "撤回同意"
+  },
+  "privacyWithdrawn": {
+    "message": "已撤回同意。Wogether 已离开你标签页中打开的房间，在你再次同意前不会连接任何服务器。"
+  },
+  "acceptPrivacyFirst": {
+    "message": "请先打开设置并同意隐私声明。"
   }
 }

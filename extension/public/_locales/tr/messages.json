@@ -416,5 +416,56 @@
   },
   "httpsServerRequired": {
     "message": "HTTPS bir sunucu adresi gir. Yerel geliştirme için HTTP loopback adresi de kullanabilirsin."
+  },
+  "privacyNoticeTitle": {
+    "message": "Başlamadan önce"
+  },
+  "privacyNoticeIntro": {
+    "message": "Wogether odalarını bir oda sunucusu üzerinden eşitler. Varsayılan sunucu, Wogether geliştiricisinin işlettiği watch.wogether.live’dır. Bir sunucuyu kaydettiğinde ya da oda oluşturduğunda veya bir odaya katıldığında Wogether bu sunucuya şunları gönderir:"
+  },
+  "privacyNoticeName": {
+    "message": "Görünen adın, odadaki yerini koruyan rastgele bir anahtar ve belirlediğin ya da girdiğin oda şifresi."
+  },
+  "privacyNoticeVideo": {
+    "message": "Netflix veya YouTube video kimliği ile oynatma, duraklatma, sarma ve hazır olma işlemlerin."
+  },
+  "privacyNoticeMessages": {
+    "message": "Odadaki diğer kişilerin gördüğü sohbet mesajları, mola notları, emoji tepkileri ve yazıyor durumu."
+  },
+  "privacyNoticeIp": {
+    "message": "Sunucunun her bağlantıda gördüğü IP adresin."
+  },
+  "privacyNoticeCalls": {
+    "message": "Bir görüşmeye katıldığında, sunucunun kullandığı görüşme hizmetine giden sesin ve görüntün."
+  },
+  "privacyNoticeRetention": {
+    "message": "Sunucu adını ve IP adresini yalnızca oda kapanana kadar saklar; işletmecisi bu adresi kötüye kullanım nedeniyle engellerse engel kaldırılana kadar saklanır. Oda kapandıktan sonra yalnızca anonim oda istatistikleri kalır. Sohbet en fazla bir saat sunucu belleğinde tutulur. Wogether’da reklam, analiz veya izleme yoktur."
+  },
+  "privacyNoticeConsent": {
+    "message": "İzin vermek için Kabul et ve devam et’i seç. O zamana kadar Wogether hiçbir sunucuya bağlanmaz. İznini istediğin zaman Ayarlar’dan geri alabilirsin."
+  },
+  "privacyAgree": {
+    "message": "Kabul et ve devam et"
+  },
+  "privacyPolicy": {
+    "message": "Gizlilik politikası"
+  },
+  "privacyHeading": {
+    "message": "Gizlilik"
+  },
+  "privacySummary": {
+    "message": "Oda sunucuları adını ve IP adresini yalnızca oda kapanana kadar saklar."
+  },
+  "privacyRequest": {
+    "message": "Bir sunucunun senin hakkında sakladıklarını görmek veya sildirmek için işletmecisiyle iletişime geç. watch.wogether.live için privacy@wogether.live adresine yaz."
+  },
+  "privacyWithdraw": {
+    "message": "İzni geri al"
+  },
+  "privacyWithdrawn": {
+    "message": "İzin geri alındı. Wogether sekmelerinde açık olan odalardan ayrıldı ve yeniden kabul edene kadar hiçbir sunucuya bağlanmayacak."
+  },
+  "acceptPrivacyFirst": {
+    "message": "Önce Ayarlar’ı açıp gizlilik bildirimini kabul et."
   }
 }
