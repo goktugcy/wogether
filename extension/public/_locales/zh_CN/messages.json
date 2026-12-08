@@ -408,7 +408,7 @@
     "message": "无法连接到房间服务器。请检查地址后重试。"
   },
   "authorizeServerFirst": {
-    "message": "请先打开设置并授权你的房间服务器。"
+    "message": "请先打开设置并设置你的房间服务器。"
   },
   "openSupportedVideo": {
     "message": "打开受支持的视频即可创建房间。"
@@ -473,8 +473,14 @@
   "optionsTagline": {
     "message": "在私密的同步房间里一起观看。"
   },
-  "useHostedServer": {
-    "message": "使用托管服务器"
+  "serverHint": {
+    "message": "Wogether 需要一个房间服务器：你自己的，或别人与你共享的。邀请链接会自动为你填写地址。"
+  },
+  "toggleRoomPanel": {
+    "message": "显示或隐藏房间面板"
+  },
+  "supportCoffee": {
+    "message": "请我喝杯咖啡"
   },
   "showDiagnostics": {
     "message": "在房间内显示连接诊断"
@@ -519,7 +525,7 @@
     "message": "开始之前"
   },
   "privacyNoticeIntro": {
-    "message": "Wogether 通过房间服务器同步你的房间。默认服务器是由 Wogether 开发者运营的 watch.wogether.live。当你保存服务器、创建房间或加入房间时，Wogether 会向该服务器发送："
+    "message": "Wogether 没有自己的服务器，也没有默认服务器。你的房间运行在你选择的房间服务器上，由你或你信任的人运营，并由该运营者对这些数据负责。当你保存服务器、创建房间或加入房间时，Wogether 会向该服务器发送："
   },
   "privacyNoticeName": {
     "message": "你的显示名称、一个用于保留你在房间中位置的随机密钥，以及你设置或输入的房间密码。"
@@ -555,7 +561,7 @@
     "message": "房间服务器只在房间关闭前保存你的名称和 IP 地址。"
   },
   "privacyRequest": {
-    "message": "如需查看或删除服务器保存的你的信息，请联系其运营者。对于 watch.wogether.live，请发送邮件至 privacy@wogether.live。"
+    "message": "如需查看或删除服务器保存的你的信息，请联系其运营者，通常就是向你提供服务器地址或邀请的人。"
   },
   "privacyWithdraw": {
     "message": "撤回同意"

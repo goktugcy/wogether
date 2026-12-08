@@ -3,14 +3,13 @@ import { browser } from 'wxt/browser';
 export interface Preferences { backend: string; name: string; diagnostics: boolean }
 export interface Session { backend: string; credential: string; roomId: string }
 
-export const hostedBackend: string = import.meta.env.WXT_HOSTED_URL ?? '';
 const sessionPrefix = 'room:';
 const sessionKey = (tab: number) => `${sessionPrefix}${tab}`;
 
 export async function preferences(): Promise<Preferences & { savedBackend?: string }> {
   const data = await browser.storage.local.get('preferences');
   const saved = data.preferences as Partial<Preferences> | undefined;
-  return { backend: hostedBackend, name: 'Guest', diagnostics: false, ...saved, savedBackend: saved?.backend };
+  return { backend: '', name: 'Guest', diagnostics: false, ...saved, savedBackend: saved?.backend };
 }
 
 export async function savePreferences(value: Preferences) {
@@ -19,7 +18,7 @@ export async function savePreferences(value: Preferences) {
 
 export const privacyPolicyUrl = 'https://wogether.live/privacy/';
 // Raise this when the privacy notice changes enough that everyone must agree to it again.
-const privacyNoticeVersion = 1;
+const privacyNoticeVersion = 2;
 export const privacyConsentKey = 'privacyConsent';
 
 export async function privacyAccepted() {

@@ -2,11 +2,13 @@
 
 The privacy policy is published at `https://wogether.live/privacy/`. Every Wogether server also serves it at `/privacy`. The source is [resources/views/privacy.html](../resources/views/privacy.html), and the website keeps a copy in `src/pages/privacy.astro`. Change both together and give them a new effective date.
 
-The policy, the extension's privacy notice, `data_collection_permissions` in [extension/wxt.config.ts](../extension/wxt.config.ts), and the answers in [Store listings](store-listing.md#privacy-disclosures) must describe the same behavior. When the extension starts sending something new, update all four. Then raise `privacyNoticeVersion` in [extension/storage.ts](../extension/storage.ts) so that everyone agrees again.
+Wogether is self-hosted. The extension ships without a room server. It connects only to the server the user enters or an invitation names, and only after the user grants access to it. The developer runs no public server, and neither the extension nor the server software sends anything to the developer. Each server's operator is responsible for its data. A default server, or any reporting to the developer, would make the policy, the notice, and the store answers wrong. Don't add either without rewriting them first.
+
+The policy, the extension's privacy notice, `data_collection_permissions` in [extension/wxt.config.ts](../extension/wxt.config.ts), and the answers in [Store listings](store-listing.md#privacy-disclosures) must describe the same behavior. When the extension starts sending something new, or the party responsible for the data changes, update all four. Then raise `privacyNoticeVersion` in [extension/storage.ts](../extension/storage.ts) so that everyone agrees again.
 
 ## Consent in the extension
 
-After installation, the extension opens its settings page, which shows only the privacy notice until the user selects **Agree and continue**. The background script checks for that agreement before it creates or resumes a room, and the settings page checks it before it verifies a server or follows an invitation. Without agreement, the extension makes no network requests to room servers.
+After installation, the extension opens its settings page, which shows only the privacy notice until the user selects **Agree and continue**. The notice says that Wogether has no server of its own and that the operator of the chosen server is responsible for the data. After agreement, the user enters a room server address or follows an invitation. Until then, the extension contacts no server. The toolbar popup also shows only a link to the settings until the user agrees. The background script checks for agreement before it creates or resumes a room, and the settings page checks it before it verifies a server or follows an invitation.
 
 **Withdraw consent** in the settings deletes the agreement. Every open room tab then sends `leave`, and the extension stops contacting servers until the user agrees again. The notice and settings strings are in all ten `messages.json` catalogs.
 
@@ -29,24 +31,28 @@ When a room closes, the server removes participant names and IP addresses from i
 
 The extension no longer reports playback drift. The server still accepts `drift` from older extensions and adds it only to an aggregate counter.
 
-## Operating the official server
+## Running a server
 
-These practices keep the policy accurate for watch.wogether.live:
+The operator of a server decides who uses it and is responsible for its data. The `/privacy` page describes the software's defaults and sends people to the operator, but it doesn't name you. Where data protection law applies, such as the GDPR or the KVKK, give the people who use your server your own notice with your name and contact details, and describe any changes to retention, logging, backups, or the call service.
 
-- In the admin panel's **Sunucu ayarları**, keep **Oda geçmişi saklama** at 30 days and **Sohbet saklama** at 900 seconds or less, or update the policy first.
-- Don't add proxy access logs, and don't raise `WATCH_LOG_LEVEL` above `info` in production.
+These practices keep a server in line with the policy:
+
+- Choose **Oda geçmişi saklama** and **Sohbet saklama** in the admin panel's **Sunucu ayarları**, and state them in your notice.
+- Don't add proxy access logs, and don't raise `WATCH_LOG_LEVEL` above `info` in production. If you do, tell your users.
 - If you keep backups or VPS snapshots, replace them on a schedule, because they contain the checkpoints of rooms that were open at the time.
 - Ban IP addresses only to stop abuse, and remove bans you no longer need.
 
+A server you run for store reviewers makes you its operator. Turn off **Yeni oda oluşturma**, or stop the server, while no review is pending.
+
 ### Answering privacy requests
 
-Requests to `privacy@wogether.live` should arrive within 30 days. Wogether has no accounts, so ask for the room or invitation link, the approximate time, the display name, and the IP address the person used.
+Answer within the time the law sets, such as one month under the GDPR or 30 days under the KVKK. Wogether has no accounts, so ask for the room or invitation link, the approximate time, the display name, and the IP address the person used.
 
 - **Open room:** open the room in the admin panel, or search **Odalar** by IP address. You can show the person what is stored and remove them from the room. Their name and IP address are deleted when the room closes, or right away if you close the room.
 - **Closed room:** the history holds no names or IP addresses, so nothing can be linked to the person. Say so in your answer.
 - **IP ban:** find the address under **IP engelleri**. Remove the ban if it is no longer needed, or explain why it stays.
 - **Call data:** the LiveKit service keeps its own logs. Check them, or forward the request if a provider runs it.
 
-## Self-hosted servers
+## The developer's contact address
 
-The operator of a self-hosted server is responsible for its data. The `/privacy` page describes the official server and names its contact address. Publish your own policy with your contact details, or change `resources/views/privacy.html` and build the server yourself. Describe any changes to retention, logging, backups, or the call service.
+`privacy@wogether.live` answers questions about the extension, the server software, and the policy. The developer has no access to other people's servers. Send requests about a server's data to its operator.

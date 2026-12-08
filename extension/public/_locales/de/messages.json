@@ -408,7 +408,7 @@
     "message": "Keine Verbindung zum Raumserver. Prüfe die Adresse und versuche es erneut."
   },
   "authorizeServerFirst": {
-    "message": "Öffne zuerst die Einstellungen und erlaube den Zugriff auf deinen Raumserver."
+    "message": "Öffne zuerst die Einstellungen und richte deinen Raumserver ein."
   },
   "openSupportedVideo": {
     "message": "Öffne ein unterstütztes Video, um einen Raum zu erstellen."
@@ -473,8 +473,14 @@
   "optionsTagline": {
     "message": "Gemeinsam schauen in privaten, synchronisierten Räumen."
   },
-  "useHostedServer": {
-    "message": "Gehosteten Server verwenden"
+  "serverHint": {
+    "message": "Wogether braucht einen Raumserver: deinen eigenen oder einen, den jemand mit dir teilt. Ein Einladungslink trägt die Adresse für dich ein."
+  },
+  "toggleRoomPanel": {
+    "message": "Raumpanel ein- oder ausblenden"
+  },
+  "supportCoffee": {
+    "message": "Spendier mir einen Kaffee"
   },
   "showDiagnostics": {
     "message": "Verbindungsdiagnose in Räumen anzeigen"
@@ -519,7 +525,7 @@
     "message": "Bevor du loslegst"
   },
   "privacyNoticeIntro": {
-    "message": "Wogether synchronisiert deine Räume über einen Raumserver. Standard ist watch.wogether.live, betrieben vom Entwickler von Wogether. Wenn du einen Server speicherst oder einen Raum erstellst oder betrittst, sendet Wogether an diesen Server:"
+    "message": "Wogether hat keinen eigenen Server und keinen Standardserver. Deine Räume laufen auf einem Raumserver deiner Wahl, den du oder jemand, dem du vertraust, betreibt. Für die Daten ist dieser Betreiber verantwortlich. Wenn du einen Server speicherst oder einen Raum erstellst oder betrittst, sendet Wogether an diesen Server:"
   },
   "privacyNoticeName": {
     "message": "Deinen Anzeigenamen, einen zufälligen Schlüssel, der deinen Platz im Raum hält, und ein Raumpasswort, wenn du eines festlegst oder eingibst."
@@ -555,7 +561,7 @@
     "message": "Raumserver speichern deinen Namen und deine IP-Adresse nur, bis der Raum geschlossen wird."
   },
   "privacyRequest": {
-    "message": "Wenn du sehen oder löschen lassen willst, was ein Server über dich speichert, wende dich an seinen Betreiber. Für watch.wogether.live schreib an privacy@wogether.live."
+    "message": "Wenn du sehen oder löschen lassen willst, was ein Server über dich speichert, wende dich an seinen Betreiber. Das ist meist die Person, die dir die Serveradresse oder die Einladung gegeben hat."
   },
   "privacyWithdraw": {
     "message": "Einwilligung widerrufen"

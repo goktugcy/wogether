@@ -35,7 +35,7 @@ The suite starts a temporary Laravel application on loopback port 8787, uses SQL
 
 ## Packaging
 
-Run `npm run zip`, `npm run zip:edge`, and `npm run zip:firefox`. The ZIP files appear in `.output/`. Packages use `https://watch.wogether.live` as the default room server and grant it access at installation. An operator can build with `WXT_HOSTED_URL=https://watch.example.com` to ship another default. Users can still enter any server in the extension settings. The manually triggered packaging workflow creates downloadable CI artifacts.
+Run `npm run zip`, `npm run zip:edge`, and `npm run zip:firefox`. The ZIP files appear in `.output/`. Packages contain no room server address. Users enter their own server in the extension settings or follow an invitation, and the browser grants access to that server only. The manually triggered packaging workflow creates downloadable CI artifacts.
 
 ## Store releases and updates
 

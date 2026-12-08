@@ -408,7 +408,7 @@
     "message": "ルームサーバーに接続できません。アドレスを確認してもう一度お試しください。"
   },
   "authorizeServerFirst": {
-    "message": "まず設定を開いて、ルームサーバーへのアクセスを許可してください。"
+    "message": "まず設定を開いて、ルームサーバーを設定してください。"
   },
   "openSupportedVideo": {
     "message": "ルームを作成するには、対応する動画を開いてください。"
@@ -473,8 +473,14 @@
   "optionsTagline": {
     "message": "プライベートな同期ルームで一緒に視聴。"
   },
-  "useHostedServer": {
-    "message": "ホスト型サーバーを使う"
+  "serverHint": {
+    "message": "Wogether にはルームサーバーが必要です。自分のサーバーか、共有されたサーバーを使ってください。招待リンクを開くと、アドレスが自動で入力されます。"
+  },
+  "toggleRoomPanel": {
+    "message": "ルームパネルの表示を切り替える"
+  },
+  "supportCoffee": {
+    "message": "コーヒーをおごる"
   },
   "showDiagnostics": {
     "message": "ルーム内に接続診断を表示"
@@ -519,7 +525,7 @@
     "message": "はじめる前に"
   },
   "privacyNoticeIntro": {
-    "message": "Wogether はルームサーバーを通じてルームを同期します。既定のサーバーは、Wogether の開発者が運営する watch.wogether.live です。サーバーを保存したとき、またはルームを作成・参加したときに、Wogether はそのサーバーへ次の情報を送信します。"
+    "message": "Wogether には独自のサーバーも既定のサーバーもありません。ルームは、あなたが選んだルームサーバーで動作します。そのサーバーはあなた自身か信頼できる人が運営し、データについてはその運営者が責任を負います。サーバーを保存したとき、またはルームを作成・参加したときに、Wogether はそのサーバーへ次の情報を送信します。"
   },
   "privacyNoticeName": {
     "message": "表示名、ルーム内の参加枠を保つためのランダムなキー、設定または入力したルームパスワード。"
@@ -555,7 +561,7 @@
     "message": "ルームサーバーは、ルームが閉じるまでしか名前と IP アドレスを保存しません。"
   },
   "privacyRequest": {
-    "message": "サーバーが保存している自分の情報を確認または削除するには、その運営者に連絡してください。watch.wogether.live については privacy@wogether.live までメールしてください。"
+    "message": "サーバーが保存している自分の情報を確認または削除するには、その運営者に連絡してください。通常は、サーバーのアドレスや招待を送ってくれた人です。"
   },
   "privacyWithdraw": {
     "message": "同意を取り消す"

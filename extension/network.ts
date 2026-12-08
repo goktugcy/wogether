@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser';
 import type { ClientFrame, Command, ErrorCode, Event, Media } from './protocol/generated';
 import { translate as t, type MessageKey } from './i18n';
 import { reactionText } from './reactions';
@@ -29,6 +30,20 @@ export function normalizeBackend(value: string): string {
     throw new Error(t('httpsServerRequired'));
   }
   return url.origin;
+}
+
+export async function requestAccess(origin: string) {
+  const allowed = await browser.permissions.request({ origins: [`${origin}/*`] });
+  if (!allowed) throw new Error(t('permissionDeclined'));
+}
+
+export async function verifyServer(origin: string) {
+  const response = await fetch(`${origin}/api/watch`, {
+    credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(6000),
+  });
+  const service = await response.json();
+  if (!response.ok || !['wogether', 'watch-together'].includes(service?.service) || service.version !== VERSION
+      || service.websocket_path !== '/api/watch/socket') throw new Error(t('unsupportedServer'));
 }
 
 export function invitation(value: string): { backend: string; token: string } {

@@ -88,19 +88,6 @@ export default defineBackground(() => {
   browser.webNavigation.onCommitted.addListener(onInvitationNavigation, inviteFilter);
   browser.webNavigation.onReferenceFragmentUpdated.addListener(onInvitationNavigation, inviteFilter);
 
-  browser.action.onClicked.addListener(async tab => {
-    if (tab.id !== undefined && tab.url && invitationAddress(tab.url)) {
-      await openInvitation(tab.id, tab.url).catch(() => { /* The invitation tab may have closed. */ });
-      return;
-    }
-
-    if (tab.id !== undefined && tab.url && ['https://www.netflix.com', 'https://www.youtube.com'].includes(new URL(tab.url).origin)) {
-      try {
-        if (await browser.tabs.sendMessage(tab.id, 'toggle-room-panel') === true) return;
-      } catch { /* The video page may not have connected yet. */ }
-    }
-    void browser.tabs.create({ url: optionsUrl });
-  });
   browser.tabs.onRemoved.addListener(tab => {
     pendingPlayback.delete(tab);
     calls.end(tab);

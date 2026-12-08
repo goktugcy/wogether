@@ -310,7 +310,7 @@
     "message": "Oda sunucusuna bağlanılamadı. Adresi kontrol edip tekrar dene."
   },
   "authorizeServerFirst": {
-    "message": "Önce Ayarlar’ı açıp oda sunucuna izin ver."
+    "message": "Önce Ayarlar’ı açıp oda sunucunu ayarla."
   },
   "openSupportedVideo": {
     "message": "Oda oluşturmak için desteklenen bir video aç."
@@ -375,8 +375,14 @@
   "optionsTagline": {
     "message": "Özel, eşzamanlı odalarda birlikte izleyin."
   },
-  "useHostedServer": {
-    "message": "Barındırılan sunucuyu kullan"
+  "serverHint": {
+    "message": "Wogether için bir oda sunucusu gerekir: kendi sunucun ya da birinin seninle paylaştığı bir sunucu. Davet bağlantısı adresi senin için doldurur."
+  },
+  "toggleRoomPanel": {
+    "message": "Oda panelini göster veya gizle"
+  },
+  "supportCoffee": {
+    "message": "Bana bir kahve ısmarla"
   },
   "showDiagnostics": {
     "message": "Odalarda bağlantı tanılamasını göster"
@@ -421,7 +427,7 @@
     "message": "Başlamadan önce"
   },
   "privacyNoticeIntro": {
-    "message": "Wogether odalarını bir oda sunucusu üzerinden eşitler. Varsayılan sunucu, Wogether geliştiricisinin işlettiği watch.wogether.live’dır. Bir sunucuyu kaydettiğinde ya da oda oluşturduğunda veya bir odaya katıldığında Wogether bu sunucuya şunları gönderir:"
+    "message": "Wogether’ın kendi sunucusu ya da varsayılan bir sunucusu yoktur. Odaların, senin ya da güvendiğin birinin işlettiği, kendi seçtiğin bir oda sunucusunda çalışır. Verilerden o sunucunun işletmecisi sorumludur. Bir sunucuyu kaydettiğinde ya da oda oluşturduğunda veya bir odaya katıldığında Wogether bu sunucuya şunları gönderir:"
   },
   "privacyNoticeName": {
     "message": "Görünen adın, odadaki yerini koruyan rastgele bir anahtar ve belirlediğin ya da girdiğin oda şifresi."
@@ -457,7 +463,7 @@
     "message": "Oda sunucuları adını ve IP adresini yalnızca oda kapanana kadar saklar."
   },
   "privacyRequest": {
-    "message": "Bir sunucunun senin hakkında sakladıklarını görmek veya sildirmek için işletmecisiyle iletişime geç. watch.wogether.live için privacy@wogether.live adresine yaz."
+    "message": "Bir sunucunun senin hakkında sakladıklarını görmek veya sildirmek için işletmecisiyle iletişime geç. Bu genellikle sana sunucu adresini veya daveti veren kişidir."
   },
   "privacyWithdraw": {
     "message": "İzni geri al"

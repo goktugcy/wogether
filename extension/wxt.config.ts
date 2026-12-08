@@ -1,14 +1,10 @@
 import { defineConfig } from 'wxt';
 
-// Builds can set WXT_HOSTED_URL to ship another default room server.
-const hostedServer = () => new URL(process.env.WXT_HOSTED_URL?.trim() || 'https://watch.wogether.live').origin;
-
 export default defineConfig({
   manifestVersion: 3,
   modules: ['@wxt-dev/module-react'],
   // Store listing images aren't part of the extension's source code.
   zip: { excludeSources: ['store-assets/**'] },
-  vite: () => ({ define: { 'import.meta.env.WXT_HOSTED_URL': JSON.stringify(hostedServer()) } }),
   manifest: ({ browser }) => ({
     name: '__MSG_extensionName__',
     description: '__MSG_extensionDescription__',
@@ -19,8 +15,8 @@ export default defineConfig({
     minimum_chrome_version: '116',
     permissions: ['storage', 'activeTab', 'webNavigation', 'scripting'],
     // The content scripts already carry these sites' warning. Granting them lets an update restore open video tabs.
-    // Granting the default room server lets a new installation open a room without visiting settings.
-    host_permissions: ['https://www.netflix.com/*', 'https://www.youtube.com/*', `${hostedServer()}/*`],
+    host_permissions: ['https://www.netflix.com/*', 'https://www.youtube.com/*'],
+    // Wogether ships without a room server. Each user grants the one server they choose.
     optional_host_permissions: ['https://*/*', 'http://localhost/*', 'http://127.0.0.1/*'],
     web_accessible_resources: [{ resources: ['logo.svg'], matches: ['https://www.netflix.com/*', 'https://www.youtube.com/*'] }],
     ...browser === 'firefox' && {

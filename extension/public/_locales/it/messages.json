@@ -408,7 +408,7 @@
     "message": "Impossibile connettersi al server delle stanze. Controlla l’indirizzo e riprova."
   },
   "authorizeServerFirst": {
-    "message": "Apri prima le impostazioni e autorizza il tuo server delle stanze."
+    "message": "Apri prima le impostazioni e configura il tuo server delle stanze."
   },
   "openSupportedVideo": {
     "message": "Apri un video supportato per creare una stanza."
@@ -473,8 +473,14 @@
   "optionsTagline": {
     "message": "Guarda insieme in stanze private e sincronizzate."
   },
-  "useHostedServer": {
-    "message": "Usa il server ospitato"
+  "serverHint": {
+    "message": "Wogether ha bisogno di un server delle stanze: il tuo o uno che qualcuno condivide con te. Un link di invito inserisce l’indirizzo per te."
+  },
+  "toggleRoomPanel": {
+    "message": "Mostra o nascondi il pannello della stanza"
+  },
+  "supportCoffee": {
+    "message": "Offrimi un caffè"
   },
   "showDiagnostics": {
     "message": "Mostra la diagnostica di connessione nelle stanze"
@@ -519,7 +525,7 @@
     "message": "Prima di iniziare"
   },
   "privacyNoticeIntro": {
-    "message": "Wogether sincronizza le tue stanze tramite un server delle stanze. Quello predefinito è watch.wogether.live, gestito dallo sviluppatore di Wogether. Quando salvi un server, o crei una stanza o entri in una stanza, Wogether invia a quel server:"
+    "message": "Wogether non ha un server proprio né un server predefinito. Le tue stanze funzionano su un server delle stanze che scegli tu, gestito da te o da qualcuno di cui ti fidi. Quel gestore è responsabile dei dati. Quando salvi un server, o crei una stanza o entri in una stanza, Wogether invia a quel server:"
   },
   "privacyNoticeName": {
     "message": "Il tuo nome visualizzato, una chiave casuale che conserva il tuo posto nella stanza e la password della stanza quando la imposti o la inserisci."
@@ -555,7 +561,7 @@
     "message": "I server delle stanze conservano il tuo nome e il tuo indirizzo IP solo fino alla chiusura della stanza."
   },
   "privacyRequest": {
-    "message": "Per vedere o eliminare ciò che un server conserva su di te, contatta il suo gestore. Per watch.wogether.live, scrivi a privacy@wogether.live."
+    "message": "Per vedere o eliminare ciò che un server conserva su di te, contatta il suo gestore. Di solito è la persona che ti ha dato l’indirizzo del server o l’invito."
   },
   "privacyWithdraw": {
     "message": "Revoca il consenso"

@@ -32,7 +32,7 @@ button.secondary:hover:not(:disabled) { background: #504465; }
 button:disabled { opacity: .6; cursor: default; }
 :focus-visible { outline: 2px solid #dfd2ff; outline-offset: 3px; }
 .status { min-height: 1.5em; overflow-wrap: anywhere; }
-.panel p, .panel ul { margin: 0; }
+form p, .panel p, .panel ul { margin: 0; }
 .panel ul { display: grid; gap: .35rem; padding-left: 1.2rem; color: #bbb2d1; }
 a { color: #d1c1ff; }
 footer { margin-top: 1.5rem; font-size: .85rem; }

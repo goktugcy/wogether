@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { browser } from 'wxt/browser';
-import { credential, errorText, frame, invitation, mediaUrl, normalizeBackend, openSocket, serverEvent, VERSION } from '../../network';
 import {
-  hostedBackend, preferences, privacyAccepted, privacyPolicyUrl, savePreferences, saveSession, setPrivacyConsent,
+  credential, errorText, frame, invitation, mediaUrl, normalizeBackend, openSocket, requestAccess, serverEvent, verifyServer,
+} from '../../network';
+import {
+  preferences, privacyAccepted, privacyPolicyUrl, savePreferences, saveSession, setPrivacyConsent,
 } from '../../storage';
 import { LanguagePicker, usePageLanguage } from '../../components/language';
 import { translate as t } from '../../i18n';
@@ -173,9 +175,9 @@ function Options() {
     </form>}
     {!protectedInvite && <form onSubmit={save}>
       <h2>{t('roomServer')}</h2>
+      {!setupInvite && <p>{t('serverHint')}</p>}
       <label>{t('serverAddress')}<input type="url" required readOnly={!!setupInvite} placeholder="https://watch.example.com"
         value={backend} onChange={event => setBackend(event.target.value)} /></label>
-      {!setupInvite && hostedBackend && <button type="button" className="secondary" onClick={() => setBackend(hostedBackend)}>{t('useHostedServer')}</button>}
       <label className="check"><input type="checkbox" checked={diagnostics} onChange={event => setDiagnostics(event.target.checked)} /> {t('showDiagnostics')}</label>
       <button disabled={busy || !name.trim()}>{t('verifyAndSave')}</button>
     </form>}
@@ -201,20 +203,6 @@ function PrivacyNotice({ busy, onAgree }: { busy: boolean; onAgree: () => void }
     <a href={privacyPolicyUrl} target="_blank" rel="noopener">{t('privacyPolicy')}</a>
     <button type="button" disabled={busy} onClick={onAgree}>{t('privacyAgree')}</button>
   </section>;
-}
-
-async function requestAccess(origin: string) {
-  const allowed = await browser.permissions.request({ origins: [`${origin}/*`] });
-  if (!allowed) throw new Error(t('permissionDeclined'));
-}
-
-async function verifyServer(origin: string) {
-  const response = await fetch(`${origin}/api/watch`, {
-    credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(6000),
-  });
-  const service = await response.json();
-  if (!response.ok || !['wogether', 'watch-together'].includes(service?.service) || service.version !== VERSION
-      || service.websocket_path !== '/api/watch/socket') throw new Error(t('unsupportedServer'));
 }
 
 async function enterRoom({ backend, token }: Invitation, name: string, password?: string) {

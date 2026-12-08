@@ -1,0 +1,40 @@
+:root {
+  color-scheme: dark;
+  font: 14px/1.5 system-ui, -apple-system, sans-serif;
+  color: #f4f0ff;
+  background: #14141f;
+}
+* { box-sizing: border-box; }
+body { margin: 0; width: 340px; }
+main { display: grid; gap: .8rem; padding: 1rem; }
+header { display: flex; align-items: center; gap: .55rem; }
+header img { background: #302544; border: 1px solid #64517c; border-radius: 8px; }
+h1 { margin: 0; font-size: 1.3rem; letter-spacing: -.04em; line-height: 1.1; }
+p { margin: 0; color: #bbb2d1; }
+form, .panel {
+  display: grid; justify-items: start; gap: .45rem;
+  background: #201c30; border: 1px solid #463e5c; border-radius: 12px; padding: .8rem;
+}
+label { font-weight: 600; font-size: .85rem; }
+.row { display: flex; flex-wrap: wrap; gap: .45rem; width: 100%; }
+input {
+  flex: 1 1 9rem; min-width: 0; padding: .5rem .6rem; border: 1px solid #685d80; border-radius: 8px;
+  color: inherit; background: #171423; font: inherit;
+}
+button { border: 0; border-radius: 8px; background: #c6b6ff; color: #211435; padding: .5rem .8rem; font: 700 .9rem system-ui; cursor: pointer; }
+button:hover:not(:disabled) { background: #e0d3ff; }
+button.secondary { background: #39304e; color: #f4f0ff; }
+button.secondary:hover:not(:disabled) { background: #504465; }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 2px solid #dfd2ff; outline-offset: 2px; }
+.hint { font-size: .8rem; }
+.status { min-height: 1.2em; font-size: .85rem; overflow-wrap: anywhere; }
+footer { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+button.link { padding: 0; background: none; color: #d1c1ff; font: inherit; font-size: .85rem; text-decoration: underline; }
+button.link:hover:not(:disabled) { background: none; color: #ece4ff; }
+.coffee {
+  display: inline-flex; align-items: center; gap: .35rem; margin-inline-start: auto;
+  padding: .3rem .65rem; border-radius: 999px; background: #ffdd00; color: #1b1400;
+  font-size: .78rem; font-weight: 700; text-decoration: none;
+}
+.coffee:hover { background: #ffe94d; }

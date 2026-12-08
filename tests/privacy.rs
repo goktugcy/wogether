@@ -10,5 +10,7 @@ async fn privacy_policy_is_public(app: Application) {
         .assert_see("including the Limited Use requirements")
         .assert_see("Until the room closes")
         .assert_see("Kişisel Verileri Koruma Kurumu")
-        .assert_see("Emoji usage counts");
+        .assert_see("Emoji usage counts")
+        .assert_see("Wogether has no public or default room server")
+        .assert_dont_see("watch.wogether.live");
 }

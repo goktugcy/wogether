@@ -5,8 +5,8 @@ This page holds what the Chrome Web Store, Microsoft Edge Add-ons, and Firefox A
 ## Before the first submission
 
 1. Create the developer accounts. The Chrome Web Store charges a one-time registration fee and requires 2-step verification. Microsoft Partner Center and Firefox Add-ons are free.
-2. Make the privacy policy public at `https://wogether.live/privacy/`. The official server serves the same text at `https://watch.wogether.live/privacy`. Set up the `privacy@wogether.live` mailbox that the policy and the extension name. See [Privacy](privacy.md).
-3. Run the default room server at `https://watch.wogether.live`. Reviewers and new users connect to it without setup. Keep `WATCH_EXTENSION_ORIGINS` empty, or add each store's extension origin to it once the listing exists. Otherwise the server rejects the store builds.
+2. Make the privacy policy public at `https://wogether.live/privacy/`. Every Wogether server also serves the same text at `/privacy`. Set up the `privacy@wogether.live` mailbox that the policy names. See [Privacy](privacy.md).
+3. Prepare a test server for reviewers. Wogether ships without a room server, so reviewers need an address to test with. Keep `WATCH_EXTENSION_ORIGINS` empty, or add each store's extension origin to it once the listing exists. Otherwise the server rejects the store builds. As its operator, you are responsible for what reviewers send to it. Turn off new rooms in the admin panel's server settings, or stop the server, while no review is pending.
 4. Build the packages with `npm run zip`, `npm run zip:edge`, and `npm run zip:firefox` in `extension/`, or download them from the GitHub Release.
 5. After each store creates the listing, add its IDs and API credentials as repository secrets.
 
@@ -233,11 +233,12 @@ The extension sends nothing until the user agrees to the privacy notice. It send
 
 After installation, the background script opens the extension settings in a new tab. Until the user agrees, that page shows only the privacy notice, in the user's language:
 
-- what is sent to the room server (watch.wogether.live by default) and when;
+- that Wogether has no server of its own or default server, that rooms run on a server the user chooses, and that its operator is responsible for the data;
+- what is sent to that room server and when;
 - that names and IP addresses are kept until the room closes, chat stays in server memory for an hour at most, and there are no ads, analytics, or tracking;
 - a link to the privacy policy and an **Agree and continue** button.
 
-Before agreement, the extension doesn't contact any server. Selecting Wogether on a video page shows "Open Settings and agree to the privacy notice first." The settings page has a **Privacy** section with the policy link, how to request access or deletion, and **Withdraw consent**, which leaves the rooms open in the user's tabs and stops all server contact. Raise `privacyNoticeVersion` in `extension/storage.ts` when the notice changes in a way that needs new agreement.
+Before agreement, the extension doesn't contact any server. Selecting Wogether on a video page shows "Open Settings and agree to the privacy notice first." After agreement, the user enters a room server address or opens an invitation. Until then, Wogether shows "Open Settings and set up your room server first." The settings page has a **Privacy** section with the policy link, how to request access or deletion, and **Withdraw consent**, which leaves the rooms open in the user's tabs and stops all server contact. Raise `privacyNoticeVersion` in `extension/storage.ts` when the notice changes in a way that needs new agreement.
 
 ## Chrome privacy practices
 
@@ -252,12 +253,11 @@ Watch videos together with other people in synchronized rooms: shared playback, 
 | Permission | Justification |
 | --- | --- |
 | `storage` | Saves the room server address, display name, language, diagnostics setting, emoji usage counts, and the user's privacy choice. Keeps the active room's credential for the open tab session. |
-| `activeTab` | Lets the toolbar button open or hide the room panel in the current tab. |
+| `activeTab` | Lets the toolbar popup show or hide the room panel in the current tab, and fill in a Wogether invitation link that is open in it. |
 | `webNavigation` | Recognizes a Wogether invitation link when it opens in a tab, so the room opens on the right video page. The extension filters these events and records no browsing history. |
 | `scripting` | After an extension update, restores the room panel in video tabs that are already open, so rooms continue without reloading the page. |
 | Host permissions for supported streaming sites | Adds the Wogether button and room panel to the video page and reads and controls the page's video player to keep everyone in sync. |
-| Host permission for `https://watch.wogether.live` | Connects to the default room server, which coordinates playback, chat, and presence, after the user agrees to the privacy notice. |
-| Optional host permissions (`https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`) | Requested at runtime only when the user enters another room server address, so the extension can connect to it. Users can run their own servers, so the address isn't known in advance. |
+| Optional host permissions (`https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`) | Requested at runtime for the single room server address the user enters or an invitation names, so the extension can connect to it. Wogether has no server of its own. Users run their own servers, so the address isn't known in advance. |
 
 **Remote code:** No. All code ships in the package.
 
@@ -265,7 +265,7 @@ Watch videos together with other people in synchronized rooms: shared playback, 
 
 Certify all three statements: the data isn't sold to third parties, isn't used or transferred for purposes unrelated to the single purpose, and isn't used or transferred to determine creditworthiness or for lending.
 
-**Limited Use:** Section 10 of the privacy policy states that Wogether's use of information received from Chrome APIs adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements, and lists when a person may read user data. The server operator's administration panel shows display names and IP addresses only while a room is open, and never shows chat, notes, passwords, credentials, or call media.
+**Limited Use:** Section 10 of the privacy policy states that Wogether's use of information received from Chrome APIs adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements, and lists who can see user data. The developer receives no user data. The server operator's administration panel shows display names and IP addresses only while a room is open, and never shows chat, notes, passwords, credentials, or call media.
 
 **Privacy policy URL:** `https://wogether.live/privacy/`
 
@@ -278,20 +278,21 @@ Certify all three statements: the data isn't sold to third parties, isn't used o
 - Enter the privacy policy URL above. Edge requires it because the extension handles personal information.
 - The extension's first-run notice is the prominent, user-facing disclosure that Edge's policy asks for when data is handled.
 - Keep the Edge description free of references to other browsers or their stores. The descriptions in this file don't name any browser.
-- Keep watch.wogether.live running during certification. Reviewers test against it.
+- Keep the test server running during certification. Reviewers test against it.
 
 ## Edge certification notes and Firefox reviewer notes
 
-Edge has a **Notes for certification** field, and Firefox has **Notes to reviewer**. Chrome reviewers read the description and test the package.
+Edge has a **Notes for certification** field, and Firefox has **Notes to reviewer**. Chrome reviewers read the description and test the package. Replace `SERVER` with the address of the test server.
 
 ```text
-Wogether uses its default room server, https://watch.wogether.live. No account is needed.
+Wogether has no server of its own. Each user enters the address of a self-hosted room server. Test server: https://SERVER (no account needed).
 
-1. After installation, Wogether opens its settings with a privacy notice. Nothing is sent to any server before you select "Agree and continue". Optionally set a display name on the settings page that appears.
-2. Open a YouTube video, for example https://www.youtube.com/watch?v=jNQXAC9IVRw. Select "Wogether" next to the video's actions. The room panel opens beside the player.
-3. Select "Invite", then "Copy". Open the link in a second browser profile with the extension, agree to the notice, and choose another display name. The second profile joins the same room.
-4. Play, pause, or seek in either window, and the other follows. Try the chat, the emoji row and box, and "Take a break".
-5. To withdraw consent, open the settings and select "Withdraw consent" under Privacy. Wogether leaves the room and stops contacting the server.
+1. After installation, Wogether opens its settings with a privacy notice. Nothing is sent to any server before you select "Agree and continue".
+2. On the settings page that appears, enter the test server address and a display name, select "Verify and save", and allow access to the server. The toolbar icon also opens a popup where the server can be changed and an invitation link joined.
+3. Open a YouTube video, for example https://www.youtube.com/watch?v=jNQXAC9IVRw. Select "Wogether" next to the video's actions. The room panel opens beside the player.
+4. Select "Invite", then "Copy". Open the link in a second browser profile with the extension and agree to the notice. The invitation fills in the server address. Choose another display name, select "Verify and save", and allow access. The second profile joins the same room.
+5. Play, pause, or seek in either window, and the other follows. Try the chat, the emoji row and box, and "Take a break".
+6. To withdraw consent, open the settings and select "Withdraw consent" under Privacy. Wogether leaves the room and stops contacting the server.
 
 YouTube works without signing in. Netflix requires a subscription.
 ```

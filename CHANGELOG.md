@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.2.9
+
+- Make Wogether fully self-hosted. The extension no longer uses watch.wogether.live by default or has access to it. It connects only to the server you enter in settings or an invitation names. If you used the default server, enter your own server's address in settings.
+- Rewrite the privacy notice and policy for self-hosting. The operator of each server is responsible for its data, and nothing is sent to the developer. Everyone sees the updated notice once and agrees again.
+- Explain in the settings that Wogether needs a room server, in place of **Use hosted server**.
+- Open a popup from the toolbar icon. It changes the room server, joins a room from an invitation link, shows or hides the room panel, and opens the settings. It also links to the developer's Buy Me a Coffee page.
+
 ## 0.2.8
 
 - Show a privacy notice after installation, in all 10 languages. Wogether contacts no room server until you select **Agree and continue**. The settings page links to the privacy policy, explains how to ask for access or deletion, and offers **Withdraw consent**, which leaves your open rooms.

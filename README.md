@@ -2,6 +2,8 @@
 
 Watch native Netflix and YouTube players together in private rooms. The browser extension adds a Wogether action and an in-page room panel. Each participant uses their own access to the streaming site. Your room server coordinates playback, chat, and presence.
 
+Wogether is self-hosted. There is no public or default server: you run your own, or join one that someone shares with you. Room data stays on that server. [Privacy](docs/privacy.md)
+
 Wogether is an independent project. Netflix and YouTube are unaffiliated with it.
 
 ## Install on a server
@@ -31,8 +33,8 @@ npm run build
 ```
 
 1. Build the package for your browser from `extension/`. Run `npm run zip:edge` for Edge and load `extension/.output/edge-mv3` from `edge://extensions`. For Chrome or Brave, run `npm run zip` and load `extension/.output/chrome-mv3`. Enable developer mode before loading the unpacked extension. After updating the package, reload the extension in the same browser.
-2. Open **Wogether** from the toolbar and set your display name. The extension uses the public room server at `https://watch.wogether.live` by default, so rooms work without further setup. To use your own server, such as the local one, enter `http://127.0.0.1:8000`, select **Verify and save**, and grant permission for the server. **Use hosted server** puts the default address back.
-3. On Netflix, select **Wogether** next to **Play** on the featured title or in the title details. In a compact preview, use the icon to the left of **My List**. You can also start a Netflix or YouTube video and use **Wogether** on the video page. The room opens paused in a column beside the player. Select **Invite**, then **Copy**. Hide the panel with its minimize button and reopen it from the extension toolbar.
+2. Agree to the privacy notice that opens after installation. Wogether has no default server, so enter your own server's address, such as `http://127.0.0.1:8000` for the local one, set your display name, select **Verify and save**, and grant permission for the server. Later, select the Wogether toolbar icon to change the server or join a room from an invitation link.
+3. On Netflix, select **Wogether** next to **Play** on the featured title or in the title details. In a compact preview, use the icon to the left of **My List**. You can also start a Netflix or YouTube video and use **Wogether** on the video page. The room opens paused in a column beside the player. Select **Invite**, then **Copy**. Hide the panel with its minimize button and reopen it with the **Wogether** button on the page or from the toolbar popup.
 4. Your guest opens the link. On first use, Wogether opens setup with the server address filled in. They select **Verify and save** and approve the server to join. Later invitations from the saved server open the video directly. A protected invitation asks for the room password before opening the video. Guests can also paste an invite into the extension settings. Once the participants are ready, select **Play room** or use the player controls.
 5. The host can add, replace, or remove a password under **Room settings**.
 6. Use **Take a break** to pause now, in a few minutes, or when someone starts it. Pick a preset length, enter 1–120 minutes, or choose **Open-ended**. Optional details stay in the room panel. The planner and the host can start a planned break early, cancel it, or end an active break with **Break’s over**. Tap an emoji in the room panel to show it in a random position for everyone. Tap it repeatedly to send several. The row shows your five most used emojis, or a default five until you use some, and the smiley button opens more.

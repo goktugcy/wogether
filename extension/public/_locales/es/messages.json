@@ -408,7 +408,7 @@
     "message": "No se pudo conectar al servidor de salas. Revisa la dirección e inténtalo de nuevo."
   },
   "authorizeServerFirst": {
-    "message": "Primero abre los ajustes y autoriza tu servidor de salas."
+    "message": "Primero abre los ajustes y configura tu servidor de salas."
   },
   "openSupportedVideo": {
     "message": "Abre un vídeo compatible para crear una sala."
@@ -473,8 +473,14 @@
   "optionsTagline": {
     "message": "Mira en compañía en salas privadas y sincronizadas."
   },
-  "useHostedServer": {
-    "message": "Usar servidor alojado"
+  "serverHint": {
+    "message": "Wogether necesita un servidor de salas: el tuyo o uno que alguien comparta contigo. Un enlace de invitación rellena la dirección por ti."
+  },
+  "toggleRoomPanel": {
+    "message": "Mostrar u ocultar el panel de la sala"
+  },
+  "supportCoffee": {
+    "message": "Invítame a un café"
   },
   "showDiagnostics": {
     "message": "Mostrar diagnóstico de conexión en las salas"
@@ -519,7 +525,7 @@
     "message": "Antes de empezar"
   },
   "privacyNoticeIntro": {
-    "message": "Wogether sincroniza tus salas a través de un servidor de salas. El predeterminado es watch.wogether.live, gestionado por el desarrollador de Wogether. Cuando guardas un servidor, o creas una sala o te unes a una, Wogether envía a ese servidor:"
+    "message": "Wogether no tiene servidor propio ni servidor predeterminado. Tus salas funcionan en un servidor de salas que eliges tú, gestionado por ti o por alguien de confianza. Ese operador es responsable de los datos. Cuando guardas un servidor, o creas una sala o te unes a una, Wogether envía a ese servidor:"
   },
   "privacyNoticeName": {
     "message": "Tu nombre visible, una clave aleatoria que conserva tu lugar en la sala y la contraseña de la sala cuando la defines o la introduces."
@@ -555,7 +561,7 @@
     "message": "Los servidores de salas guardan tu nombre y tu dirección IP solo hasta que se cierra la sala."
   },
   "privacyRequest": {
-    "message": "Para ver o eliminar lo que un servidor guarda sobre ti, contacta con su operador. Para watch.wogether.live, escribe a privacy@wogether.live."
+    "message": "Para ver o eliminar lo que un servidor guarda sobre ti, contacta con su operador. Suele ser la persona que te dio la dirección del servidor o la invitación."
   },
   "privacyWithdraw": {
     "message": "Retirar consentimiento"

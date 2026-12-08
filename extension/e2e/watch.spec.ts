@@ -151,7 +151,7 @@ async function setup(grantBackend = true, fakeMedia = false, consent = true) {
   // Keep label assertions in English whatever the platform language is.
   await worker.evaluate(async consent => {
     const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
-    await chrome.storage.local.set({ language: 'en', ...consent && { privacyConsent: { version: 1 } } });
+    await chrome.storage.local.set({ language: 'en', ...consent && { privacyConsent: { version: 2 } } });
   }, consent);
   const options = new URL('/options.html', worker.url()).href;
   // Installing opens the privacy notice. Most tests begin after the participant has agreed to it.
@@ -210,7 +210,7 @@ async function configureHost(context: BrowserContext, options: string, name = 'H
   await settings.close();
 }
 
-test('a fresh install asks for privacy consent before Wogether contacts a room server', async () => {
+test('a fresh install asks for privacy consent and a room server before Wogether connects', async () => {
   const { context, options, worker, close } = await setup(true, false, false);
   try {
     await fixture(context);
@@ -219,6 +219,12 @@ test('a fresh install asks for privacy consent before Wogether contacts a room s
     await expect(settings.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', 'https://wogether.live/privacy/');
     await expect(settings.getByLabel('Server address')).toHaveCount(0);
 
+    const popup = await context.newPage();
+    await popup.goto(new URL('/popup.html', options).href);
+    await expect(popup.getByText('Open Settings and agree to the privacy notice first.')).toBeVisible();
+    await expect(popup.getByLabel('Server address')).toHaveCount(0);
+    await popup.close();
+
     const video = await context.newPage();
     await video.goto(VIDEO);
     await extensionButton(video, 'Wogether');
@@ -226,6 +232,10 @@ test('a fresh install asks for privacy consent before Wogether contacts a room s
     expect(await shadowNode(video, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Play room'))).toBeUndefined();
 
     await settings.getByRole('button', { name: 'Agree and continue' }).click();
+    await expect(settings.getByLabel('Server address')).toHaveValue('');
+    await extensionButton(video, 'Wogether');
+    await expect.poll(() => shadowNode(video, node => !!hasText(node, 'Open Settings and set up your room server first.'))).toBeTruthy();
+
     await settings.getByLabel('Display name').fill('Host');
     await settings.getByLabel('Server address').fill(BACKEND);
     await settings.getByRole('button', { name: 'Verify and save' }).click();
@@ -244,6 +254,40 @@ test('a fresh install asks for privacy consent before Wogether contacts a room s
       const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
       return Object.keys(await chrome.storage.session.get(null)).filter(key => key.startsWith('room:'));
     })).toEqual([]);
+  } finally { await close(); }
+});
+
+test('the toolbar popup saves the room server and joins a room from an invitation', async () => {
+  const { context, options, worker, close } = await setup();
+  try {
+    await fixture(context);
+    const popup = await context.newPage();
+    await popup.goto(new URL('/popup.html', options).href);
+    await expect(popup.getByRole('link', { name: 'Buy me a coffee' })).toHaveAttribute('href', 'https://buymeacoffee.com/goktugcy');
+    await expect(popup.getByText('Wogether needs a room server')).toBeVisible();
+    await popup.getByLabel('Server address').fill(BACKEND);
+    await popup.getByRole('button', { name: 'Verify and save' }).click();
+    await expect(popup.getByRole('status')).toHaveText('Server verified. Settings saved.');
+    await expect(popup.getByText('Wogether needs a room server')).toHaveCount(0);
+    expect(await worker.evaluate(async () => {
+      const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
+      return (await chrome.storage.local.get('preferences')).preferences;
+    })).toMatchObject({ backend: BACKEND, name: 'Guest' });
+
+    const host = await context.newPage();
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    await extensionButton(host, 'Invite');
+    const invite = await readInvite(host);
+
+    await popup.bringToFront();
+    await popup.getByLabel('Invitation link').fill('https://example.com/not-an-invite');
+    await popup.getByRole('button', { name: 'Join room' }).click();
+    await expect(popup.getByRole('status')).toHaveText('Enter a valid Wogether invitation link.');
+    await popup.getByLabel('Invitation link').fill(invite);
+    const [guest] = await Promise.all([context.waitForEvent('page'), popup.getByRole('button', { name: 'Join room' }).click()]);
+    await expect(guest).toHaveURL(VIDEO);
+    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Play room'))).toBeTruthy();
   } finally { await close(); }
 });
 
