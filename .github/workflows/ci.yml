@@ -54,7 +54,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      - run: npm run zip && npm run zip:edge && npm run zip:firefox
+      - run: npm run zip && npm run zip:edge && npm run zip:firefox && npm run zip:opera
       - run: npx playwright install --with-deps chromium
       - name: Build the room server before Playwright starts its timeout
         run: cargo build --locked
@@ -192,7 +192,7 @@ jobs:
           arm64="wogether-server-$RELEASE_TAG-linux-arm64.run"
           test -s "$amd64"
           test -s "$arm64"
-          for browser in chrome edge firefox; do
+          for browser in chrome edge firefox opera; do
             test -s "wogether-extension-${RELEASE_TAG#v}-$browser.zip"
           done
           sha256sum -- *.run *.zip > SHA256SUMS
@@ -215,7 +215,7 @@ jobs:
           Voice and video calls require a LiveKit server. See the
           [voice and video setup](https://github.com/$GH_REPO/blob/$RELEASE_TAG/docs/self-hosting.md#voice-and-video).
 
-          Chrome, Edge, and Firefox extension packages and SHA256SUMS are in Assets.
+          Chrome, Edge, Firefox, and Opera extension packages and SHA256SUMS are in Assets.
           EOF
           if draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null); then
             if [ "$draft" = "true" ]; then

@@ -19,7 +19,7 @@ Rust tests exercise membership, invitation revocation, origin policy, malformed 
 
 ## Validation record
 
-A clean Chromium profile synchronized play and pause across two tabs of a public YouTube video. The controlled Chromium suite verified invitation joining, button deduplication, advertisement blocking of room playback, guest reload, fullscreen panel placement, and the Netflix adapter’s capability-checked player bridge. The signed-in Netflix playback and catalog surfaces require legitimate account access and manual validation. Firefox and Edge packages were built and inspected. Their runtime behavior, along with Brave, needs platform testing.
+A clean Chromium profile synchronized play and pause across two tabs of a public YouTube video. The controlled Chromium suite verified invitation joining, button deduplication, advertisement blocking of room playback, guest reload, fullscreen panel placement, and the Netflix adapter’s capability-checked player bridge. The signed-in Netflix playback and catalog surfaces require legitimate account access and manual validation. Firefox, Edge, and Opera packages were built and inspected, and the Chromium end-to-end suite passed with the Opera package loaded. Their runtime behavior in the browsers themselves, along with Brave, needs platform testing.
 
 ## Measurements
 

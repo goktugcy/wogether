@@ -13,7 +13,9 @@ For deterministic checks, run `cargo fmt --check`, `cargo clippy --locked --all-
 
 ## Chromium workflow
 
-Build with `npm run build`. Use developer mode to load `.output/chrome-mv3` in Chrome, Edge, or Brave. Chrome 116 or later is the minimum target for the Manifest V3 WebSocket keepalive strategy. Configure an explicitly allowed backend from the options page.
+Build with `npm run build`. Use developer mode to load `.output/chrome-mv3` in Chrome or Brave. Edge and Opera have their own packages: `npm run zip:edge` writes `.output/edge-mv3`, and `npm run zip:opera` writes `.output/opera-mv3`. Chrome 116 or later, which includes Opera 102 or later, is the minimum target for the Manifest V3 WebSocket keepalive strategy. Configure an explicitly allowed backend from the options page.
+
+The Edge and Opera packages match the Chrome package until something checks the target browser. Put a change for one browser behind `import.meta.env.EDGE` or `import.meta.env.OPERA` in code, or behind the `browser` argument of the manifest in `wxt.config.ts`, as the Firefox settings do. The bundler removes the code for other browsers.
 
 ## Firefox workflow
 
@@ -29,13 +31,15 @@ npm run test:e2e
 WATCH_LIVE=1 npm run test:e2e
 npm run zip:edge
 WATCH_TEST_BUNDLE=edge npm run test:e2e
+npm run zip:opera
+WATCH_TEST_BUNDLE=opera npm run test:e2e
 ```
 
-The suite starts a temporary Laravel application on loopback port 8787, uses SQLite, and uses a separate Chromium profile. It grants the fixture server permission in a temporary copy of the extension manifest. The default suite uses deterministic page fixtures with a native media element. The opt-in suite reaches real YouTube and is subject to platform and network availability. Manual Firefox, Edge, Brave, and signed-in Netflix validation use the [manual test matrix](testing.md).
+The suite starts a temporary Laravel application on loopback port 8787, uses SQLite, and uses a separate Chromium profile. It grants the fixture server permission in a temporary copy of the extension manifest. `WATCH_TEST_BUNDLE` loads the Edge or Opera package into the same Chromium. The default suite uses deterministic page fixtures with a native media element. The opt-in suite reaches real YouTube and is subject to platform and network availability. Manual Firefox, Edge, Opera, Brave, and signed-in Netflix validation use the [manual test matrix](testing.md).
 
 ## Packaging
 
-Run `npm run zip`, `npm run zip:edge`, and `npm run zip:firefox`. The ZIP files appear in `.output/`. Packages contain no room server address. Users enter their own server in the extension settings or follow an invitation, and the browser grants access to that server only. The manually triggered packaging workflow creates downloadable CI artifacts.
+Run `npm run zip`, `npm run zip:edge`, `npm run zip:firefox`, and `npm run zip:opera`. The ZIP files appear in `.output/`. Packages contain no room server address. Users enter their own server in the extension settings or follow an invitation, and the browser grants access to that server only. The manually triggered packaging workflow creates downloadable CI artifacts.
 
 ## Store releases and updates
 
@@ -48,6 +52,8 @@ Submit the first version of each store listing by hand. [Store listings](store-l
 | Chrome Web Store (one-time developer registration fee) | `CHROME_EXTENSION_ID`, `CHROME_PUBLISHER_ID`, and the `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL` and `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY` of a Google Cloud service account with Chrome Web Store API access to the publisher |
 | Microsoft Edge Add-ons | `EDGE_PRODUCT_ID`, plus `EDGE_CLIENT_ID` and `EDGE_API_KEY` from the Partner Center publish API settings |
 | Firefox Add-ons | `FIREFOX_JWT_ISSUER` and `FIREFOX_JWT_SECRET` from the AMO API keys page |
+
+Opera Add-ons has no publishing API, so CI doesn't submit to it. Upload the Opera package from each GitHub Release by hand in the Opera Add-ons developer dashboard, along with the sources ZIP.
 
 The wogether.live site reads the newest release when it builds. To rebuild it after each release, add the site's deploy hook URL as the `SITE_DEPLOY_HOOK` repository secret. Without it, CI skips that step.
 

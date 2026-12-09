@@ -1,13 +1,13 @@
 # Store listings
 
-This page holds what the Chrome Web Store, Microsoft Edge Add-ons, and Firefox Add-ons ask for when you create a listing. Copy the text into each dashboard. The first version of each listing has to be submitted by hand. After that, CI submits new versions, as described in [Store releases and updates](development.md#store-releases-and-updates).
+This page holds what the Chrome Web Store, Microsoft Edge Add-ons, Firefox Add-ons, and Opera Add-ons ask for when you create a listing. Copy the text into each dashboard. The first version of each listing has to be submitted by hand. After that, CI submits new versions to every store except Opera, as described in [Store releases and updates](development.md#store-releases-and-updates).
 
 ## Before the first submission
 
-1. Create the developer accounts. The Chrome Web Store charges a one-time registration fee and requires 2-step verification. Microsoft Partner Center and Firefox Add-ons are free.
+1. Create the developer accounts. The Chrome Web Store charges a one-time registration fee and requires 2-step verification. Microsoft Partner Center, Firefox Add-ons, and Opera Add-ons are free.
 2. Make the privacy policy public at `https://wogether.live/privacy/`. Every Wogether server also serves the same text at `/privacy`. Set up the `privacy@wogether.live` mailbox that the policy names. See [Privacy](privacy.md).
 3. Prepare a test server for reviewers. Wogether ships without a room server, so reviewers need an address to test with. Keep `WATCH_EXTENSION_ORIGINS` empty, or add each store's extension origin to it once the listing exists. Otherwise the server rejects the store builds. As its operator, you are responsible for what reviewers send to it. Turn off new rooms in the admin panel's server settings, or stop the server, while no review is pending.
-4. Build the packages with `npm run zip`, `npm run zip:edge`, and `npm run zip:firefox` in `extension/`, or download them from the GitHub Release.
+4. Build the packages with `npm run zip`, `npm run zip:edge`, `npm run zip:firefox`, and `npm run zip:opera` in `extension/`, or download them from the GitHub Release.
 5. After each store creates the listing, add its IDs and API credentials as repository secrets.
 
 ## Images
@@ -280,9 +280,16 @@ Certify all three statements: the data isn't sold to third parties, isn't used o
 - Keep the Edge description free of references to other browsers or their stores. The descriptions in this file don't name any browser.
 - Keep the test server running during certification. Reviewers test against it.
 
-## Edge certification notes and Firefox reviewer notes
+## Opera Add-ons
 
-Edge has a **Notes for certification** field, and Firefox has **Notes to reviewer**. Chrome reviewers read the description and test the package. Replace `SERVER` with the address of the test server.
+- Upload `wogether-extension-<version>-opera.zip`. Opera has no publishing API, so upload every new version by hand.
+- Opera reviewers must be able to read the code, and the package's code is bundled and minified. Give them `wogether-extension-<version>-sources.zip` or a link to it. Its `README.md` lists the build steps: Node.js 24, `npm ci`, and `npm run zip:opera`.
+- Enter the privacy policy URL above, and use the screenshots from [Images](#images).
+- Give the reviewers the [reviewer notes](#reviewer-notes), and keep the test server running during review.
+
+## Reviewer notes
+
+Edge has a **Notes for certification** field, and Firefox has **Notes to reviewer**. Opera reviewers get the same notes. Chrome reviewers read the description and test the package. Replace `SERVER` with the address of the test server.
 
 ```text
 Wogether has no server of its own. Each user enters the address of a self-hosted room server. Test server: https://SERVER (no account needed).

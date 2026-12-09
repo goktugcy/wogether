@@ -1,6 +1,6 @@
 # Wogether browser extension
 
-This directory holds the complete source of the Wogether extension for Chrome, Edge, and Firefox. The packages are built with [WXT](https://wxt.dev), Vite, React, and TypeScript. The bundler compiles and minifies the TypeScript, so the published files differ from these sources.
+This directory holds the complete source of the Wogether extension for Chrome, Edge, Opera, and Firefox. The packages are built with [WXT](https://wxt.dev), Vite, React, and TypeScript. The bundler compiles and minifies the TypeScript, so the published files differ from these sources.
 
 ## Build the store packages
 
@@ -11,7 +11,7 @@ npm ci
 npm run zip:firefox
 ```
 
-The Firefox package is written to `.output/wogether-extension-<version>-firefox.zip`, and its unpacked files are in `.output/firefox-mv3/`. Use `npm run zip` for Chrome and `npm run zip:edge` for Edge.
+The Firefox package is written to `.output/wogether-extension-<version>-firefox.zip`, and its unpacked files are in `.output/firefox-mv3/`. Use `npm run zip` for Chrome, `npm run zip:edge` for Edge, and `npm run zip:opera` for Opera. Each package is written to `.output/` in the same way.
 
 ## Check the sources
 

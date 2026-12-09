@@ -13,6 +13,7 @@
     "zip": "wxt zip --mv3",
     "zip:edge": "wxt zip -b edge --mv3",
     "zip:firefox": "wxt zip -b firefox --mv3",
+    "zip:opera": "wxt zip -b opera --mv3",
     "test:e2e": "playwright test",
     "store:assets": "STORE_ASSETS=1 playwright test -g \"store listing images\""
   },

@@ -6,7 +6,7 @@ import type { browser } from 'wxt/browser';
 
 const BACKEND = 'http://127.0.0.1:8787';
 const VIDEO = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
-const BUNDLE = process.env.WATCH_TEST_BUNDLE === 'edge' ? 'edge-mv3' : 'chrome-mv3';
+const BUNDLE = `${['edge', 'opera'].find((name) => name === process.env.WATCH_TEST_BUNDLE) ?? 'chrome'}-mv3`;
 
 function silentMedia() {
   const samples = 8000 * 20;

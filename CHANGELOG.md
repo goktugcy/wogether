@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Build an Opera package. `npm run zip:opera` writes `wogether-extension-<version>-opera.zip`, and each GitHub Release includes it. It matches the Chrome package for now, and Opera-specific fixes can go behind `import.meta.env.OPERA`.
+
 ## 0.2.9
 
 - Make Wogether fully self-hosted. The extension no longer uses watch.wogether.live by default or has access to it. It connects only to the server you enter in settings or an invitation names. If you used the default server, enter your own server's address in settings.
