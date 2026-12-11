@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.10
 
+- Support Disney+. Select **Wogether** after a title's actions, beside **Play**, or the Wogether logo in the upper-right corner of the player to open a room. Wogether reads the position from the Disney+ player and seeks through it, because the page's video clock restarts at every seek. After the update, the browser asks you to allow access to www.disneyplus.com. Room servers accept Disney+ rooms from this version on.
 - Build an Opera package. `npm run zip:opera` writes `wogether-extension-<version>-opera.zip`, and each GitHub Release includes it. It matches the Chrome package for now, and Opera-specific fixes can go behind `import.meta.env.OPERA`.
 
 ## 0.2.9

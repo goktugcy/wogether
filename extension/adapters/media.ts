@@ -14,7 +14,7 @@ export interface Sample {
 export interface WatchControl {
   target: HTMLElement;
   placement: 'append' | 'after' | 'before';
-  variant?: 'netflix-watch' | 'youtube' | 'youtube-card' | 'youtube-watch';
+  variant?: 'player-watch' | 'disney' | 'youtube' | 'youtube-card' | 'youtube-watch';
   iconSizeFrom?: HTMLElement;
   playSizeFrom?: HTMLElement;
   heightFrom?: HTMLElement;
@@ -37,7 +37,7 @@ export abstract class NativeMediaAdapter implements MediaAdapter {
   private listeners?: AbortController;
   private waiting = false;
 
-  constructor(private readonly onEvent: (event: PlayerEvent) => void) {}
+  constructor(protected readonly onEvent: (event: PlayerEvent) => void) {}
 
   protected abstract findVideo(): HTMLVideoElement | undefined;
   protected abstract media(): Media | undefined;

@@ -14,7 +14,7 @@ You'll get a reply as soon as possible, usually within a week. Once a fix is rel
 
 ## Scope
 
-In scope: the browser extension, the room server software, the administration panel, and the installer and update scripts. Out of scope: Netflix, YouTube, and other streaming services, the servers that people run with Wogether, and LiveKit itself. Wogether has no public server. Report a problem with someone's server to its operator, unless the problem is in the Wogether software.
+In scope: the browser extension, the room server software, the administration panel, and the installer and update scripts. Out of scope: Netflix, YouTube, Disney+, and other streaming services, the servers that people run with Wogether, and LiveKit itself. Wogether has no public server. Report a problem with someone's server to its operator, unless the problem is in the Wogether software.
 
 ## How Wogether protects data
 

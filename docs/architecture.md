@@ -2,7 +2,7 @@
 
 Laravel Rust 0.1.4 owns HTTP routing, configuration, the service container, scheduled room checkpoints, SQLite migrations, and process lifecycle. The same HTTP listener upgrades an Axum WebSocket route for the dedicated watch protocol. The Reverb integration in Laravel Rust serves the Pusher protocol. [Laravel Rust source](https://github.com/laravel/rust) · [Laravel Rust WebSocket documentation](https://laravel.com/rust/docs/websockets)
 
-Each in-memory room serializes commands before publishing authoritative snapshots. SQLite checkpoints restore short-lived room metadata, playback, and hashed guest credentials. Invite tokens and chat stay in memory. The extension runs a WXT Manifest V3 background connection per active watch tab. The content script owns player observation and renders the React panel in a closed shadow root. Netflix’s main-world bridge handles only bounded player operations and has no room credentials or chat access.
+Each in-memory room serializes commands before publishing authoritative snapshots. SQLite checkpoints restore short-lived room metadata, playback, and hashed guest credentials. Invite tokens and chat stay in memory. The extension runs a WXT Manifest V3 background connection per active watch tab. The content script owns player observation and renders the React panel in a closed shadow root. The Netflix and Disney+ main-world bridges handle only bounded player operations and the player position, and have no room credentials or chat access.
 
 ## Playback
 

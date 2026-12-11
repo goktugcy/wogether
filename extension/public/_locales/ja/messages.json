@@ -486,7 +486,7 @@
     "message": "ルーム内に接続診断を表示"
   },
   "independentNotice": {
-    "message": "独立した拡張機能です。Netflix や YouTube とは関係ありません。"
+    "message": "独立した拡張機能です。Netflix、YouTube、Disney+ とは関係ありません。"
   },
   "permissionDeclined": {
     "message": "このサーバーへの接続が許可されませんでした。"
@@ -531,7 +531,7 @@
     "message": "表示名、ルーム内の参加枠を保つためのランダムなキー、設定または入力したルームパスワード。"
   },
   "privacyNoticeVideo": {
-    "message": "Netflix または YouTube の動画 ID と、再生・一時停止・シーク・準備完了の操作。"
+    "message": "Netflix、YouTube、または Disney+ の動画 ID と、再生・一時停止・シーク・準備完了の操作。"
   },
   "privacyNoticeMessages": {
     "message": "ルームの他のメンバーに表示されるチャットメッセージ、休憩メモ、絵文字リアクション、入力中の状態。"

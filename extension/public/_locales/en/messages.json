@@ -388,7 +388,7 @@
     "message": "Show connection diagnostics inside rooms"
   },
   "independentNotice": {
-    "message": "Independent extension. No affiliation with Netflix or YouTube."
+    "message": "Independent extension. No affiliation with Netflix, YouTube, or Disney+."
   },
   "permissionDeclined": {
     "message": "Permission to connect to this server was declined."
@@ -433,7 +433,7 @@
     "message": "Your display name, a random key that keeps your place in the room, and a room password when you set or enter one."
   },
   "privacyNoticeVideo": {
-    "message": "The Netflix or YouTube video ID, and your play, pause, seek, and readiness actions."
+    "message": "The Netflix, YouTube, or Disney+ video ID, and your play, pause, seek, and readiness actions."
   },
   "privacyNoticeMessages": {
     "message": "Chat messages, break notes, emoji reactions, and typing status, which other room members see."

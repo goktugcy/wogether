@@ -38,6 +38,20 @@ button:focus-visible { outline: 2px solid #dec9ff; outline-offset: 2px; }
   white-space: nowrap;
 }
 
+/* Disney+ places its actions by their own margins and the row's alignment. */
+:host(.disney) {
+  align-self: var(--watch-control-align-self, auto);
+  margin: var(--watch-control-margin, 0);
+}
+
+:host(.disney) button {
+  border: 0;
+  background: #7c3aed;
+  color: #fff;
+}
+
+:host(.disney) button:hover { background: #6d28d9; }
+
 :host(.compact) button {
   box-sizing: border-box;
   display: grid;
@@ -122,13 +136,13 @@ button:focus-visible { outline: 2px solid #dec9ff; outline-offset: 2px; }
   padding: 0 10px;
 }
 
-:host(.netflix-watch) {
+:host(.player-watch) {
   flex: none;
   align-self: center;
   margin: 0;
 }
 
-:host(.netflix-watch) button {
+:host(.player-watch) button {
   box-sizing: border-box;
   display: grid;
   place-items: center;
@@ -142,7 +156,7 @@ button:focus-visible { outline: 2px solid #dec9ff; outline-offset: 2px; }
   opacity: var(--watch-control-opacity, .9);
 }
 
-:host(.netflix-watch) img {
+:host(.player-watch) img {
   display: block;
   width: 28px;
   height: 28px;
@@ -150,7 +164,7 @@ button:focus-visible { outline: 2px solid #dec9ff; outline-offset: 2px; }
   pointer-events: none;
 }
 
-:host(.netflix-watch-anchored) {
+:host(.player-watch-anchored) {
   position: absolute;
   top: 0;
   left: 0;
@@ -159,9 +173,9 @@ button:focus-visible { outline: 2px solid #dec9ff; outline-offset: 2px; }
   transform: translate(var(--watch-control-x, 0), var(--watch-control-y, 0));
 }
 
-:host(.netflix-watch-anchored[data-watch-control-inactive]) { visibility: hidden; pointer-events: none; }
+:host(.player-watch-anchored[data-watch-control-inactive]) { visibility: hidden; pointer-events: none; }
 
-:host(.netflix-watch-corner) {
+:host(.player-watch-corner) {
   position: fixed;
   z-index: 2147482999;
   top: max(16px, env(safe-area-inset-top));

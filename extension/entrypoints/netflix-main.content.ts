@@ -1,4 +1,4 @@
-import { NETFLIX_REQUEST, NETFLIX_RESPONSE } from '../adapters/netflix-bridge';
+import { PLAYER_REQUEST, PLAYER_RESPONSE } from '../adapters/player-bridge';
 
 interface Player {
   getDuration?(): number;
@@ -33,7 +33,7 @@ export default defineContentScript({
   world: 'MAIN',
   runAt: 'document_start',
   main() {
-    window.addEventListener(NETFLIX_REQUEST, (event: Event) => {
+    window.addEventListener(PLAYER_REQUEST, (event: Event) => {
       if (!(event instanceof CustomEvent) || typeof event.detail !== 'string' || event.detail.length > 250
           || !/^\/watch\/\d{6,12}\/?$/.test(location.pathname)) return;
       try {
@@ -48,7 +48,7 @@ export default defineContentScript({
           accepted = typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0 && seconds <= 86_400;
           if (accepted) player.seek?.(Math.min(seconds * 1000, player.getDuration!() - 50));
         }
-        window.dispatchEvent(new CustomEvent(NETFLIX_RESPONSE, { detail: JSON.stringify({ id, accepted }) }));
+        window.dispatchEvent(new CustomEvent(PLAYER_RESPONSE, { detail: JSON.stringify({ id, accepted }) }));
       } catch { /* A replaced or unavailable platform player is handled by the isolated adapter. */ }
     });
   },

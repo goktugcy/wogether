@@ -25,6 +25,14 @@ html[data-watch-room-layout] #appMountPoint [data-uia="video-canvas"] video {
   object-fit: contain;
 }
 
+/* Disney+ draws its player, and next to it the player's controls, in fixed layers over the whole viewport. */
+html[data-watch-room-layout] :is(:has(> dwp-player-everywhere):not(body) > *, [data-testid="pbx-harness-theater"]) {
+  inset-inline: 0 var(--watch-room-width) !important;
+  width: auto !important;
+  contain: layout !important;
+  overflow: clip;
+}
+
 html[data-watch-room-layout] [data-watch-room-panel]:not([hidden]) {
   position: fixed;
   z-index: 2147483000;

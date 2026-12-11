@@ -10,7 +10,7 @@
 
 {% macro media_label(media, url, external=false) %}
 <div class="media">
-  <span class="provider-icon {{ media.platform|lower }}">{{ icon("play", 17) }}</span>
+  <span class="provider-icon {{ media.key }}">{{ icon("play", 17) }}</span>
   <span class="stack">
     <a href="{{ url }}"{% if external %} target="_blank" rel="noopener noreferrer"{% endif %}><strong>{{ media.platform }}</strong></a>
     <code>{{ media.id }}</code>

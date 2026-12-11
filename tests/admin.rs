@@ -66,7 +66,8 @@ async fn the_operator_can_manage_ip_bans_and_room_defaults_from_a_session(app: A
         .await
         .assert_ok()
         .assert_header("cache-control", "no-store")
-        .assert_see("Sunucu yönetimi");
+        .assert_see("Sunucu yönetimi")
+        .assert_see("Disney+");
     app.post("/admin/bans")
         .with_cookies_from(&login)
         .form([("ip", "::ffff:203.0.113.8"), ("reason", "Repeated spam")])

@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 import type { ScriptPublicPath } from 'wxt/utils/inject-script';
-import type { Command, Media } from '../protocol/generated';
+import type { Command, Media, Platform } from '../protocol/generated';
 import { credential, invitation, mediaFromUrl, normalizeBackend } from '../network';
 import { RoomConnection } from '../room-connection';
 import { hasRoomSessions, preferences, privacyAccepted, privacyConsentKey, saveSession, tabSession } from '../storage';
@@ -15,6 +15,12 @@ export type TabRequest =
   | { kind: 'options' }
   | { kind: 'open_call' }
   | { kind: 'invitation_url'; token: string };
+
+const PLATFORMS: Record<string, Platform> = {
+  'https://www.netflix.com': 'netflix',
+  'https://www.youtube.com': 'youtube',
+  'https://www.disneyplus.com': 'disney',
+};
 
 function invitationAddress(url?: string) {
   if (!url) return;
@@ -100,15 +106,14 @@ export default defineBackground(() => {
     }
     const tab = port.sender?.tab?.id;
     const url = port.sender?.url;
-    if (port.name !== 'wogether' || tab === undefined || !url || port.sender?.frameId !== 0
-        || !['https://www.netflix.com', 'https://www.youtube.com'].includes(new URL(url).origin)) {
+    const platform = url ? PLATFORMS[new URL(url).origin] : undefined;
+    if (port.name !== 'wogether' || tab === undefined || !url || !platform || port.sender?.frameId !== 0) {
       port.disconnect();
       return;
     }
     let connection: RoomConnection | undefined;
     let alive = true;
     let generation = 0;
-    const platform = new URL(url).hostname === 'www.netflix.com' ? 'netflix' : 'youtube';
     const connect = (backend: string, auth: Extract<Command, { type: 'create' | 'resume' }>) => {
       const current = ++generation;
       connection?.stop();

@@ -18,6 +18,7 @@
   --danger-bg: #33202d;
   --netflix: #b798ff;
   --youtube: #62d7c4;
+  --disney: #7cb4ff;
   --radius: 16px;
   --rail: 230px;
   font: 400 15px/1.52 "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -95,6 +96,7 @@ td.nowrap { white-space: nowrap; }
 .media .provider-icon { width: 33px; height: 33px; flex: none; }
 .provider-icon.netflix { color: var(--netflix); background: var(--accent-soft); }
 .provider-icon.youtube { color: var(--youtube); background: var(--good-bg); }
+.provider-icon.disney { color: var(--disney); background: #1b2740; }
 .badges, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .54rem; }
 .badge { display: inline-flex; align-items: center; gap: .32rem; width: fit-content; border: 1px solid var(--line-strong); padding: .14rem .53rem; border-radius: 99px; color: var(--muted); font-size: .76rem; white-space: nowrap; }
 .badge.live { background: var(--good-bg); color: var(--good); border-color: #31584e; }
@@ -108,7 +110,7 @@ td.nowrap { white-space: nowrap; }
 .recent-list li:last-child { border: 0; }
 .recent-list li > .stack { justify-items: end; text-align: right; }
 .distribution { justify-items: stretch; }
-.ring { display: grid; place-items: center; justify-self: center; position: relative; width: 122px; aspect-ratio: 1; margin-block: .45rem .15rem; border-radius: 50%; background: conic-gradient(var(--netflix) 0 var(--share), var(--youtube) var(--share) 100%); }
+.ring { display: grid; place-items: center; justify-self: center; position: relative; width: 122px; aspect-ratio: 1; margin-block: .45rem .15rem; border-radius: 50%; background: conic-gradient(var(--netflix) 0 var(--netflix-end), var(--youtube) 0 var(--youtube-end), var(--disney) 0 100%); }
 .ring.empty-ring { background: #302d42; }
 .ring::before { content: ""; position: absolute; inset: 11px; background: var(--surface); border-radius: 50%; }
 .ring div { position: relative; text-align: center; line-height: 1.2; }
@@ -118,6 +120,7 @@ td.nowrap { white-space: nowrap; }
 .legend li { font-size: .88rem; }
 .legend .netflix { color: var(--netflix); }
 .legend .youtube { color: var(--youtube); }
+.legend .disney { color: var(--disney); }
 .tabs { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--line); }
 .tabs a { display: inline-block; color: var(--muted); padding: .65rem .85rem; border-bottom: 2px solid transparent; text-decoration: none; font-weight: 620; }
 .tabs a[aria-current="page"] { color: var(--accent); border-color: var(--accent); }

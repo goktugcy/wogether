@@ -38,16 +38,16 @@ pub async fn index(rooms: Inject<Rooms>, Query(query): Query<RoomsQuery>) -> lar
         .count();
     let recent = rooms.recent_watches(&active).await?;
     let total = recent.iter().map(|watch| watch.entry.watched_ms).sum::<u64>();
-    let platforms = [("Netflix", Platform::Netflix), ("YouTube", Platform::Youtube)].map(|(name, platform)| {
+    let mut end = 0;
+    let platforms = [Platform::Netflix, Platform::Youtube, Platform::Disney].map(|platform| {
         let watched = recent
             .iter()
             .filter(|watch| watch.entry.media.platform == platform)
             .map(|watch| watch.entry.watched_ms)
             .sum::<u64>();
-        json!({
-            "name": name, "watched": duration(watched),
-            "share": (watched * 100).checked_div(total).unwrap_or(0),
-        })
+        end += (watched * 100).checked_div(total).unwrap_or(0);
+        let (key, name, _) = platform_details(&platform);
+        json!({ "key": key, "name": name, "watched": duration(watched), "end": end })
     });
     Ok(view(
         "admin.dashboard",
@@ -323,12 +323,17 @@ fn watch_card(watch: &crate::watch::RecentWatch) -> Value {
     })
 }
 
+fn platform_details(platform: &Platform) -> (&'static str, &'static str, &'static str) {
+    match platform {
+        Platform::Netflix => ("netflix", "Netflix", "https://www.netflix.com/watch/"),
+        Platform::Youtube => ("youtube", "YouTube", "https://www.youtube.com/watch?v="),
+        Platform::Disney => ("disney", "Disney+", "https://www.disneyplus.com/play/"),
+    }
+}
+
 fn media(media: &Media) -> Value {
-    let (platform, path) = match media.platform {
-        Platform::Netflix => ("Netflix", "https://www.netflix.com/watch/"),
-        Platform::Youtube => ("YouTube", "https://www.youtube.com/watch?v="),
-    };
-    json!({ "platform": platform, "id": media.id, "url": format!("{path}{}", media.id) })
+    let (key, platform, path) = platform_details(&media.platform);
+    json!({ "key": key, "platform": platform, "id": media.id, "url": format!("{path}{}", media.id) })
 }
 
 fn readiness(readiness: Readiness) -> &'static str {

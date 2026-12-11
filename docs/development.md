@@ -35,7 +35,7 @@ npm run zip:opera
 WATCH_TEST_BUNDLE=opera npm run test:e2e
 ```
 
-The suite starts a temporary Laravel application on loopback port 8787, uses SQLite, and uses a separate Chromium profile. It grants the fixture server permission in a temporary copy of the extension manifest. `WATCH_TEST_BUNDLE` loads the Edge or Opera package into the same Chromium. The default suite uses deterministic page fixtures with a native media element. The opt-in suite reaches real YouTube and is subject to platform and network availability. Manual Firefox, Edge, Opera, Brave, and signed-in Netflix validation use the [manual test matrix](testing.md).
+The suite starts a temporary Laravel application on loopback port 8787, uses SQLite, and uses a separate Chromium profile. It grants the fixture server permission in a temporary copy of the extension manifest. `WATCH_TEST_BUNDLE` loads the Edge or Opera package into the same Chromium. The default suite uses deterministic page fixtures with a native media element. The opt-in suite reaches real YouTube and is subject to platform and network availability. Manual Firefox, Edge, Opera, Brave, and signed-in Netflix and Disney+ validation use the [manual test matrix](testing.md).
 
 ## Packaging
 
@@ -59,4 +59,4 @@ The wogether.live site reads the newest release when it builds. To rebuild it af
 
 Each store reviews new versions, which can delay updates. Chrome and Edge listings can be unlisted or hidden. Installed copies still update. Firefox receives the add-on ID `extension@wogether.live` and the sources ZIP for review. A listed Firefox add-on updates from AMO.
 
-Updating the extension clears room sessions. A downloaded update therefore waits until no tab is in a room. The new version then restores the room script in open Netflix and YouTube tabs without a page reload.
+Updating the extension clears room sessions. A downloaded update therefore waits until no tab is in a room. The new version then restores the room script in open Netflix, YouTube, and Disney+ tabs without a page reload.

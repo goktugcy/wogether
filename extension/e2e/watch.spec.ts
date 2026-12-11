@@ -634,7 +634,7 @@ test('first-time server setup keeps the Netflix invitation and saves access for 
       await configureHost(hostExtension.context, hostExtension.options);
       const host = await hostExtension.context.newPage();
       await host.goto(netflix);
-      await expect(host.locator('body > .netflix-watch-corner')).toHaveCSS('position', 'fixed');
+      await expect(host.locator('body > .player-watch-corner')).toHaveCSS('position', 'fixed');
       await extensionButton(host, 'Wogether');
       await extensionButton(host, 'Invite');
       const invite = await readInvite(host);
@@ -883,7 +883,7 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
     const panel = host.locator('[data-watch-room-panel]');
     const video = host.locator('video');
     const player = host.locator('[data-uia="player"]');
-    const playerControl = host.locator('[data-uia="controls-standard"] > .netflix-watch-anchored');
+    const playerControl = host.locator('[data-uia="controls-standard"] > .player-watch-anchored');
     const flag = host.locator('#flag button');
     const controls = host.locator('#player-top-actions');
     await expect(playerControl).toBeVisible();
@@ -897,7 +897,7 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
     expect(logoBounds.y + logoBounds.height / 2).toBe(flagBounds.y + flagBounds.height / 2);
     await controls.evaluate(row => row.style.opacity = '0');
     await expect(playerControl).toBeHidden();
-    await expect(host.locator('.netflix-watch-corner')).toHaveCount(0);
+    await expect(host.locator('.player-watch-corner')).toHaveCount(0);
     await controls.evaluate(row => row.style.opacity = '1');
     await expect(playerControl).toBeVisible();
     const overlay = host.locator('[data-uia="controls-standard"]');
@@ -917,7 +917,7 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
     await expect(playerControl).toBeHidden();
     await controls.evaluate(row => row.classList.remove('hover-only'));
     await expect(playerControl).toBeVisible();
-    await expect(host.locator('.netflix-watch')).toHaveCount(1);
+    await expect(host.locator('.player-watch')).toHaveCount(1);
     await flag.click();
     await expect(host.locator('body')).toHaveAttribute('data-report-opened', 'true');
     await expect(panel).toBeVisible();
@@ -951,14 +951,14 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
     await expect.poll(() => video.evaluate(node => (node as HTMLVideoElement).paused)).toBe(false);
 
     await flag.evaluate(button => button.remove());
-    await expect(host.locator('.netflix-watch')).toHaveCount(0);
+    await expect(host.locator('.player-watch')).toHaveCount(0);
     await host.locator('#flag').evaluate(wrapper => {
       const flag = document.createElement('button');
       flag.textContent = '⚐';
       wrapper.append(flag);
     });
     await expect(playerControl).toBeVisible();
-    await expect(host.locator('.netflix-watch')).toHaveCount(1);
+    await expect(host.locator('.player-watch')).toHaveCount(1);
 
     await extensionButton(host, 'Invite');
     const guest = await context.newPage();
@@ -1020,6 +1020,119 @@ test('Netflix homepage adds a room button beside native Play and follows SPA pla
     await expect(control).toHaveCSS('--watch-control-border-radius', '24px');
     await extensionButton(host, 'Wogether');
     await expect(host).toHaveURL('https://www.netflix.com/watch/81661161');
+    await extensionButton(host, 'Invite');
+  } finally { await close(); }
+});
+
+test('Disney+ rooms follow the page player position instead of the video clock', async () => {
+  const { context, options, close } = await setup();
+  const disney = 'https://www.disneyplus.com/play/86e14fdb-3841-4282-ad38-07c8c4aab4b6';
+  try {
+    // Like Disney+, the video's own clock doesn't move with the title, and a seek fires no video events.
+    await context.route('https://www.disneyplus.com/**', route => route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><style>body{margin:0} dwp-player-everywhere{display:block}
+      .layer{position:fixed;inset:0} #controls{position:absolute;left:0;right:0;bottom:20px;display:flex;justify-content:center}</style>
+      <div id="root"><div data-testid="pbx-harness-theater" class="layer"></div></div>
+      <div><dwp-player-everywhere><div class="pbx-player-surface"><div class="pbx-player-mount">
+      <disney-web-player></disney-web-player></div></div></dwp-player-everywhere>
+      <div class="layer"><div id="controls"><button>Pause</button></div></div></div>
+      <script>
+        // Disney+ sizes its player layer to the window in an inline style.
+        document.querySelector('dwp-player-everywhere').style.cssText
+          = \`position:fixed;top:0;left:0;width:\${innerWidth}px;height:\${innerHeight}px\`;
+        customElements.define('disney-web-player', class extends HTMLElement {
+          constructor() {
+            super();
+            this.attachShadow({ mode: 'open' }).innerHTML = '<video></video>'
+              + '<video id="title" style="width:100%;height:70vh" muted preload="auto" src="${silentMedia()}"></video>';
+            const video = this.shadowRoot.getElementById('title');
+            let start = 0;
+            this.mediaPlayer = {
+              play: () => { document.body.dataset.played = 'api'; return video.play(); },
+              pause: () => video.pause(),
+              seek: time => { start = time - video.currentTime * 1000; document.body.dataset.seeked = 'api'; },
+              timeline: { info: { programDurationMs: 7_200_000, get playheadPositionMs() { return start + video.currentTime * 1000; } } },
+            };
+          }
+        });
+      </script>`,
+    }));
+    await configureHost(context, options);
+    const host = await context.newPage();
+    const errors: string[] = [];
+    host.on('pageerror', error => errors.push(error.message));
+    await host.goto(disney);
+    await expect(host.locator('body > .player-watch-corner')).toHaveCSS('position', 'fixed');
+    const player = (page: Page) => page.locator('disney-web-player');
+    const position = (page: Page) => player(page).evaluate(node => (node as HTMLElement & {
+      mediaPlayer: { timeline: { info: { playheadPositionMs: number } } } }).mediaPlayer.timeline.info.playheadPositionMs / 1000);
+    const seek = (page: Page, seconds: number) => player(page).evaluate((node, time) =>
+      (node as HTMLElement & { mediaPlayer: { seek(ms: number): void } }).mediaPlayer.seek(time), seconds * 1000);
+    const paused = (page: Page) => player(page).evaluate(node => node.shadowRoot!.querySelector<HTMLVideoElement>('#title')!.paused);
+    await expect.poll(() => player(host).evaluate(node => node.shadowRoot!.querySelector<HTMLVideoElement>('#title')!.readyState))
+      .toBeGreaterThanOrEqual(3);
+    await seek(host, 3600);
+    await extensionButton(host, 'Wogether');
+    const panel = host.locator('[data-watch-room-panel]');
+    await expect(panel).toBeVisible();
+    const expanded = (await panel.boundingBox())!;
+    for (const layer of ['dwp-player-everywhere', '[data-testid="pbx-harness-theater"]']) {
+      expect(await host.locator(layer).boundingBox()).toMatchObject({ x: 0, width: expanded.x });
+    }
+    const pause = (await host.locator('#controls button').boundingBox())!;
+    expect(pause.x + pause.width / 2).toBeCloseTo(expanded.x / 2, 0);
+    await extensionButton(host, 'Invite');
+    const guest = await context.newPage();
+    await guest.goto(await readInvite(host), { waitUntil: 'commit' });
+    await expect(guest).toHaveURL(disney);
+    await expect(guest.locator('[data-watch-room-panel]')).toBeVisible();
+    await expect.poll(() => position(guest)).toBeCloseTo(3600, 0);
+    await expect(guest.locator('body')).toHaveAttribute('data-seeked', 'api');
+    expect(await position(host)).toBeCloseTo(3600, 0);
+
+    await extensionButton(guest, 'Play room');
+    await expect.poll(() => paused(host)).toBe(false);
+    await expect.poll(() => paused(guest)).toBe(false);
+    await expect(host.locator('body')).toHaveAttribute('data-played', 'api');
+    await seek(host, 1800);
+    await expect.poll(() => position(guest)).toBeLessThan(1810);
+    expect(await position(guest)).toBeGreaterThan(1799);
+    await player(guest).evaluate(node => (node as HTMLElement & { mediaPlayer: { pause(): void } }).mediaPlayer.pause());
+    await expect.poll(() => paused(host)).toBe(true);
+    expect(errors).toEqual([]);
+  } finally { await close(); }
+});
+
+test('Disney+ title details offer a room button after the native actions', async () => {
+  const { context, options, close } = await setup();
+  const id = '68c4fbd3-724d-4318-be62-703e8e071507';
+  try {
+    await context.route('https://www.disneyplus.com/**', route => route.fulfill({
+      contentType: 'text/html',
+      body: route.request().url().includes('/browse/')
+        ? `<!doctype html><div data-testid="explore-details-view"><section role="main">
+          <div data-testid="details-featured-actions" style="display:flex;gap:20px;align-items:flex-start">
+          <a data-testid="playback-action-button" aria-label="OYNAT" href="/tr-tr/play/${id}"
+            style="display:grid;place-items:center;width:135px;height:48px;border-radius:24px;background:#fff">OYNAT</a>
+          <div role="none"><a data-testid="trailer-action-button" aria-label="FRAGMAN"
+            href="/tr-tr/play/5674f757-d239-490d-bed4-17e5fb1d735f" style="display:block;width:48px;height:48px"></a></div>
+          <div role="none"><button data-testid="add-to-watchlist-button" aria-label="Listeye ekle" style="width:48px;height:48px"></button></div>
+          <a style="width:203px;height:48px;margin-block:8px">Start a Teleparty</a></div></section></div>`
+        : '<div><dwp-player-everywhere></dwp-player-everywhere></div>',
+    }));
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto('https://www.disneyplus.com/tr-tr/browse/entity-0bd1bec3-214c-4ef4-b189-c63b3426e2eb');
+    const control = host.locator('[data-testid="details-featured-actions"] > div:has([data-testid="add-to-watchlist-button"]) + span.disney');
+    await expect(control).toBeVisible();
+    const play = (await host.locator('[data-testid="playback-action-button"]').boundingBox())!;
+    expect(await control.boundingBox()).toMatchObject({ y: play.y, width: 135, height: 48 });
+    await expect(control).toHaveCSS('--watch-control-border-radius', '24px');
+    await expect(control.locator('+ a')).toHaveText('Start a Teleparty');
+    await extensionButton(host, 'Wogether');
+    await expect(host).toHaveURL(`https://www.disneyplus.com/play/${id}`);
+    await expect(host.locator('[data-watch-room-panel]')).toBeVisible();
     await extensionButton(host, 'Invite');
   } finally { await close(); }
 });

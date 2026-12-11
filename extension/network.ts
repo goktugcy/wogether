@@ -7,6 +7,7 @@ export const VERSION = 1;
 const TOKEN = /^[0-9a-f]{64}$/;
 const ROOM_ID = /^[0-9a-f]{32}$/;
 const MEMBER_ID = /^[0-9a-f]{24}$/;
+const DISNEY_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const READINESS = ['initializing', 'ready', 'buffering', 'seeking', 'advertisement', 'transition', 'playback_error', 'disconnected'];
 const PHASES = ['waiting', 'paused', 'blocked', 'scheduled', 'playing'];
 
@@ -69,12 +70,18 @@ export function mediaFromUrl(value: string, allowNetflixTitle = false): Media | 
     const id = url.searchParams.get('v');
     if (id && /^[\w-]{11}$/.test(id)) return { platform: 'youtube', id };
   }
+  if (url.origin === 'https://www.disneyplus.com') {
+    const id = url.pathname.match(/^\/(?:[a-z]{2}(?:-(?:[a-z]{2}|\d{3}))?\/)?play\/([\da-f-]{36})\/?$/i)?.[1]?.toLowerCase();
+    if (id && DISNEY_ID.test(id)) return { platform: 'disney', id };
+  }
 }
 
 export function mediaUrl(media: Media): string {
-  return media.platform === 'netflix'
-    ? `https://www.netflix.com/watch/${media.id}`
-    : `https://www.youtube.com/watch?v=${media.id}`;
+  switch (media.platform) {
+    case 'netflix': return `https://www.netflix.com/watch/${media.id}`;
+    case 'youtube': return `https://www.youtube.com/watch?v=${media.id}`;
+    case 'disney': return `https://www.disneyplus.com/play/${media.id}`;
+  }
 }
 
 export function sameMedia(a?: Media, b?: Media): boolean {
@@ -97,7 +104,8 @@ export function openSocket(backend: string): WebSocket {
 
 function validMedia(value: unknown): boolean {
   return record(value) && (value.platform === 'netflix' && matches(value.id, /^\d{6,12}$/)
-    || value.platform === 'youtube' && matches(value.id, /^[\w-]{11}$/));
+    || value.platform === 'youtube' && matches(value.id, /^[\w-]{11}$/)
+    || value.platform === 'disney' && matches(value.id, DISNEY_ID));
 }
 
 function validBreak(value: unknown): boolean {

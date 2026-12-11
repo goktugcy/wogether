@@ -388,7 +388,7 @@
     "message": "Odalarda bağlantı tanılamasını göster"
   },
   "independentNotice": {
-    "message": "Bağımsız bir eklentidir. Netflix veya YouTube ile bağlantısı yoktur."
+    "message": "Bağımsız bir eklentidir. Netflix, YouTube veya Disney+ ile bağlantısı yoktur."
   },
   "permissionDeclined": {
     "message": "Bu sunucuya bağlanma izni verilmedi."
@@ -433,7 +433,7 @@
     "message": "Görünen adın, odadaki yerini koruyan rastgele bir anahtar ve belirlediğin ya da girdiğin oda şifresi."
   },
   "privacyNoticeVideo": {
-    "message": "Netflix veya YouTube video kimliği ile oynatma, duraklatma, sarma ve hazır olma işlemlerin."
+    "message": "Netflix, YouTube veya Disney+ video kimliği ile oynatma, duraklatma, sarma ve hazır olma işlemlerin."
   },
   "privacyNoticeMessages": {
     "message": "Odadaki diğer kişilerin gördüğü sohbet mesajları, mola notları, emoji tepkileri ve yazıyor durumu."

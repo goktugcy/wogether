@@ -4,14 +4,14 @@
 
 Use separate desktop browser profiles and legitimate streaming access. For cross-device tests use an HTTPS room server reachable from both devices. Test the extension package intended for each browser separately.
 
-| Area | Netflix | YouTube |
-| --- | --- | --- |
-| Entry point | Test a movie card, series card, hover preview, details UI, show page, and playback controls. Confirm which surfaces expose a canonical ID | Open a standard watch URL and look for the action in the native video actions |
-| Invitation | Create before playback and in the player. Join from an independent profile. Confirm each profile reaches the intended movie or episode | Create on one video and join from another profile. Confirm the canonical watch URL |
-| Playback | Play, pause, seek both ways from both profiles. Change captions, volume, and audio separately | Play, pause, and seek both ways. Check theater and fullscreen modes |
-| Buffering | Throttle one connection through browser developer tools. Pause intentionally during buffering. Confirm pause persists after recovery | Repeat with a second participant buffering. Verify an advertisement keeps its own timeline and blocks strict playback when detected |
-| Navigation | Trigger next episode, reload, and use back/forward. Check for duplicate controls and stale IDs | Navigate across watch URLs, try playlist continuation, and verify live video shows an unavailable player state |
-| Recovery | Disconnect a guest, reconnect within 90 seconds, or have the host remove them. Then restart the room server | Repeat and verify authoritative position, recent in-memory chat, and ownership transfer |
+| Area | Netflix | YouTube | Disney+ |
+| --- | --- | --- | --- |
+| Entry point | Test a movie card, series card, hover preview, details UI, show page, and playback controls. Confirm which surfaces expose a canonical ID | Open a standard watch URL and look for the action in the native video actions | Check the button after the actions on a movie's and a series' details, then open a `/play/` page and look for the logo in the upper-right corner, also in fullscreen |
+| Invitation | Create before playback and in the player. Join from an independent profile. Confirm each profile reaches the intended movie or episode | Create on one video and join from another profile. Confirm the canonical watch URL | Create in the player and join from a profile with a different resume point. Confirm the guest moves to the room position |
+| Playback | Play, pause, seek both ways from both profiles. Change captions, volume, and audio separately | Play, pause, and seek both ways. Check theater and fullscreen modes | Play, pause, and seek both ways with the Disney+ controls in both profiles. Confirm each seek reaches the other profile |
+| Buffering | Throttle one connection through browser developer tools. Pause intentionally during buffering. Confirm pause persists after recovery | Repeat with a second participant buffering. Verify an advertisement keeps its own timeline and blocks strict playback when detected | Throttle one connection. On the ad-supported plan, record what happens during an ad break |
+| Navigation | Trigger next episode, reload, and use back/forward. Check for duplicate controls and stale IDs | Navigate across watch URLs, try playlist continuation, and verify live video shows an unavailable player state | Play the next episode, reload, and use back/forward. Check that the room follows the new `/play/` ID |
+| Recovery | Disconnect a guest, reconnect within 90 seconds, or have the host remove them. Then restart the room server | Repeat and verify authoritative position, recent in-memory chat, and ownership transfer | Repeat the YouTube checks |
 
 ## Automated checks
 

@@ -620,6 +620,44 @@ async fn private_invites_permissions_origins_and_input_are_enforced() {
 }
 
 #[tokio::test]
+async fn disney_rooms_accept_only_canonical_play_ids() {
+    let server = Server::start().await;
+    let disney = |id: &str| Media {
+        platform: Platform::Disney,
+        id: id.into(),
+    };
+    for id in [
+        "86E14FDB-3841-4282-AD38-07C8C4AAB4B6",
+        "86e14fdb38414282ad3807c8c4aab4b6",
+        "entity-86e14fdb-3841-4282-ad38-07c8c4aab4b6",
+        "86e14fdb-3841-4282-ad38-07c8c4aab4bg",
+    ] {
+        let mut client = server.client().await;
+        client
+            .send(Command::Create {
+                credential: "a".repeat(64),
+                name: "Host".into(),
+                media: disney(id),
+                position_ms: 0,
+            })
+            .await;
+        client.error(ErrorCode::Invalid).await;
+    }
+    let mut host = server.client().await;
+    let media = disney("86e14fdb-3841-4282-ad38-07c8c4aab4b6");
+    host.send(Command::Create {
+        credential: "a".repeat(64),
+        name: "Host".into(),
+        media: media.clone(),
+        position_ms: 7_200_000,
+    })
+    .await;
+    let (_, room) = host.welcome().await;
+    assert_eq!(room.media, media);
+    assert_eq!(room.playback.position_ms, 7_200_000);
+}
+
+#[tokio::test]
 #[ignore = "local load measurement"]
 async fn local_loopback_load() {
     let server = Server::start().await;

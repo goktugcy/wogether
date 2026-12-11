@@ -486,7 +486,7 @@
     "message": "방에서 연결 진단 표시"
   },
   "independentNotice": {
-    "message": "독립 확장 프로그램이며 Netflix 또는 YouTube와 관련이 없습니다."
+    "message": "독립 확장 프로그램이며 Netflix, YouTube 또는 Disney+와 관련이 없습니다."
   },
   "permissionDeclined": {
     "message": "이 서버에 연결할 권한이 거부되었습니다."
@@ -531,7 +531,7 @@
     "message": "표시 이름, 방에서 내 자리를 유지하는 무작위 키, 그리고 설정하거나 입력한 방 비밀번호."
   },
   "privacyNoticeVideo": {
-    "message": "Netflix 또는 YouTube 동영상 ID와 재생, 일시정지, 탐색, 준비 완료 동작."
+    "message": "Netflix, YouTube 또는 Disney+ 동영상 ID와 재생, 일시정지, 탐색, 준비 완료 동작."
   },
   "privacyNoticeMessages": {
     "message": "방의 다른 참여자가 보는 채팅 메시지, 휴식 메모, 이모지 반응, 입력 중 상태."

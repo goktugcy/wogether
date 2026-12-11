@@ -486,7 +486,7 @@
     "message": "在房间内显示连接诊断"
   },
   "independentNotice": {
-    "message": "独立扩展，与 Netflix 或 YouTube 无关。"
+    "message": "独立扩展，与 Netflix、YouTube 或 Disney+ 无关。"
   },
   "permissionDeclined": {
     "message": "连接此服务器的权限被拒绝。"
@@ -531,7 +531,7 @@
     "message": "你的显示名称、一个用于保留你在房间中位置的随机密钥，以及你设置或输入的房间密码。"
   },
   "privacyNoticeVideo": {
-    "message": "Netflix 或 YouTube 视频 ID，以及你的播放、暂停、跳转和准备就绪操作。"
+    "message": "Netflix、YouTube 或 Disney+ 视频 ID，以及你的播放、暂停、跳转和准备就绪操作。"
   },
   "privacyNoticeMessages": {
     "message": "聊天消息、休息备注、表情反应和输入状态，房间中的其他成员都能看到。"

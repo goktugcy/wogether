@@ -15,10 +15,12 @@ export default defineConfig({
     minimum_chrome_version: '116',
     permissions: ['storage', 'activeTab', 'webNavigation', 'scripting'],
     // The content scripts already carry these sites' warning. Granting them lets an update restore open video tabs.
-    host_permissions: ['https://www.netflix.com/*', 'https://www.youtube.com/*'],
+    host_permissions: ['https://www.netflix.com/*', 'https://www.youtube.com/*', 'https://www.disneyplus.com/*'],
     // Wogether ships without a room server. Each user grants the one server they choose.
     optional_host_permissions: ['https://*/*', 'http://localhost/*', 'http://127.0.0.1/*'],
-    web_accessible_resources: [{ resources: ['logo.svg'], matches: ['https://www.netflix.com/*', 'https://www.youtube.com/*'] }],
+    web_accessible_resources: [{
+      resources: ['logo.svg'], matches: ['https://www.netflix.com/*', 'https://www.youtube.com/*', 'https://www.disneyplus.com/*'],
+    }],
     ...browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {

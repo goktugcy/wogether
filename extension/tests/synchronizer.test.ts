@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MediaAdapter, Sample } from '../adapters/media';
 import type { Control } from '../entrypoints/background';
 import type { Media, Playback, RoomState } from '../protocol/generated';
-import { normalizeBackend, invitation, mediaFromUrl, reconnectDelay, serverEvent } from '../network';
+import { normalizeBackend, invitation, mediaFromUrl, mediaUrl, reconnectDelay, serverEvent } from '../network';
 import { OperationGate, positionAt, Synchronizer } from '../synchronizer';
 
 const media: Media = { platform: 'youtube', id: 'jNQXAC9IVRw' };
@@ -138,6 +138,18 @@ describe('trust boundaries', () => {
     expect(() => invitation(`https://example.com/join?token=${token}`)).toThrow();
     expect(mediaFromUrl('https://www.youtube.com.example.org/watch?v=jNQXAC9IVRw')).toBeUndefined();
     expect(mediaFromUrl('https://www.netflix.com/watch/12345678')).toEqual({ platform: 'netflix', id: '12345678' });
+  });
+
+  it('reads Disney+ play pages with or without a region and opens the canonical player address', () => {
+    const id = '86e14fdb-3841-4282-ad38-07c8c4aab4b6';
+    const disney: Media = { platform: 'disney', id };
+    expect(mediaFromUrl(`https://www.disneyplus.com/play/${id}`)).toEqual(disney);
+    expect(mediaFromUrl(`https://www.disneyplus.com/pl-pl/play/${id.toUpperCase()}/`)).toEqual(disney);
+    expect(mediaFromUrl(`https://www.disneyplus.com/es-419/play/${id}?tab=episodes`)).toEqual(disney);
+    expect(mediaFromUrl(`https://www.disneyplus.com/browse/entity-${id}`)).toBeUndefined();
+    expect(mediaFromUrl(`https://www.disneyplus.com/play/${id.replaceAll('-', '')}`)).toBeUndefined();
+    expect(mediaFromUrl(`https://disneyplus.com/play/${id}`)).toBeUndefined();
+    expect(mediaUrl(disney)).toBe(`https://www.disneyplus.com/play/${id}`);
   });
 
   it('rejects malformed frames and bounds reconnect delays', () => {

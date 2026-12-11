@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { browser, type Browser } from 'wxt/browser';
 import type { ChatMessage, Media } from '../protocol/generated';
 import type { WatchControl } from '../adapters/media';
+import { DisneyAdapter, disneyControls } from '../adapters/disney';
 import { followNetflixControl, NetflixAdapter, netflixControls } from '../adapters/netflix';
 import { YoutubeAdapter, youtubeControls } from '../adapters/youtube';
 import { Panel, type PanelState } from '../components/panel';
@@ -29,6 +30,8 @@ function matchControlSize(host: HTMLElement, native: HTMLElement, text?: { label
   const dimensions = {
     width: `${native.offsetWidth}px`,
     height: `${native.offsetHeight}px`,
+    margin: style.margin,
+    'align-self': style.alignSelf,
     'border-radius': style.borderRadius,
     'font-family': style.fontFamily,
     'font-size': fontSize,
@@ -41,7 +44,7 @@ function matchControlSize(host: HTMLElement, native: HTMLElement, text?: { label
 }
 
 export default defineContentScript({
-  matches: ['https://www.netflix.com/*', 'https://www.youtube.com/*'],
+  matches: ['https://www.netflix.com/*', 'https://www.youtube.com/*', 'https://www.disneyplus.com/*'],
   runAt: 'document_start',
   async main(ctx) {
     const shell = document.createElement('div');
@@ -79,10 +82,11 @@ export default defineContentScript({
     }
     if (ctx.isInvalid) return;
     const netflix = location.hostname === 'www.netflix.com';
-    const Adapter = netflix ? NetflixAdapter : YoutubeAdapter;
+    const disney = location.hostname === 'www.disneyplus.com';
+    const Adapter = netflix ? NetflixAdapter : disney ? DisneyAdapter : YoutubeAdapter;
     const label = translate('watchTogether');
     const logo = browser.runtime.getURL('/logo.svg');
-    const metrics = netflix ? document.createElement('canvas').getContext('2d') : null;
+    const metrics = netflix || disney ? document.createElement('canvas').getContext('2d') : null;
     document.body.append(shell);
     const root = createRoot(mount);
     const effectsHost = document.createElement('div');
@@ -149,7 +153,7 @@ export default defineContentScript({
       if (visible) document.documentElement.dataset.watchRoomLayout = 'expanded';
       else delete document.documentElement.dataset.watchRoomLayout;
       for (const { action, button } of controls.values()) {
-        if (action.variant === 'netflix-watch') labelPlayerControl(button);
+        if (action.variant === 'player-watch') labelPlayerControl(button);
       }
     }
     function fullscreenChanged() {
@@ -263,6 +267,7 @@ export default defineContentScript({
         update({ message: 'openSupportedVideo' });
         return;
       }
+      adapter.refresh();
       const local = adapter.sample();
       const current = sameMedia(local.media, media) && local.readiness === 'ready';
       if (current) adapter.pause();
@@ -280,7 +285,7 @@ export default defineContentScript({
     }
 
     function activate({ media, nativePlay, variant }: WatchControl) {
-      if (variant === 'netflix-watch' && document.fullscreenElement) {
+      if (variant === 'player-watch' && document.fullscreenElement) {
         void document.exitFullscreen().then(() => {
           if (state.room) collapse(false);
           else create(media?.());
@@ -316,9 +321,9 @@ export default defineContentScript({
         netflixPath = location.pathname;
         netflixAnchor = undefined;
       }
-      const placements = netflix ? netflixControls(netflixAnchor) : youtubeControls();
+      const placements = netflix ? netflixControls(netflixAnchor) : disney ? disneyControls() : youtubeControls();
       for (const action of placements) {
-        if (action.variant === 'netflix-watch' && action.iconSizeFrom) netflixAnchor = action.iconSizeFrom;
+        if (action.variant === 'player-watch' && action.iconSizeFrom) netflixAnchor = action.iconSizeFrom;
       }
       const targets = new Set(placements.map(({ target }) => target));
       for (const [target, { host, stopFollowing }] of controls) {
@@ -342,8 +347,8 @@ export default defineContentScript({
           const isolated = host.attachShadow({ mode: 'closed' });
           const button = document.createElement('button');
           button.type = 'button';
-          if (variant === 'netflix-watch') {
-            host.classList.add(iconSizeFrom ? 'netflix-watch-anchored' : 'netflix-watch-corner');
+          if (variant === 'player-watch') {
+            host.classList.add(iconSizeFrom ? 'player-watch-anchored' : 'player-watch-corner');
             labelPlayerControl(button);
             const mark = document.createElement('img');
             mark.src = logo;
@@ -358,7 +363,7 @@ export default defineContentScript({
             icon.setAttribute('aria-hidden', 'true');
             button.append(icon);
           } else {
-            if (playSizeFrom) host.className = 'match-play';
+            if (playSizeFrom) host.classList.add('match-play');
             button.textContent = label;
           }
           const css = document.createElement('style');
@@ -376,7 +381,7 @@ export default defineContentScript({
         }
         control.action = action;
         const { host } = control;
-        const nativeControl = variant === 'netflix-watch' ? undefined : iconSizeFrom ?? playSizeFrom;
+        const nativeControl = variant === 'player-watch' ? undefined : iconSizeFrom ?? playSizeFrom;
         if (nativeControl?.offsetWidth) matchControlSize(host, nativeControl, playSizeFrom && metrics ? { label, metrics } : undefined);
         if (variant === 'youtube-watch') {
           const height = heightFrom?.offsetHeight;
@@ -386,7 +391,7 @@ export default defineContentScript({
         if (placement === 'before' && target.previousElementSibling !== host) target.before(host);
         if (placement === 'after' && target.nextElementSibling !== host) target.after(host);
         if (placement === 'append' && host.parentElement !== target) target.append(host);
-        if (variant === 'netflix-watch' && iconSizeFrom && !control.stopFollowing) {
+        if (variant === 'player-watch' && iconSizeFrom && !control.stopFollowing) {
           control.stopFollowing = followNetflixControl(host, iconSizeFrom);
         }
       }
@@ -394,7 +399,7 @@ export default defineContentScript({
 
     function markDirty() { refresh ??= setTimeout(refreshPage, 220); }
     const observer = new MutationObserver(markDirty);
-    observer.observe(document.body, netflix ? { subtree: true, childList: true } : {
+    observer.observe(document.body, netflix || disney ? { subtree: true, childList: true } : {
       subtree: true, childList: true, attributeFilter: ['href', 'hidden'],
     });
     const toggleRoomPanel = (message: unknown, sender: Browser.runtime.MessageSender,

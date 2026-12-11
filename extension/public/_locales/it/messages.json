@@ -486,7 +486,7 @@
     "message": "Mostra la diagnostica di connessione nelle stanze"
   },
   "independentNotice": {
-    "message": "Estensione indipendente. Nessuna affiliazione con Netflix o YouTube."
+    "message": "Estensione indipendente. Nessuna affiliazione con Netflix, YouTube o Disney+."
   },
   "permissionDeclined": {
     "message": "Il permesso di connettersi a questo server è stato negato."
@@ -531,7 +531,7 @@
     "message": "Il tuo nome visualizzato, una chiave casuale che conserva il tuo posto nella stanza e la password della stanza quando la imposti o la inserisci."
   },
   "privacyNoticeVideo": {
-    "message": "L’ID del video di Netflix o YouTube e le tue azioni di riproduzione, pausa, spostamento e disponibilità."
+    "message": "L’ID del video di Netflix, YouTube o Disney+ e le tue azioni di riproduzione, pausa, spostamento e disponibilità."
   },
   "privacyNoticeMessages": {
     "message": "Messaggi della chat, note delle pause, reazioni emoji e lo stato di digitazione, visibili agli altri membri della stanza."

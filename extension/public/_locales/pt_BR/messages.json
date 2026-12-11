@@ -486,7 +486,7 @@
     "message": "Mostrar diagnóstico de conexão nas salas"
   },
   "independentNotice": {
-    "message": "Extensão independente. Sem vínculo com Netflix ou YouTube."
+    "message": "Extensão independente. Sem vínculo com Netflix, YouTube ou Disney+."
   },
   "permissionDeclined": {
     "message": "A permissão para conectar a este servidor foi negada."
@@ -531,7 +531,7 @@
     "message": "Seu nome de exibição, uma chave aleatória que mantém seu lugar na sala e a senha da sala quando você a define ou digita."
   },
   "privacyNoticeVideo": {
-    "message": "O ID do vídeo da Netflix ou do YouTube e suas ações de reproduzir, pausar, avançar ou voltar e ficar pronto."
+    "message": "O ID do vídeo da Netflix, do YouTube ou do Disney+ e suas ações de reproduzir, pausar, avançar ou voltar e ficar pronto."
   },
   "privacyNoticeMessages": {
     "message": "Mensagens do chat, notas de pausa, reações com emoji e o status de digitação, que os outros membros da sala veem."

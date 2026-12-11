@@ -301,7 +301,7 @@ Wogether has no server of its own. Each user enters the address of a self-hosted
 5. Play, pause, or seek in either window, and the other follows. Try the chat, the emoji row and box, and "Take a break".
 6. To withdraw consent, open the settings and select "Withdraw consent" under Privacy. Wogether leaves the room and stops contacting the server.
 
-YouTube works without signing in. Netflix requires a subscription.
+YouTube works without signing in. Netflix and Disney+ require a subscription.
 ```
 
 For Firefox, upload `wogether-extension-<version>-sources.zip` as the source code. Its `README.md` lists the build steps: Node.js 24, `npm ci`, and `npm run zip:firefox`. The add-on ID is `extension@wogether.live`. AMO binds the listing to it permanently.

@@ -1,27 +1,8 @@
 import { mediaFromUrl } from '../network';
 import { NativeMediaAdapter, type WatchControl } from './media';
-import { NETFLIX_REQUEST, NETFLIX_RESPONSE, type NetflixOperation } from './netflix-bridge';
+import { playerRequest } from './player-bridge';
 
 const AD_SELECTORS = '[data-uia="ad-break"], [data-uia="ad-countdown"], [data-uia="ad-badge"], [data-uia="ad-progress-bar"]';
-
-function playerAction(op: NetflixOperation, seconds?: number): boolean {
-  const id = crypto.randomUUID();
-  let accepted = false;
-  function receive(event: Event) {
-    if (!(event instanceof CustomEvent) || typeof event.detail !== 'string' || event.detail.length > 150) return;
-    try {
-      const reply = JSON.parse(event.detail);
-      accepted ||= reply.id === id && reply.accepted === true;
-    } catch { /* Ignore non-player responses. */ }
-  }
-  window.addEventListener(NETFLIX_RESPONSE, receive);
-  try {
-    window.dispatchEvent(new CustomEvent(NETFLIX_REQUEST, { detail: JSON.stringify({ id, op, seconds }) }));
-  } finally {
-    window.removeEventListener(NETFLIX_RESPONSE, receive);
-  }
-  return accepted;
-}
 
 export class NetflixAdapter extends NativeMediaAdapter {
   protected findVideo() {
@@ -34,13 +15,13 @@ export class NetflixAdapter extends NativeMediaAdapter {
   protected override get canAdjustRate() { return false; }
 
   override async play() {
-    if (!this.ad() && !playerAction('play')) await super.play();
+    if (!this.ad() && !playerRequest('play')) await super.play();
   }
   override pause() {
-    if (!this.ad() && !playerAction('pause')) super.pause();
+    if (!this.ad() && !playerRequest('pause')) super.pause();
   }
   override seek(seconds: number) {
-    if (!this.ad() && !playerAction('seek', seconds)) super.seek(seconds);
+    if (!this.ad() && !playerRequest('seek', seconds)) super.seek(seconds);
   }
 }
 
@@ -82,7 +63,7 @@ function playerTopControl(previousAnchor?: HTMLElement): WatchControl | undefine
   const scope = player && controls && !player.contains(controls) ? document.body : player ?? controls ?? document.body;
   const fallback = document.fullscreenElement;
   const target = fallback instanceof HTMLElement && !(fallback instanceof HTMLVideoElement) ? fallback : document.body;
-  const action = { variant: 'netflix-watch' as const, media: () => mediaFromUrl(location.href) };
+  const action = { variant: 'player-watch' as const, media: () => mediaFromUrl(location.href) };
   const buttons = [...scope.querySelectorAll<HTMLElement>(PLAYER_ACTION)];
   const reports = buttons.filter(button => button.matches(REPORT) || button.querySelector(REPORT)
     || /\b(?:report (?:a )?problem|report an issue)\b|sorun\s+bildir/i.test(actionLabel(button)));

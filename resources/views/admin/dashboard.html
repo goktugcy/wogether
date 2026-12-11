@@ -30,9 +30,9 @@
   </section>
   <section class="section distribution" aria-labelledby="platform-title">
     <div class="stack"><h2 id="platform-title">Platform dağılımı</h2><small>Son izleme kayıtlarının süreleri</small></div>
-    <div class="ring{% if not sample_count %} empty-ring{% endif %}" style="--share: {{ platforms[0].share }}%" aria-hidden="true"><div><strong>{{ sample_count }}</strong><small>kayıt</small></div></div>
+    <div class="ring{% if not sample_count %} empty-ring{% endif %}" style="{% for platform in platforms %}--{{ platform.key }}-end: {{ platform.end }}%;{% endfor %}" aria-hidden="true"><div><strong>{{ sample_count }}</strong><small>kayıt</small></div></div>
     <ul class="legend">
-      {% for platform in platforms %}<li><span><i class="dot {{ platform.name|lower }}" aria-hidden="true"></i>{{ platform.name }}</span><strong>{{ platform.watched }}</strong></li>{% endfor %}
+      {% for platform in platforms %}<li><span><i class="dot {{ platform.key }}" aria-hidden="true"></i>{{ platform.name }}</span><strong>{{ platform.watched }}</strong></li>{% endfor %}
     </ul>
   </section>
 </div>

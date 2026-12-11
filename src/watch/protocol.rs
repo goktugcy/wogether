@@ -10,6 +10,7 @@ pub const LEGACY_SUBPROTOCOL: &str = "watch-together.v1";
 pub enum Platform {
     Netflix,
     Youtube,
+    Disney,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, TS)]
@@ -29,6 +30,13 @@ impl Media {
                         .id
                         .bytes()
                         .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+            }
+            Platform::Disney => {
+                self.id.len() == 36
+                    && self.id.bytes().enumerate().all(|(index, c)| match index {
+                        8 | 13 | 18 | 23 => c == b'-',
+                        _ => matches!(c, b'0'..=b'9' | b'a'..=b'f'),
+                    })
             }
         }
     }

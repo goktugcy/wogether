@@ -486,7 +486,7 @@
     "message": "Verbindungsdiagnose in Räumen anzeigen"
   },
   "independentNotice": {
-    "message": "Unabhängige Erweiterung. Keine Verbindung zu Netflix oder YouTube."
+    "message": "Unabhängige Erweiterung. Keine Verbindung zu Netflix, YouTube oder Disney+."
   },
   "permissionDeclined": {
     "message": "Die Berechtigung zur Verbindung mit diesem Server wurde abgelehnt."
@@ -531,7 +531,7 @@
     "message": "Deinen Anzeigenamen, einen zufälligen Schlüssel, der deinen Platz im Raum hält, und ein Raumpasswort, wenn du eines festlegst oder eingibst."
   },
   "privacyNoticeVideo": {
-    "message": "Die Netflix- oder YouTube-Video-ID sowie deine Aktionen zum Abspielen, Pausieren, Spulen und Bereitmelden."
+    "message": "Die Netflix-, YouTube- oder Disney+-Video-ID sowie deine Aktionen zum Abspielen, Pausieren, Spulen und Bereitmelden."
   },
   "privacyNoticeMessages": {
     "message": "Chatnachrichten, Pausennotizen, Emoji-Reaktionen und den Tippstatus, die andere Raummitglieder sehen."
