@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Stop submitting releases to the Chrome Web Store from CI. Upload the Chrome package from each GitHub Release by hand.
+
 ## 0.2.10
 
 - Support Disney+. Select **Wogether** after a title's actions, beside **Play**, or the Wogether logo in the upper-right corner of the player to open a room. Wogether reads the position from the Disney+ player and seeks through it, because the page's video clock restarts at every seek. After the update, the browser asks you to allow access to www.disneyplus.com. Room servers accept Disney+ rooms from this version on.

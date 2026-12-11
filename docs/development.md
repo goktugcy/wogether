@@ -49,11 +49,10 @@ Submit the first version of each store listing by hand. [Store listings](store-l
 
 | Store | Repository secrets |
 | --- | --- |
-| Chrome Web Store (one-time developer registration fee) | `CHROME_EXTENSION_ID`, `CHROME_PUBLISHER_ID`, and the `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL` and `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY` of a Google Cloud service account with Chrome Web Store API access to the publisher |
 | Microsoft Edge Add-ons | `EDGE_PRODUCT_ID`, plus `EDGE_CLIENT_ID` and `EDGE_API_KEY` from the Partner Center publish API settings |
 | Firefox Add-ons | `FIREFOX_JWT_ISSUER` and `FIREFOX_JWT_SECRET` from the AMO API keys page |
 
-Opera Add-ons has no publishing API, so CI doesn't submit to it. Upload the Opera package from each GitHub Release by hand in the Opera Add-ons developer dashboard, along with the sources ZIP.
+CI doesn't submit to the Chrome Web Store, which would need a Google Cloud service account, or to Opera Add-ons, which has no publishing API. Upload the Chrome package from each GitHub Release by hand in the Chrome Web Store Developer Dashboard. Upload the Opera package, along with the sources ZIP, in the Opera Add-ons developer dashboard.
 
 The wogether.live site reads the newest release when it builds. To rebuild it after each release, add the site's deploy hook URL as the `SITE_DEPLOY_HOOK` repository secret. Without it, CI skips that step.
 

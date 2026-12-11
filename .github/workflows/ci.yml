@@ -247,11 +247,6 @@ jobs:
         working-directory: extension
     env:
       RELEASE_TAG: ${{ github.ref_name }}
-      CHROME_API_VERSION: v2
-      CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
-      CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
-      CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL }}
-      CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_SERVICE_ACCOUNT_PRIVATE_KEY }}
       EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
       EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
       EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
@@ -274,7 +269,6 @@ jobs:
         run: |
           package() { printf '%s/packages/wogether-extension-%s-%s.zip' "$GITHUB_WORKSPACE" "${RELEASE_TAG#v}" "$1"; }
           set --
-          if [ -n "$CHROME_EXTENSION_ID" ]; then set -- "$@" --chrome-zip "$(package chrome)"; fi
           if [ -n "$EDGE_PRODUCT_ID" ]; then set -- "$@" --edge-zip "$(package edge)"; fi
           if [ -n "$FIREFOX_JWT_ISSUER" ]; then
             set -- "$@" --firefox-zip "$(package firefox)" --firefox-sources-zip "$(package sources)"

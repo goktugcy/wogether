@@ -1,6 +1,6 @@
 # Store listings
 
-This page holds what the Chrome Web Store, Microsoft Edge Add-ons, Firefox Add-ons, and Opera Add-ons ask for when you create a listing. Copy the text into each dashboard. The first version of each listing has to be submitted by hand. After that, CI submits new versions to every store except Opera, as described in [Store releases and updates](development.md#store-releases-and-updates).
+This page holds what the Chrome Web Store, Microsoft Edge Add-ons, Firefox Add-ons, and Opera Add-ons ask for when you create a listing. Copy the text into each dashboard. The first version of each listing has to be submitted by hand. After that, CI submits new versions to Edge Add-ons and Firefox Add-ons, and you upload them to the Chrome Web Store and Opera Add-ons by hand, as described in [Store releases and updates](development.md#store-releases-and-updates).
 
 ## Before the first submission
 
