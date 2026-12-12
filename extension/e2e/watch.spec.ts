@@ -1046,9 +1046,16 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
       && node.children?.some(child => child.nodeName === 'IMG') === true, 'Collapse room from the player');
     await expect(panel).toBeHidden();
     expect((await player.boundingBox())!.width).toBe(await host.evaluate(() => innerWidth));
-    await extensionButton(host, 'Expand room');
+    // The anchored control follows the flag on the next animation frame after the player resizes.
+    await expect.poll(async () => {
+      const [logo, report] = await Promise.all([playerControl.boundingBox(), flag.boundingBox()]);
+      return logo && report ? report.x - (logo.x + logo.width) : Infinity;
+    }).toBeCloseTo(6, 0);
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Expand room'))).toBeTruthy();
+    await playerControl.click();
     await expect(host.locator('html')).toHaveAttribute('data-watch-room-layout', 'expanded');
-    await extensionButton(host, 'Collapse room');
+    await clickShadowElement(host, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Collapse room')
+      && node.children?.some(child => child.nodeName === 'IMG') !== true, 'Collapse room from the panel');
     const toggled = await worker.evaluate(async () => {
       const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
       const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
