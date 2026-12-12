@@ -175,7 +175,22 @@ jobs:
       RELEASE_TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+    outputs:
+      github_only: ${{ steps.distribution.outputs.github_only }}
     steps:
+      - name: Read release distribution
+        id: distribution
+        run: |
+          github_only=false
+          tag_ref=$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG")
+          if [ "$(jq -r '.object.type' <<< "$tag_ref")" = tag ]; then
+            tag_sha=$(jq -r '.object.sha' <<< "$tag_ref")
+            tag_message=$(gh api "repos/$GH_REPO/git/tags/$tag_sha" --jq '.message')
+            if grep -qxF 'Distribution: GitHub only' <<< "$tag_message"; then
+              github_only=true
+            fi
+          fi
+          echo "github_only=$github_only" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v7
         with:
           pattern: server-*
@@ -228,6 +243,7 @@ jobs:
           fi
       # The website reads the newest release when it builds, so a rebuild shows the new version.
       - name: Rebuild the website
+        if: steps.distribution.outputs.github_only == 'false'
         env:
           SITE_DEPLOY_HOOK: ${{ secrets.SITE_DEPLOY_HOOK }}
         run: |
@@ -239,7 +255,7 @@ jobs:
 
   stores:
     name: Extension stores
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' && needs.release.outputs.github_only == 'false'
     needs: release
     runs-on: ubuntu-24.04
     defaults:
