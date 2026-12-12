@@ -7,6 +7,9 @@
 - Add Wogether Sync Engine 2.0 with buffer-risk detection, network-aware scheduled playback, and automatic realignment after interruptions.
 - Let hosts choose Strict, Adaptive, or Continuous Sync. Existing rooms keep their current policy.
 - Show synchronization status and optional diagnostics in the room panel. The new privacy notice describes the temporary signals shared with the room server.
+- Show a color-coded connection signal in the room header and an icon while playback is syncing. Keep playback states visible as text.
+- Put connection and playback measurements in a collapsible diagnostics card.
+- Keep the room sidebar and player aligned when the viewport changes or Netflix rebuilds its video and controls.
 - Change your display name and pick an emoji-style avatar in room settings. The profile updates open rooms in real time and is saved for future rooms.
 - Add five Quby sticker avatars, including sunglasses, popcorn, a heart, a sleeping cap, and a party hat.
 - Stop submitting releases to the Chrome Web Store from CI. Upload the Chrome package from each GitHub Release by hand.

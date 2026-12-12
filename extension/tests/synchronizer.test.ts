@@ -4,7 +4,7 @@ import type { Control } from '../entrypoints/background';
 import type { Media, Playback, RoomState } from '../protocol/generated';
 import { normalizeBackend, invitation, mediaFromUrl, mediaUrl, reconnectDelay, serverEvent } from '../network';
 import { OperationGate, positionAt, Synchronizer } from '../synchronizer';
-import { monotonicTime } from '../sync-engine';
+import { CLOCK_TTL_MS, monotonicTime } from '../sync-engine';
 
 const media: Media = { platform: 'youtube', id: 'jNQXAC9IVRw' };
 
@@ -85,6 +85,25 @@ describe('playback reconciliation', () => {
     expect(player.seeks[0]).toBeGreaterThanOrEqual(660);
     expect(player.seeks[0]).toBeLessThan(662);
     sync.clear();
+  });
+
+  it('updates signal quality as clock measurements change while playback is paused', () => {
+    const report = vi.fn();
+    const sync = new Synchronizer(new FakePlayer(), () => {}, () => {}, () => {}, report);
+    try {
+      sync.connection(true);
+      sync.welcome(room({}), 'guest');
+      expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ state: 'monitoring', quality: 'unknown' }));
+      const clock = { offset: 0, latency: 40, jitter: 10, uncertainty: 20, measuredAt: monotonicTime(), skew: 0 };
+      sync.clock(clock);
+      expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ state: 'monitoring', quality: 'good' }));
+      sync.clock({ ...clock, latency: 300, uncertainty: 150 });
+      expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ state: 'monitoring', quality: 'fair' }));
+      sync.clock({ ...clock, latency: 400, jitter: 180, uncertainty: 200 });
+      expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ state: 'monitoring', quality: 'poor' }));
+      sync.clock({ ...clock, measuredAt: clock.measuredAt - CLOCK_TTL_MS - 1 });
+      expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ state: 'monitoring', quality: 'unknown' }));
+    } finally { sync.clear(); }
   });
 
   it('keeps a local seek forward until the room accepts it', () => {

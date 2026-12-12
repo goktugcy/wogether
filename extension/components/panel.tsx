@@ -43,24 +43,55 @@ function label(value: string) {
   return key ? t(key) : undefined;
 }
 
+const signalLabels = {
+  good: 'connectionGood', fair: 'connectionFair', poor: 'connectionPoor', unknown: 'connectionMeasuring',
+} as const;
+
 function SyncDiagnostics({ value, revision }: { value: SyncStatus; revision: number }) {
-  const ms = (number?: number) => number === undefined ? '—' : Math.round(number);
+  const [open, setOpen] = useState(false);
+  const ms = (number?: number) => number === undefined || !Number.isFinite(number) ? '—' : `${Math.round(number)} ms`;
   const available = (flag?: boolean) => flag ? '✓' : '—';
-  const capabilities = value.capabilities;
-  return <p className="diagnostics">
-    {t('syncDiagnostics', {
-      engine: value.engine, revision, rtt: ms(value.clock?.latency), jitter: ms(value.clock?.jitter),
-      offset: ms(value.clock?.offset), uncertainty: ms(value.clock?.uncertainty),
-      drift: ms(value.drift === undefined ? undefined : value.drift * 1000), schedule: ms(value.delay),
-      health: label(value.health.state) ?? '—', buffer: ms(value.health.ahead === undefined ? undefined : value.health.ahead * 1000),
-      state: label(value.state) ?? '—', correction: label(value.correction) ?? '—',
-    })}
-    {capabilities && <><br />{t('syncCapabilities', {
-      position: available(capabilities.precise_position_read), seek: available(capabilities.precise_seek),
-      rate: available(capabilities.playback_rate_control), buffer: available(capabilities.buffer_metrics),
-      frames: available(capabilities.frame_metrics), schedule: available(capabilities.scheduled_playback),
-    })}</>}
-  </p>;
+  const { clock, health, drift, delay, capabilities } = value;
+  const sections = [
+    {
+      title: 'diagnosticsConnection', icon: 'signal', metrics: [
+        ['diagnosticsLatency', ms(clock?.latency)],
+        ['diagnosticsJitter', ms(clock?.jitter)],
+        ['diagnosticsOffset', ms(clock?.offset)],
+        ['diagnosticsUncertainty', ms(clock?.uncertainty)],
+      ],
+    },
+    {
+      title: 'diagnosticsPlayback', icon: 'play', metrics: [
+        ['diagnosticsStatus', label(value.state) ?? '—'],
+        ['diagnosticsHealth', label(health.state) ?? '—'],
+        ['diagnosticsBuffer', ms(health.ahead === undefined ? undefined : health.ahead * 1000)],
+        ['diagnosticsDrift', ms(drift === undefined ? undefined : drift * 1000)],
+        ['diagnosticsStartDelay', ms(delay)],
+        ['diagnosticsCorrection', label(value.correction) ?? '—'],
+      ],
+    },
+  ] as const;
+
+  return <details className="disclosure diagnostics" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary><RoomIcon name="activity" />{t('syncDiagnostics')}</summary>
+    {open && <div className="diagnostic-body">
+      {sections.map(({ title, icon, metrics }) => <section key={title}>
+        <h3><RoomIcon name={icon} />{t(title)}</h3>
+        <dl>{metrics.map(([name, measurement]) => <div key={name}>
+          <dt>{t(name)}</dt><dd>{measurement}</dd>
+        </div>)}</dl>
+      </section>)}
+      <footer>
+        <p>{t('diagnosticsVersion', { engine: value.engine, revision })}</p>
+        {capabilities && <p>{t('syncCapabilities', {
+          position: available(capabilities.precise_position_read), seek: available(capabilities.precise_seek),
+          rate: available(capabilities.playback_rate_control), buffer: available(capabilities.buffer_metrics),
+          frames: available(capabilities.frame_metrics), schedule: available(capabilities.scheduled_playback),
+        })}</p>}
+      </footer>
+    </div>}
+  </details>;
 }
 
 export function Panel({ value, logo, collapsed, collapse, send, retry, options, inviteLink, openCall }: {
@@ -95,11 +126,17 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
   }, [inlineTool]);
 
   if (!room && value.status === 'idle' && !value.message) return null;
-  const status = value.status === 'connected' && room
-    ? room.recovery_pause ? t('syncRoomRecovery')
-      : (room.playback.phase === 'playing' || room.playback.phase === 'scheduled') && value.sync
-        ? label(value.sync.state) : label(room.playback.phase)
-    : label(value.status);
+  const syncState = value.sync?.state;
+  const phase = room?.playback.phase === 'scheduled' && syncState === 'synchronized' ? 'playing' : room?.playback.phase;
+  const onBreak = !!room?.break_plan?.active;
+  let status = connected && phase ? label(phase) : label(value.status);
+  if (connected && phase === 'playing' && syncState === 'buffering') status = t('buffering');
+  if (connected && room.recovery_pause) status = t('syncRoomRecovery');
+  if (onBreak) status = t('breakInProgress');
+  const quality = connected ? value.sync?.quality ?? 'unknown' : 'poor';
+  const syncing = connected && !onBreak && room.playback.intent === 'play'
+    && (room.recovery_pause || phase === 'scheduled' || (phase === 'playing' && syncState !== 'synchronized'));
+  const signalLabel = syncing ? `${t(signalLabels[quality])} · ${t('syncMonitoring')}` : t(signalLabels[quality]);
   const typing = room?.participants.filter(member => member.id !== value.participant && member.typing) ?? [];
   const members = new Map(room?.participants.map(member => [member.id, member]));
   const playable = room && connected && !room.break_plan?.active && (!room.settings.host_only || host);
@@ -142,7 +179,13 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
       <span className="brand-mark"><img src={logo} alt="" width="32" height="32" /></span>
       <div className="room-title"><h2>{t('watchTogether')}</h2>
         {room?.password_required && <p className="room-status">{t('roomPasswordProtected')}</p>}
-        <p className="room-status" data-connected={connected} role="status">{room?.break_plan?.active ? t('breakInProgress') : status}</p>
+        <div className="room-status">
+          {room && <span className="room-signal" data-quality={quality} role="img" aria-label={signalLabel} title={signalLabel}>
+            {syncing && <span className="room-sync-icon"><RoomIcon name="sync" /></span>}
+            <RoomIcon name="signal" />
+          </span>}
+          {status && <span role="status">{status}</span>}
+        </div>
       </div>
       <button className="icon" type="button" title={t('collapseRoom')} aria-label={t('collapseRoom')} onClick={() => collapse(true)}>
         <RoomIcon name="collapse" />
@@ -151,7 +194,6 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
     {value.message && <p className="notice" role="status">{noticeText(value.message)}</p>}
     {!room && <button className="item" onClick={options}>{t('openSettings')}</button>}
     {room && <>
-      {value.diagnostics && value.sync && <SyncDiagnostics value={value.sync} revision={room.playback.revision} />}
       <div className="toolbar" role="group" aria-label={t('roomActions')}>
         <button className="primary tool-button" type="button" title={playLabel} aria-label={playLabel}
           disabled={!playable} onClick={() => send({ type: playing ? 'pause' : 'play', revision: room.playback.revision })}>
@@ -191,7 +233,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
       {tool === 'settings' && <RoomSettings key={`settings-${room.id}`} room={room} host={host} connected={connected} send={send} close={closeTool} />}
       {room.break_plan && tool !== 'break' && <BreakControls key={`break-${room.id}`} plan={room.break_plan} host={host}
         clockOffset={value.clockOffset ?? 0} participant={value.participant} connected={connected} send={send} />}
-      <details className="people">
+      <details className="disclosure people">
         <summary><RoomIcon name="people" />{t('participants')} <span>{room.participants.length}</span></summary>
         <ul>{room.participants.map(member => <li key={member.id}>
           <ParticipantAvatar name={member.name} avatar={member.avatar} />
@@ -204,6 +246,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
           </span>}
         </li>)}</ul>
       </details>
+      {value.diagnostics && value.sync && <SyncDiagnostics key={room.id} value={value.sync} revision={room.playback.revision} />}
       <section className="room-chat" aria-labelledby="room-chat-title">
         <header className="chat-header"><RoomIcon name="chat" /><h3 id="room-chat-title">{t('roomChat')}</h3></header>
         <ol className="messages" ref={conversation} role="log" aria-labelledby="room-chat-title">

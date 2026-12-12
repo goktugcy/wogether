@@ -587,6 +587,18 @@
   "syncContinuous": {
     "message": "Sincronizzazione continua"
   },
+  "connectionGood": {
+    "message": "Connessione buona"
+  },
+  "connectionFair": {
+    "message": "Connessione discreta"
+  },
+  "connectionPoor": {
+    "message": "Connessione debole"
+  },
+  "connectionMeasuring": {
+    "message": "Misurazione della connessione"
+  },
   "syncSynchronized": {
     "message": "Sincronizzato"
   },
@@ -618,7 +630,46 @@
     "message": "Stanza in pausa per ripristinare la riproduzione"
   },
   "syncDiagnostics": {
-    "message": "Protocollo v1 · Motore {engine} · Revisione {revision} · RTT {rtt} ms · Variazione della latenza {jitter} ms · Scarto dell’orologio {offset} ms · Incertezza {uncertainty} ms · Scarto di riproduzione {drift} ms · Ritardo di avvio {schedule} ms · Buffer {buffer} ms ({health}) · Stato {state} · Correzione {correction}"
+    "message": "Diagnostica"
+  },
+  "diagnosticsConnection": {
+    "message": "Connessione"
+  },
+  "diagnosticsPlayback": {
+    "message": "Riproduzione e sincronizzazione"
+  },
+  "diagnosticsLatency": {
+    "message": "Latenza del server"
+  },
+  "diagnosticsJitter": {
+    "message": "Variazione della latenza"
+  },
+  "diagnosticsOffset": {
+    "message": "Scarto dell’orologio"
+  },
+  "diagnosticsUncertainty": {
+    "message": "Incertezza dell’orologio"
+  },
+  "diagnosticsStatus": {
+    "message": "Stato della sincronizzazione"
+  },
+  "diagnosticsHealth": {
+    "message": "Stato del buffer"
+  },
+  "diagnosticsBuffer": {
+    "message": "Durata nel buffer"
+  },
+  "diagnosticsDrift": {
+    "message": "Scarto di riproduzione"
+  },
+  "diagnosticsStartDelay": {
+    "message": "Ritardo di avvio"
+  },
+  "diagnosticsCorrection": {
+    "message": "Correzione"
+  },
+  "diagnosticsVersion": {
+    "message": "Protocollo v1 · Motore {engine} · Revisione {revision}"
   },
   "syncCapabilities": {
     "message": "Posizione {position} · Salto {seek} · Velocità {rate} · Buffer {buffer} · Fotogrammi {frames} · Avvio programmato {schedule}"

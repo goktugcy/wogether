@@ -587,6 +587,18 @@
   "syncContinuous": {
     "message": "Sincronización continua"
   },
+  "connectionGood": {
+    "message": "Conexión buena"
+  },
+  "connectionFair": {
+    "message": "Conexión regular"
+  },
+  "connectionPoor": {
+    "message": "Conexión deficiente"
+  },
+  "connectionMeasuring": {
+    "message": "Midiendo la conexión"
+  },
   "syncSynchronized": {
     "message": "Sincronizado"
   },
@@ -618,7 +630,46 @@
     "message": "Sala en pausa para recuperar la reproducción"
   },
   "syncDiagnostics": {
-    "message": "Protocolo v1 · Motor {engine} · Revisión {revision} · RTT {rtt} ms · Variación de latencia {jitter} ms · Desfase del reloj {offset} ms · Incertidumbre {uncertainty} ms · Desfase de reproducción {drift} ms · Retraso de inicio {schedule} ms · Búfer {buffer} ms ({health}) · Estado {state} · Corrección {correction}"
+    "message": "Diagnóstico"
+  },
+  "diagnosticsConnection": {
+    "message": "Conexión"
+  },
+  "diagnosticsPlayback": {
+    "message": "Reproducción y sincronización"
+  },
+  "diagnosticsLatency": {
+    "message": "Latencia con el servidor"
+  },
+  "diagnosticsJitter": {
+    "message": "Variación de latencia"
+  },
+  "diagnosticsOffset": {
+    "message": "Desfase de reloj"
+  },
+  "diagnosticsUncertainty": {
+    "message": "Incertidumbre del reloj"
+  },
+  "diagnosticsStatus": {
+    "message": "Estado de sincronización"
+  },
+  "diagnosticsHealth": {
+    "message": "Estado del búfer"
+  },
+  "diagnosticsBuffer": {
+    "message": "Tiempo en búfer"
+  },
+  "diagnosticsDrift": {
+    "message": "Desfase de reproducción"
+  },
+  "diagnosticsStartDelay": {
+    "message": "Retraso de inicio"
+  },
+  "diagnosticsCorrection": {
+    "message": "Corrección"
+  },
+  "diagnosticsVersion": {
+    "message": "Protocolo v1 · Motor {engine} · Revisión {revision}"
   },
   "syncCapabilities": {
     "message": "Posición {position} · Salto {seek} · Velocidad {rate} · Búfer {buffer} · Fotogramas {frames} · Inicio programado {schedule}"

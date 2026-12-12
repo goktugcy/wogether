@@ -16,6 +16,9 @@ const shapes = {
   people: <><circle cx="9" cy="8" r="3" /><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 5.1a3 3 0 0 1 0 5.8m5 9.1v-2a4 4 0 0 0-3.4-4" /></>,
   emoji: <><path d="M20.9 13.5A9 9 0 1 1 10.5 3.1" /><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01M15.5 5.5h6m-3-3v6" /></>,
   chat: <path d="M20 11a7.5 7.5 0 0 1-7.5 7.5H5l1.3-3a7.5 7.5 0 1 1 13.7-4.5ZM9 10h7m-7 3h4" />,
+  activity: <path d="M3 12h4l3-7 4 14 3-7h4" />,
+  signal: <><path d="M4 19v-3" /><path d="M9 19v-6" /><path d="M14 19V9" /><path d="M19 19V5" /></>,
+  sync: <path d="M20 4v5h-5M4 20v-5h5M5 9a7.5 7.5 0 0 1 12.4-3.1L20 9M4 15l2.6 3.1A7.5 7.5 0 0 0 19 15" />,
 };
 
 export function RoomIcon({ name }: { name: keyof typeof shapes }) {

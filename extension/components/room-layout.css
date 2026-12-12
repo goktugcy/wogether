@@ -1,49 +1,55 @@
-html[data-watch-room-layout] {
+html:has(> body > [data-watch-room-panel]:not([hidden])) {
   --watch-room-width: min(344px, max(236px, 27vw), 44vw);
+  --watch-player-width: calc(100dvw - var(--watch-room-width));
 }
 
-html[data-watch-room-layout] :is(#appMountPoint, ytd-app) {
+html:has(> body > [data-watch-room-panel]:not([hidden])) :is(#appMountPoint, ytd-app) {
   width: calc(100% - var(--watch-room-width)) !important;
   min-width: 0;
   contain: layout;
   overflow: clip;
+  transition-property: opacity, visibility !important;
 }
 
 /* Netflix positions its player outside the normal flow. Reserve the full playback height. */
-html[data-watch-room-layout] #appMountPoint {
+body:has(> [data-watch-room-panel="netflix"]:not([hidden])) #appMountPoint {
   min-height: 100dvh;
 }
 
-html[data-watch-room-layout] #appMountPoint :is(.watch-video, [data-uia="player"], [data-uia="video-canvas"]) {
-  width: 100% !important;
+/* Netflix can mount the controls and player on separate layers sized to the window. */
+body:has(> [data-watch-room-panel="netflix"]:not([hidden]))
+  :is(.watch-video, [data-uia="player"], [data-uia="video-canvas"], [data-uia="controls-standard"]) {
+  left: 0 !important;
+  right: auto !important;
+  width: min(100%, var(--watch-player-width)) !important;
+  min-width: 0 !important;
+  transition-property: opacity, visibility !important;
 }
 
-html[data-watch-room-layout] #appMountPoint [data-uia="video-canvas"] video {
-  /* Netflix offsets the video from the center with its own transform. */
+body:has(> [data-watch-room-panel="netflix"]:not([hidden])) [data-uia="video-canvas"] {
+  contain: layout;
+  overflow: clip;
+}
+
+body:has(> [data-watch-room-panel="netflix"]:not([hidden])) [data-uia="video-canvas"] video {
+  /* Netflix can recalculate centering using the full viewport while the room is open. */
+  position: absolute !important;
+  inset: 0 !important;
+  margin: 0 !important;
   width: 100% !important;
   height: 100% !important;
-  object-fit: contain;
+  transform: none !important;
+  translate: none !important;
+  object-fit: contain !important;
+  transition-property: opacity, visibility !important;
 }
 
 /* Disney+ draws its player, and next to it the player's controls, in fixed layers over the whole viewport. */
-html[data-watch-room-layout] :is(:has(> dwp-player-everywhere):not(body) > *, [data-testid="pbx-harness-theater"]) {
+body:has(> [data-watch-room-panel]:not([hidden]))
+  :is(:has(> dwp-player-everywhere):not(body) > *, [data-testid="pbx-harness-theater"]) {
   inset-inline: 0 var(--watch-room-width) !important;
   width: auto !important;
   contain: layout !important;
   overflow: clip;
-}
-
-html[data-watch-room-layout] [data-watch-room-panel]:not([hidden]) {
-  position: fixed;
-  z-index: 2147483000;
-  inset: 0 0 0 auto;
-  width: var(--watch-room-width);
-  box-sizing: border-box;
-  display: block;
-  background: #14141f;
-  border-inline-start: 1px solid #39334d;
-}
-
-[data-watch-room-panel][hidden] {
-  display: none !important;
+  transition-property: opacity, visibility !important;
 }

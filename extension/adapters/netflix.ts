@@ -135,7 +135,7 @@ export function followNetflixControl(host: HTMLElement, anchor: HTMLElement): ()
   const visibility = new MutationObserver(schedule);
   for (let element: HTMLElement | null = anchor; element; element = element.parentElement) {
     visibility.observe(element, { childList: element !== anchor,
-      attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'data-watch-room-layout'] });
+      attributeFilter: ['class', 'style', 'hidden', 'aria-hidden'] });
   }
   const geometry = new ResizeObserver(schedule);
   geometry.observe(anchor);

@@ -587,6 +587,18 @@
   "syncContinuous": {
     "message": "Непрерывная синхронизация"
   },
+  "connectionGood": {
+    "message": "Хорошее соединение"
+  },
+  "connectionFair": {
+    "message": "Среднее качество соединения"
+  },
+  "connectionPoor": {
+    "message": "Плохое соединение"
+  },
+  "connectionMeasuring": {
+    "message": "Измерение качества соединения"
+  },
   "syncSynchronized": {
     "message": "Синхронизировано"
   },
@@ -618,7 +630,46 @@
     "message": "Комната на паузе до восстановления воспроизведения"
   },
   "syncDiagnostics": {
-    "message": "Протокол v1 · Движок {engine} · Ревизия {revision} · RTT {rtt} ms · Колебание задержки {jitter} ms · Смещение часов {offset} ms · Неопределённость {uncertainty} ms · Рассинхронизация {drift} ms · Задержка старта {schedule} ms · Буфер {buffer} ms ({health}) · Состояние {state} · Коррекция {correction}"
+    "message": "Диагностика"
+  },
+  "diagnosticsConnection": {
+    "message": "Соединение"
+  },
+  "diagnosticsPlayback": {
+    "message": "Воспроизведение и синхронизация"
+  },
+  "diagnosticsLatency": {
+    "message": "Задержка до сервера"
+  },
+  "diagnosticsJitter": {
+    "message": "Разброс задержки"
+  },
+  "diagnosticsOffset": {
+    "message": "Смещение часов"
+  },
+  "diagnosticsUncertainty": {
+    "message": "Погрешность часов"
+  },
+  "diagnosticsStatus": {
+    "message": "Состояние синхронизации"
+  },
+  "diagnosticsHealth": {
+    "message": "Состояние буфера"
+  },
+  "diagnosticsBuffer": {
+    "message": "Запас буфера"
+  },
+  "diagnosticsDrift": {
+    "message": "Сдвиг воспроизведения"
+  },
+  "diagnosticsStartDelay": {
+    "message": "Задержка запуска"
+  },
+  "diagnosticsCorrection": {
+    "message": "Коррекция"
+  },
+  "diagnosticsVersion": {
+    "message": "Протокол v1 · Движок {engine} · Ревизия {revision}"
   },
   "syncCapabilities": {
     "message": "Позиция {position} · Перемотка {seek} · Скорость {rate} · Буфер {buffer} · Кадры {frames} · Запланированный старт {schedule}"

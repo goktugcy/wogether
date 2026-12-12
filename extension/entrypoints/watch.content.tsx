@@ -48,8 +48,9 @@ export default defineContentScript({
   matches: ['https://www.netflix.com/*', 'https://www.youtube.com/*', 'https://www.disneyplus.com/*'],
   runAt: 'document_start',
   async main(ctx) {
+    const netflix = location.hostname === 'www.netflix.com';
     const shell = document.createElement('div');
-    shell.setAttribute('data-watch-room-panel', '');
+    shell.dataset.watchRoomPanel = netflix ? 'netflix' : '';
     shell.hidden = true;
     const shadow = shell.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
@@ -82,7 +83,6 @@ export default defineContentScript({
       await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
     }
     if (ctx.isInvalid) return;
-    const netflix = location.hostname === 'www.netflix.com';
     const disney = location.hostname === 'www.disneyplus.com';
     const Adapter = netflix ? NetflixAdapter : disney ? DisneyAdapter : YoutubeAdapter;
     const label = translate('watchTogether');
@@ -148,7 +148,8 @@ export default defineContentScript({
     const adapter = new Adapter(event => sync.local(event));
     const sync = new Synchronizer(adapter, send, message => update({ message }), undefined, status => {
       const now = performance.now();
-      if (status.state === state.sync?.state && (!state.diagnostics || now - lastDiagnostics < 1500)) return;
+      if (status.state === state.sync?.state && status.quality === state.sync.quality
+          && (!state.diagnostics || now - lastDiagnostics < 1500)) return;
       lastDiagnostics = now;
       update({ sync: status });
     }, () => post({ kind: 'clock_refresh' }));
@@ -157,9 +158,7 @@ export default defineContentScript({
       const active = !!(state.room || state.status !== 'idle' || state.message);
       if (!active) collapsed = false;
       const visible = active && !collapsed && !document.fullscreenElement;
-      shell.hidden = !visible;
-      if (visible) document.documentElement.dataset.watchRoomLayout = 'expanded';
-      else delete document.documentElement.dataset.watchRoomLayout;
+      shell.toggleAttribute('hidden', !visible);
       for (const { action, button } of controls.values()) {
         if (action.variant === 'player-watch') labelPlayerControl(button);
       }
@@ -469,7 +468,6 @@ export default defineContentScript({
       shell.remove();
       effectsRoot.unmount();
       effectsHost.remove();
-      delete document.documentElement.dataset.watchRoomLayout;
       for (const { host, stopFollowing } of controls.values()) {
         stopFollowing?.();
         host.remove();

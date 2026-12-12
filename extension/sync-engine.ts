@@ -20,6 +20,16 @@ export interface ClockEstimate {
   skew: number;
 }
 
+export type ConnectionQuality = 'good' | 'fair' | 'poor' | 'unknown';
+
+export function connectionQuality(clock?: ClockEstimate): ConnectionQuality {
+  if (!clock) return 'unknown';
+  const delay = Math.max(clock.uncertainty, clock.latency / 2 + clock.jitter);
+  if (delay > 350) return 'poor';
+  if (delay > 120) return 'fair';
+  return 'good';
+}
+
 export class ClockEstimator {
   private samples: { latency: number; offset: number; at: number }[] = [];
   private jitter = 0;

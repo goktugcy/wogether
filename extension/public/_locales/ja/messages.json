@@ -587,6 +587,18 @@
   "syncContinuous": {
     "message": "連続同期"
   },
+  "connectionGood": {
+    "message": "接続は良好"
+  },
+  "connectionFair": {
+    "message": "接続は普通"
+  },
+  "connectionPoor": {
+    "message": "接続は不良"
+  },
+  "connectionMeasuring": {
+    "message": "接続を測定中"
+  },
   "syncSynchronized": {
     "message": "同期済み"
   },
@@ -618,7 +630,46 @@
     "message": "再生の復旧のためルームを一時停止しました"
   },
   "syncDiagnostics": {
-    "message": "プロトコル v1 · エンジン {engine} · リビジョン {revision} · RTT {rtt} ms · ジッター {jitter} ms · 時刻差 {offset} ms · 不確かさ {uncertainty} ms · 再生位置の差 {drift} ms · 開始遅延 {schedule} ms · バッファー {buffer} ms ({health}) · 状態 {state} · 補正 {correction}"
+    "message": "診断情報"
+  },
+  "diagnosticsConnection": {
+    "message": "接続"
+  },
+  "diagnosticsPlayback": {
+    "message": "再生と同期"
+  },
+  "diagnosticsLatency": {
+    "message": "サーバーの遅延"
+  },
+  "diagnosticsJitter": {
+    "message": "遅延のばらつき"
+  },
+  "diagnosticsOffset": {
+    "message": "時計のずれ"
+  },
+  "diagnosticsUncertainty": {
+    "message": "時計の推定誤差"
+  },
+  "diagnosticsStatus": {
+    "message": "同期状態"
+  },
+  "diagnosticsHealth": {
+    "message": "バッファー状態"
+  },
+  "diagnosticsBuffer": {
+    "message": "バッファー残量"
+  },
+  "diagnosticsDrift": {
+    "message": "再生のずれ"
+  },
+  "diagnosticsStartDelay": {
+    "message": "開始の遅れ"
+  },
+  "diagnosticsCorrection": {
+    "message": "補正"
+  },
+  "diagnosticsVersion": {
+    "message": "プロトコル v1 · エンジン {engine} · リビジョン {revision}"
   },
   "syncCapabilities": {
     "message": "位置 {position} · シーク {seek} · 速度 {rate} · バッファー {buffer} · フレーム {frames} · 予約開始 {schedule}"

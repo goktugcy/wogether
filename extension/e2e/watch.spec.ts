@@ -509,7 +509,7 @@ test('a direct invitation joins the guest session and synchronizes playback, ref
     await host.getByRole('button', { name: 'Fullscreen' }).click();
     await expect.poll(() => host.evaluate(() => document.fullscreenElement?.id)).toBe('movie_player');
     await expect(host.locator('[data-watch-room-panel]')).toBeHidden();
-    await expect(host.locator('html')).not.toHaveAttribute('data-watch-room-layout', 'expanded');
+    await expect(host.locator('ytd-app')).toHaveCSS('contain', 'none');
     await host.evaluate(() => document.exitFullscreen());
     await expect(host.locator('[data-watch-room-panel]')).toBeVisible();
     const next = 'https://www.youtube.com/watch?v=abcdefghijk';
@@ -670,6 +670,77 @@ test('typing in the room chat stays out of the player keyboard shortcuts', async
     await host.keyboard.press('k');
     await expect.poll(paused).toBe(true);
   } finally { await extension.close(); }
+});
+
+test('the room sidebar and YouTube stay aligned through viewport changes', async () => {
+  const { context, options, close } = await setup();
+  try {
+    await fixture(context);
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    const sidebar = host.locator('[data-watch-room-panel]');
+    await expect(sidebar).toBeVisible();
+    for (const width of [1280, 485]) {
+      await host.setViewportSize({ width, height: 720 });
+      const bounds = await sidebar.evaluate(panel => {
+        const { left, top, right, bottom, width } = panel.getBoundingClientRect();
+        const appRight = document.querySelector('ytd-app')!.getBoundingClientRect().right;
+        return { left, top, right, bottom, width, appRight };
+      });
+      expect(bounds).toMatchObject({ top: 0, right: width, bottom: 720 });
+      expect(bounds.width).toBeGreaterThan(0);
+      expect(bounds.width).toBeLessThanOrEqual(width * 0.44);
+      expect(bounds.appRight).toBeLessThanOrEqual(bounds.left);
+    }
+  } finally { await close(); }
+});
+
+test('room connection diagnostics show details only on demand', async () => {
+  const { context, options, close } = await setup();
+  try {
+    await fixture(context);
+    const settings = await context.newPage();
+    await settings.goto(options);
+    await settings.getByLabel('Server address').fill(BACKEND);
+    await settings.getByLabel('Show connection diagnostics inside rooms').check();
+    await settings.getByRole('button', { name: 'Verify and save' }).click();
+    await expect(settings.getByRole('status')).toHaveText('Server verified. Settings saved.');
+    await settings.close();
+    const host = await context.newPage();
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    const toggle = (node: Node) => node.nodeName === 'SUMMARY' && !!hasText(node, 'Diagnostics');
+    const latency = (node: Node) => node.nodeName === 'DT' && !!hasText(node, 'Server latency');
+    await expect.poll(() => shadowNode(host, toggle)).toBeTruthy();
+    await expect.poll(() => shadowNode(host, latency)).toBeUndefined();
+    await clickShadowElement(host, toggle, 'Diagnostics');
+    await expect.poll(() => shadowNode(host, latency)).toBeTruthy();
+    await clickShadowElement(host, toggle, 'Diagnostics');
+    await expect.poll(() => shadowNode(host, latency)).toBeUndefined();
+  } finally { await close(); }
+});
+
+test('the room header shows an SVG connection signal and keeps playback labels', async () => {
+  const { context, options, close } = await setup();
+  try {
+    await fixture(context);
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    const status = (text: string) => shadowNode(host, node =>
+      node.attributes?.includes('room-status') === true
+      && node.children?.some(child => child.attributes?.includes('status') && hasText(child, text)) === true);
+    await expect.poll(() => status('Paused')).toBeTruthy();
+    await expect.poll(() => shadowNode(host, node => node.attributes?.includes('room-signal') === true
+      && hasLabel(node, 'Good connection') && node.children?.some(child => child.nodeName.toLowerCase() === 'svg') === true)).toBeTruthy();
+    await extensionButton(host, 'Play room');
+    await expect.poll(() => status('Playing')).toBeTruthy();
+    await extensionButton(host, 'Pause room');
+    await expect.poll(() => status('Paused')).toBeTruthy();
+  } finally { await close(); }
 });
 
 test('an update restores the room script in open video tabs without duplicating it', async () => {
@@ -1053,7 +1124,7 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
     }).toBeCloseTo(6, 0);
     await expect.poll(() => shadowNode(host, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Expand room'))).toBeTruthy();
     await playerControl.click();
-    await expect(host.locator('html')).toHaveAttribute('data-watch-room-layout', 'expanded');
+    await expect(panel).toBeVisible();
     await clickShadowElement(host, node => node.nodeName === 'BUTTON' && hasLabel(node, 'Collapse room')
       && node.children?.some(child => child.nodeName === 'IMG') !== true, 'Collapse room from the panel');
     const toggled = await worker.evaluate(async () => {
@@ -1082,6 +1153,71 @@ test('Netflix chooses the capability-checked page player on a controlled watch p
     await guest.goto(await readInvite(host), { waitUntil: 'commit' });
     await expect(guest).toHaveURL(netflix);
     await expect(guest.locator('[data-watch-room-panel]')).toBeVisible();
+  } finally { await close(); }
+});
+
+test('Netflix playback and controls stay beside the room when the player is rebuilt', async () => {
+  const { context, options, close } = await setup();
+  const watch = 'https://www.netflix.com/watch/80057281';
+  try {
+    await context.route(watch, route => route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><style>
+        body{margin:0}
+        [data-uia="player"],[data-uia="controls-standard"]{position:fixed;top:0;right:0;width:100vw;height:100vh;transition:width .4s}
+        [data-uia="video-canvas"]{position:absolute;inset:0}
+        [data-uia="controls-standard"]{pointer-events:none}
+        video{position:absolute;left:50%;top:50%;width:100vw;height:100vh;transform:translate(-50%,-50%);transition:all .4s}
+        button{position:absolute;top:20px;right:20px;width:40px;height:40px;pointer-events:auto}
+      </style><div id="appMountPoint"><div class="watch-video"><main data-uia="player">
+        <div data-uia="video-canvas"><video muted preload="auto" src="${silentMedia()}"></video></div>
+        <div data-uia="controls-standard"><button data-uia="player-report-problem-button">Report a problem</button></div>
+      </main></div></div>`,
+    }));
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto(watch);
+    await extensionButton(host, 'Wogether');
+    const panel = host.locator('[data-watch-room-panel]');
+    await expect(panel).toBeVisible();
+    const verifyLayout = (movePlayer: boolean) => panel.evaluate(async (sidebar, remount) => {
+      let player = document.querySelector<HTMLElement>('[data-uia="player"]')!;
+      let controls = player.querySelector<HTMLElement>('[data-uia="controls-standard"]')
+        ?? document.querySelector<HTMLElement>('[data-uia="controls-standard"]')!;
+      if (remount) {
+        const replacement = player.cloneNode(true) as HTMLElement;
+        controls = replacement.querySelector<HTMLElement>('[data-uia="controls-standard"]')!;
+        controls.querySelector('.player-watch')?.remove();
+        document.body.append(replacement, controls);
+        player.remove();
+        player = replacement;
+        // The new video gets coordinates calculated against the full window.
+        const video = player.querySelector('video')!;
+        video.style.left = `${innerWidth / 2}px`;
+      }
+      const snapshots = [];
+      const video = player.querySelector('video')!;
+      for (let frame = 0; frame < 4; frame++) {
+        const boundary = sidebar.getBoundingClientRect().left;
+        snapshots.push({
+          layers: [player, video, controls].map(element => {
+            const { left, right } = element.getBoundingClientRect();
+            return { left: Math.round(left), overlap: Math.round(right - boundary) };
+          }),
+          videoVisible: document.elementFromPoint(boundary / 2, innerHeight / 2) === video,
+        });
+        await new Promise(requestAnimationFrame);
+      }
+      return snapshots;
+    }, movePlayer);
+    const aligned = Array.from({ length: 4 }, () => ({
+      layers: Array(3).fill({ left: 0, overlap: 0 }), videoVisible: true,
+    }));
+    expect(await verifyLayout(false)).toEqual(aligned);
+    expect(await verifyLayout(true)).toEqual(aligned);
+    await host.setViewportSize({ width: 820, height: 600 });
+    expect(await verifyLayout(false)).toEqual(aligned);
+    await expect(host.locator('body > [data-uia="controls-standard"] > .player-watch-anchored')).toBeVisible();
   } finally { await close(); }
 });
 

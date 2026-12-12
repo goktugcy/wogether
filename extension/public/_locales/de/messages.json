@@ -587,6 +587,18 @@
   "syncContinuous": {
     "message": "Kontinuierliche Synchronisierung"
   },
+  "connectionGood": {
+    "message": "Gute Verbindung"
+  },
+  "connectionFair": {
+    "message": "Mittlere Verbindungsqualität"
+  },
+  "connectionPoor": {
+    "message": "Schlechte Verbindung"
+  },
+  "connectionMeasuring": {
+    "message": "Verbindung wird gemessen"
+  },
   "syncSynchronized": {
     "message": "Synchronisiert"
   },
@@ -618,7 +630,46 @@
     "message": "Der Raum pausiert, bis die Wiedergabe wieder verfügbar ist"
   },
   "syncDiagnostics": {
-    "message": "Protokoll v1 · Engine {engine} · Revision {revision} · RTT {rtt} ms · Latenzschwankung {jitter} ms · Zeitversatz {offset} ms · Unsicherheit {uncertainty} ms · Wiedergabeversatz {drift} ms · Startverzögerung {schedule} ms · Puffer {buffer} ms ({health}) · Status {state} · Korrektur {correction}"
+    "message": "Diagnose"
+  },
+  "diagnosticsConnection": {
+    "message": "Verbindung"
+  },
+  "diagnosticsPlayback": {
+    "message": "Wiedergabe und Abgleich"
+  },
+  "diagnosticsLatency": {
+    "message": "Serverlatenz"
+  },
+  "diagnosticsJitter": {
+    "message": "Latenzschwankung"
+  },
+  "diagnosticsOffset": {
+    "message": "Uhrabweichung"
+  },
+  "diagnosticsUncertainty": {
+    "message": "Uhrunsicherheit"
+  },
+  "diagnosticsStatus": {
+    "message": "Synchronstatus"
+  },
+  "diagnosticsHealth": {
+    "message": "Pufferzustand"
+  },
+  "diagnosticsBuffer": {
+    "message": "Gepufferte Zeit"
+  },
+  "diagnosticsDrift": {
+    "message": "Wiedergabeabweichung"
+  },
+  "diagnosticsStartDelay": {
+    "message": "Startverzögerung"
+  },
+  "diagnosticsCorrection": {
+    "message": "Korrektur"
+  },
+  "diagnosticsVersion": {
+    "message": "Protokoll v1 · Engine {engine} · Revision {revision}"
   },
   "syncCapabilities": {
     "message": "Position {position} · Springen {seek} · Geschwindigkeit {rate} · Puffer {buffer} · Frames {frames} · Geplanter Start {schedule}"

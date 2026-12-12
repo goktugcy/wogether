@@ -4,8 +4,8 @@ import type { Control } from './entrypoints/background';
 import type { MessageKey } from './i18n';
 import { mediaUrl, sameMedia } from './network';
 import {
-  BufferHealthModel, CLOCK_TTL_MS, DriftController, SYNC_ENGINE, median, monotonicTime, recoveryState,
-  type BufferHealth, type ClockEstimate, type Correction, type RecoveryState,
+  BufferHealthModel, CLOCK_TTL_MS, DriftController, SYNC_ENGINE, connectionQuality, median, monotonicTime, recoveryState,
+  type BufferHealth, type ClockEstimate, type ConnectionQuality, type Correction, type RecoveryState,
 } from './sync-engine';
 
 export function positionAt(playback: RoomState['playback'], now: number): number {
@@ -43,6 +43,7 @@ export interface SyncStatus {
   state: RecoveryState;
   health: BufferHealth;
   clock?: ClockEstimate;
+  quality: ConnectionQuality;
   drift?: number;
   delay?: number;
   correction: Correction;
@@ -540,7 +541,8 @@ export class Synchronizer {
   }
 
   private publish(state: RecoveryState, sample?: Sample, drift?: number, correction: Correction = 'observe', lateness?: number) {
-    const status: SyncStatus = { state, health: this.health, clock: this.estimate, drift, correction,
+    const clock = this.serverNow() === undefined ? undefined : this.estimate;
+    const status: SyncStatus = { state, health: this.health, clock, quality: connectionQuality(clock), drift, correction,
       capabilities: sample?.capabilities, delay: lateness, engine: this.room?.sync_engine ?? 1 };
     this.status(status);
   }

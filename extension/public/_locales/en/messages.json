@@ -489,6 +489,18 @@
   "syncContinuous": {
     "message": "Continuous Sync"
   },
+  "connectionGood": {
+    "message": "Good connection"
+  },
+  "connectionFair": {
+    "message": "Fair connection"
+  },
+  "connectionPoor": {
+    "message": "Poor connection"
+  },
+  "connectionMeasuring": {
+    "message": "Measuring connection"
+  },
   "syncSynchronized": {
     "message": "Synchronized"
   },
@@ -520,7 +532,46 @@
     "message": "Room paused to recover playback"
   },
   "syncDiagnostics": {
-    "message": "Protocol v1 · Engine {engine} · Revision {revision} · RTT {rtt} ms · Jitter {jitter} ms · Offset {offset} ms · Uncertainty {uncertainty} ms · Drift {drift} ms · Start delay {schedule} ms · Buffer {buffer} ms ({health}) · State {state} · Correction {correction}"
+    "message": "Diagnostics"
+  },
+  "diagnosticsConnection": {
+    "message": "Connection"
+  },
+  "diagnosticsPlayback": {
+    "message": "Playback and sync"
+  },
+  "diagnosticsLatency": {
+    "message": "Server latency"
+  },
+  "diagnosticsJitter": {
+    "message": "Latency variation"
+  },
+  "diagnosticsOffset": {
+    "message": "Clock offset"
+  },
+  "diagnosticsUncertainty": {
+    "message": "Clock uncertainty"
+  },
+  "diagnosticsStatus": {
+    "message": "Sync status"
+  },
+  "diagnosticsHealth": {
+    "message": "Buffer health"
+  },
+  "diagnosticsBuffer": {
+    "message": "Buffered ahead"
+  },
+  "diagnosticsDrift": {
+    "message": "Playback drift"
+  },
+  "diagnosticsStartDelay": {
+    "message": "Start delay"
+  },
+  "diagnosticsCorrection": {
+    "message": "Correction"
+  },
+  "diagnosticsVersion": {
+    "message": "Protocol v1 · Engine {engine} · Revision {revision}"
   },
   "syncCapabilities": {
     "message": "Position {position} · Seek {seek} · Rate {rate} · Buffer {buffer} · Frames {frames} · Scheduled start {schedule}"

@@ -489,6 +489,18 @@
   "syncContinuous": {
     "message": "Kesintisiz senkronizasyon"
   },
+  "connectionGood": {
+    "message": "Bağlantı iyi"
+  },
+  "connectionFair": {
+    "message": "Bağlantı orta"
+  },
+  "connectionPoor": {
+    "message": "Bağlantı zayıf"
+  },
+  "connectionMeasuring": {
+    "message": "Bağlantı kalitesi ölçülüyor"
+  },
   "syncSynchronized": {
     "message": "Senkronize"
   },
@@ -520,7 +532,46 @@
     "message": "Oynatmanın toparlanması için oda duraklatıldı"
   },
   "syncDiagnostics": {
-    "message": "Protokol v1 · Motor {engine} · Revizyon {revision} · RTT {rtt} ms · Gecikme değişimi {jitter} ms · Saat farkı {offset} ms · Belirsizlik {uncertainty} ms · Oynatma farkı {drift} ms · Başlatma gecikmesi {schedule} ms · Tampon {buffer} ms ({health}) · Durum {state} · Düzeltme {correction}"
+    "message": "Tanımlama bilgileri"
+  },
+  "diagnosticsConnection": {
+    "message": "Bağlantı"
+  },
+  "diagnosticsPlayback": {
+    "message": "Oynatma ve senkronizasyon"
+  },
+  "diagnosticsLatency": {
+    "message": "Sunucu gecikmesi"
+  },
+  "diagnosticsJitter": {
+    "message": "Gecikme değişimi"
+  },
+  "diagnosticsOffset": {
+    "message": "Saat farkı"
+  },
+  "diagnosticsUncertainty": {
+    "message": "Saat belirsizliği"
+  },
+  "diagnosticsStatus": {
+    "message": "Senkron durumu"
+  },
+  "diagnosticsHealth": {
+    "message": "Tampon durumu"
+  },
+  "diagnosticsBuffer": {
+    "message": "Tampon süresi"
+  },
+  "diagnosticsDrift": {
+    "message": "Oynatma farkı"
+  },
+  "diagnosticsStartDelay": {
+    "message": "Başlama gecikmesi"
+  },
+  "diagnosticsCorrection": {
+    "message": "Düzeltme"
+  },
+  "diagnosticsVersion": {
+    "message": "Protokol v1 · Motor {engine} · Revizyon {revision}"
   },
   "syncCapabilities": {
     "message": "Konum {position} · Konuma atlama {seek} · Hız {rate} · Tampon {buffer} · Kareler {frames} · Zamanlı başlatma {schedule}"

@@ -587,6 +587,18 @@
   "syncContinuous": {
     "message": "连续同步"
   },
+  "connectionGood": {
+    "message": "连接良好"
+  },
+  "connectionFair": {
+    "message": "连接一般"
+  },
+  "connectionPoor": {
+    "message": "连接较差"
+  },
+  "connectionMeasuring": {
+    "message": "正在测量连接质量"
+  },
   "syncSynchronized": {
     "message": "已同步"
   },
@@ -618,7 +630,46 @@
     "message": "房间已暂停以恢复播放"
   },
   "syncDiagnostics": {
-    "message": "协议 v1 · 引擎 {engine} · 修订 {revision} · RTT {rtt} ms · 抖动 {jitter} ms · 时钟偏移 {offset} ms · 不确定性 {uncertainty} ms · 播放偏差 {drift} ms · 启动延迟 {schedule} ms · 缓冲 {buffer} ms ({health}) · 状态 {state} · 校正 {correction}"
+    "message": "诊断信息"
+  },
+  "diagnosticsConnection": {
+    "message": "连接"
+  },
+  "diagnosticsPlayback": {
+    "message": "播放和同步"
+  },
+  "diagnosticsLatency": {
+    "message": "服务器延迟"
+  },
+  "diagnosticsJitter": {
+    "message": "延迟波动"
+  },
+  "diagnosticsOffset": {
+    "message": "时钟偏差"
+  },
+  "diagnosticsUncertainty": {
+    "message": "时钟不确定度"
+  },
+  "diagnosticsStatus": {
+    "message": "同步状态"
+  },
+  "diagnosticsHealth": {
+    "message": "缓冲状态"
+  },
+  "diagnosticsBuffer": {
+    "message": "缓冲时长"
+  },
+  "diagnosticsDrift": {
+    "message": "播放偏差"
+  },
+  "diagnosticsStartDelay": {
+    "message": "启动延迟"
+  },
+  "diagnosticsCorrection": {
+    "message": "校正"
+  },
+  "diagnosticsVersion": {
+    "message": "协议 v1 · 引擎 {engine} · 修订 {revision}"
   },
   "syncCapabilities": {
     "message": "位置 {position} · 跳转 {seek} · 速度 {rate} · 缓冲 {buffer} · 帧 {frames} · 定时播放 {schedule}"
