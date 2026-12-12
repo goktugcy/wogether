@@ -1,9 +1,10 @@
 import { browser, type Browser } from 'wxt/browser';
-import type { Event, RoomState } from './protocol/generated';
+import type { Event, Presence, RoomState } from './protocol/generated';
 
 type Port = Browser.runtime.Port;
+export type CallMember = Pick<Presence, 'id' | 'name' | 'avatar'>;
 export type CallUpdate =
-  | { type: 'roster'; ids: string[] }
+  | { type: 'roster'; members: CallMember[] }
   | { type: 'access'; url: string; token: string }
   | { type: 'unavailable' }
   | { type: 'ended' };
@@ -32,10 +33,11 @@ export class CallWindows {
     if (!state.calls_enabled) return;
     clearTimeout(watch?.timer);
     this.watches.set(tab, { owner, state, request });
-    const ids = state.participants.map(member => member.id);
+    const members = state.participants;
     const previous = watch?.state.participants ?? [];
-    if (ids.length !== previous.length || ids.some((id, index) => id !== previous[index]?.id)) {
-      this.notify(this.calls.get(tab), { type: 'roster', ids });
+    if (members.length !== previous.length || members.some(({ id, name, avatar }, index) =>
+      id !== previous[index]?.id || name !== previous[index]?.name || avatar !== previous[index]?.avatar)) {
+      this.roster(this.calls.get(tab), members);
     }
   }
 
@@ -108,7 +110,7 @@ export class CallWindows {
           this.notify(call, { type: 'unavailable' });
         }, 5_000),
       };
-      this.notify(call, { type: 'roster', ids: watch.state.participants.map(member => member.id) });
+      this.roster(call, watch.state.participants);
       watch.request(id);
     });
   }
@@ -132,5 +134,9 @@ export class CallWindows {
 
   private notify(call: Call | undefined, message: CallUpdate) {
     try { call?.port?.postMessage(message); } catch { /* The call window closed. */ }
+  }
+
+  private roster(call: Call | undefined, members: Presence[]) {
+    if (call?.port) this.notify(call, { type: 'roster', members: members.map(({ id, name, avatar }) => ({ id, name, avatar })) });
   }
 }

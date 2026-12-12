@@ -622,5 +622,44 @@
   },
   "syncCapabilities": {
     "message": "Posición {position} · Salto {seek} · Velocidad {rate} · Búfer {buffer} · Fotogramas {frames} · Inicio programado {schedule}"
+  },
+  "profileAvatar": {
+    "message": "Avatar"
+  },
+  "avatarInitial": {
+    "message": "Inicial"
+  },
+  "avatarDetective": {
+    "message": "Detective"
+  },
+  "avatarAstronaut": {
+    "message": "Astronauta"
+  },
+  "avatarWizard": {
+    "message": "Mago"
+  },
+  "avatarPirate": {
+    "message": "Pirata"
+  },
+  "avatarRobot": {
+    "message": "Robot"
+  },
+  "avatarExplorer": {
+    "message": "Explorador"
+  },
+  "saveProfile": {
+    "message": "Guardar perfil"
+  },
+  "profileSaved": {
+    "message": "Perfil guardado."
+  },
+  "invalidProfileName": {
+    "message": "Introduce un nombre visible de hasta 32 caracteres."
+  },
+  "profileServerUpgrade": {
+    "message": "Actualiza el servidor de la sala para mostrar aquí los cambios de perfil."
+  },
+  "privacyNoticeAvatar": {
+    "message": "El servidor de la sala y sus miembros reciben el identificador del avatar que eliges."
   }
 }

@@ -10,6 +10,7 @@ import { RoomIcon } from './room-icon';
 import { InviteShare } from './room-invite';
 import { RoomReactions } from './room-reactions';
 import { RoomSettings } from './room-settings';
+import { ParticipantAvatar } from './profile-settings';
 
 type RoomTool = 'invite' | 'break' | 'settings';
 
@@ -100,6 +101,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
         ? label(value.sync.state) : label(room.playback.phase)
     : label(value.status);
   const typing = room?.participants.filter(member => member.id !== value.participant && member.typing) ?? [];
+  const members = new Map(room?.participants.map(member => [member.id, member]));
   const playable = room && connected && !room.break_plan?.active && (!room.settings.host_only || host);
   const canCall = !!room?.calls_enabled;
   const playing = room?.playback.intent === 'play';
@@ -192,7 +194,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
       <details className="people">
         <summary><RoomIcon name="people" />{t('participants')} <span>{room.participants.length}</span></summary>
         <ul>{room.participants.map(member => <li key={member.id}>
-          <span className="avatar" aria-hidden="true">{[...member.name][0]?.toUpperCase()}</span>
+          <ParticipantAvatar name={member.name} avatar={member.avatar} />
           <span className="member"><strong>{member.id === value.participant ? t('callYou', { name: member.name }) : member.name}</strong>
             <small>{member.id === room.host_id ? `${t('roomHost')} · ` : ''}{label(member.readiness)}</small>
           </span>
@@ -205,12 +207,19 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
       <section className="room-chat" aria-labelledby="room-chat-title">
         <header className="chat-header"><RoomIcon name="chat" /><h3 id="room-chat-title">{t('roomChat')}</h3></header>
         <ol className="messages" ref={conversation} role="log" aria-labelledby="room-chat-title">
-          {value.chat.map(message => <li key={message.id} className={message.participant_id ? 'chat' : 'system'}
-            data-own={message.participant_id === value.participant}>
-            {message.name && <div className="by"><strong>{message.name}</strong>
-              <time dateTime={new Date(message.at_ms).toISOString()}>{new Date(message.at_ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></div>}
-            <span>{message.body}</span>
-          </li>)}
+          {value.chat.map(message => {
+            const member = message.participant_id ? members.get(message.participant_id) : undefined;
+            const name = member?.name ?? message.name;
+            return <li key={message.id} className={message.participant_id ? 'chat' : 'system'}
+              data-own={message.participant_id === value.participant}>
+              {name && <div className="by">
+                {member?.avatar && <ParticipantAvatar name={name} avatar={member.avatar} />}
+                <strong>{name}</strong>
+                <time dateTime={new Date(message.at_ms).toISOString()}>{new Date(message.at_ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
+              </div>}
+              <span>{message.body}</span>
+            </li>;
+          })}
         </ol>
         {typing.length > 0 && <div className="typing" aria-live="polite">{typing.length === 1 ? t('typingOne', { name: typing[0]?.name ?? '' }) : t('typingMany', { count: typing.length })}</div>}
         <div className="chat-actions">

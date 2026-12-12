@@ -80,8 +80,7 @@ function Popup() {
       const origin = normalizeBackend(backend);
       await requestAccess(origin);
       await verifyServer(origin);
-      const value = await preferences();
-      await savePreferences({ backend: origin, name: value.name, diagnostics: value.diagnostics });
+      await savePreferences({ backend: origin });
       setBackend(origin);
       setHasServer(true);
       setStatus(t('serverSaved'));

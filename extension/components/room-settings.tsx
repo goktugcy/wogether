@@ -4,6 +4,7 @@ import type { RoomState, Settings, SyncMode } from '../protocol/generated';
 import { translate as t } from '../i18n';
 import { SYNC_ENGINE } from '../sync-engine';
 import { LanguagePicker } from './language';
+import { ProfileSettings } from './profile-settings';
 import { RoomIcon } from './room-icon';
 
 const capacities = Array.from({ length: 15 }, (_, index) => index + 2);
@@ -46,6 +47,7 @@ export function RoomSettings({ room, host, connected, send, close }: {
     <div className="settings-body">
       <fieldset className="settings-group">
         <legend>{t('personalSettings')}</legend>
+        <ProfileSettings roomProfiles={room.profile_enabled === true} />
         <div className="settings-fields"><LanguagePicker /></div>
       </fieldset>
       {host && <>

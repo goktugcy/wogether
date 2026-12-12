@@ -622,5 +622,44 @@
   },
   "syncCapabilities": {
     "message": "位置 {position} · シーク {seek} · 速度 {rate} · バッファー {buffer} · フレーム {frames} · 予約開始 {schedule}"
+  },
+  "profileAvatar": {
+    "message": "アバター"
+  },
+  "avatarInitial": {
+    "message": "頭文字"
+  },
+  "avatarDetective": {
+    "message": "探偵"
+  },
+  "avatarAstronaut": {
+    "message": "宇宙飛行士"
+  },
+  "avatarWizard": {
+    "message": "魔法使い"
+  },
+  "avatarPirate": {
+    "message": "海賊"
+  },
+  "avatarRobot": {
+    "message": "ロボット"
+  },
+  "avatarExplorer": {
+    "message": "探検家"
+  },
+  "saveProfile": {
+    "message": "プロフィールを保存"
+  },
+  "profileSaved": {
+    "message": "プロフィールを保存しました。"
+  },
+  "invalidProfileName": {
+    "message": "表示名は32文字以内で入力してください。"
+  },
+  "profileServerUpgrade": {
+    "message": "プロフィールの変更を反映するには、ルームサーバーを更新してください。"
+  },
+  "privacyNoticeAvatar": {
+    "message": "選択したアバターの識別子はルームサーバーと他のルーム参加者に共有されます。"
   }
 }

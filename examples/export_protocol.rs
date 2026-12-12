@@ -12,6 +12,7 @@ fn main() {
     }
     export!(
         Platform,
+        Avatar,
         Media,
         Readiness,
         Intent,

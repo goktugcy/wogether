@@ -135,6 +135,7 @@ function validRoom(value: unknown): boolean {
     && (value.sync_engine === undefined || integer(value.sync_engine))
     && (value.sync_mode === undefined || ['strict', 'adaptive', 'continuous'].includes(String(value.sync_mode)))
     && (value.recovery_pause === undefined || typeof value.recovery_pause === 'boolean')
+    && (value.profile_enabled === undefined || typeof value.profile_enabled === 'boolean')
     && (value.password_required === undefined || typeof value.password_required === 'boolean')
     && (value.calls_enabled === undefined || typeof value.calls_enabled === 'boolean')
     && record(playback) && ['play', 'pause'].includes(String(playback.intent))
@@ -146,6 +147,7 @@ function validRoom(value: unknown): boolean {
     && integer(settings.lifetime_minutes) && settings.lifetime_minutes >= 15 && settings.lifetime_minutes <= 720
     && Array.isArray(participants) && participants.length <= 16 && participants.every(member => record(member)
       && matches(member.id, MEMBER_ID) && typeof member.name === 'string' && member.name.length <= 64
+      && (member.avatar === undefined || (typeof member.avatar === 'string' && member.avatar.length <= 32))
       && READINESS.includes(String(member.readiness)) && typeof member.typing === 'boolean');
 }
 

@@ -16,9 +16,9 @@ After installation, the extension opens its settings page, which shows only the 
 
 | Data | Where it is kept | How long | Who can see it |
 | --- | --- | --- | --- |
-| Server address, display name, language, diagnostics setting, emoji usage counts, privacy agreement | Extension local storage | Until the user clears it or removes the extension | The user |
+| Server address, display name, preset avatar selection, language, diagnostics setting, emoji usage counts, privacy agreement | Extension local storage | Until the user clears it or removes the extension | The user |
 | Room credential and room ID for a tab | Extension session storage | Until the tab or browser closes | The user |
-| Display names, IP addresses, room credential hashes (SHA-256), invitation hash, room password hash (bcrypt), playback, break plan and notes | Server memory and `watch_room_checkpoints`, rewritten every 4 seconds | Until the room closes | Room members see names and break notes. The operator sees names and IP addresses in the admin panel. |
+| Display names, preset avatar identifiers, IP addresses, room credential hashes (SHA-256), invitation hash, room password hash (bcrypt), playback, break plan and notes | Server memory and `watch_room_checkpoints`, rewritten every 4 seconds | Until the room closes | Room members see names, avatars, and break notes. The operator sees names and IP addresses in the admin panel. |
 | Closed room history: platform, video IDs, settings, times, close reason, durations, anonymous participant entries | `watch_room_history` | `history_retention_days`, 30 by default, 1–365 | The operator |
 | Chat, at most 40 messages per room | Server memory only | `chat_retention_seconds`, 900 by default, 60–3600; also cleared when the room closes or the server restarts | Room members |
 | Typing status, emoji reactions | Not stored | Forwarded and discarded | Room members |

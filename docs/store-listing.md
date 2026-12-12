@@ -218,7 +218,7 @@ Keep these answers, the privacy notice in the extension, `data_collection_permis
 
 | Data | When | Chrome category | Firefox category |
 | --- | --- | --- | --- |
-| Display name | Creating or joining a room, and in calls | Personally identifiable information | `personallyIdentifyingInfo` |
+| Display name and optional preset avatar identifier | Creating, joining, or updating a room profile. Display name also goes to the call service when requesting call access. | Personally identifiable information | `personallyIdentifyingInfo` |
 | Voice and video | Only after the user joins a call and turns on a device | Personal communications | `personallyIdentifyingInfo`, `personalCommunications` |
 | Random room credential, invitation token, room password | Creating, joining, or resuming a room; setting a password | Authentication information | `authenticationInfo` |
 | Chat messages, break notes, emoji reactions, typing status | While in a room | Personal communications | `personalCommunications` |
@@ -252,7 +252,7 @@ Watch videos together with other people in synchronized rooms: shared playback, 
 
 | Permission | Justification |
 | --- | --- |
-| `storage` | Saves the room server address, display name, language, diagnostics setting, emoji usage counts, and the user's privacy choice. Keeps the active room's credential for the open tab session. |
+| `storage` | Saves the room server address, display name, preset avatar selection, language, diagnostics setting, emoji usage counts, and the user's privacy choice. Keeps the active room's credential for the open tab session. |
 | `activeTab` | Lets the toolbar popup show or hide the room panel in the current tab, and fill in a Wogether invitation link that is open in it. |
 | `webNavigation` | Recognizes a Wogether invitation link when it opens in a tab, so the room opens on the right video page. The extension filters these events and records no browsing history. |
 | `scripting` | After an extension update, restores the room panel in video tabs that are already open, so rooms continue without reloading the page. |

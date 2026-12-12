@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Room, RoomEvent, Track, VideoPresets, type Participant } from 'livekit-client';
 import { browser } from 'wxt/browser';
-import type { CallUpdate } from '../../call-windows';
+import type { CallMember, CallUpdate } from '../../call-windows';
+import { avatarUrl } from '../../profile';
 import { translate as t } from '../../i18n';
 import { CallIcon } from '../../components/call-icon';
 import { usePageLanguage } from '../../components/language';
@@ -38,15 +39,17 @@ function Audio({ track }: { track: Track }) {
   return <audio ref={ref} autoPlay />;
 }
 
-function Tile({ participant, local }: { participant: Participant; local: boolean }) {
-  const name = participant.name || t('callGuest');
+function Tile({ participant, member, local }: { participant: Participant; member?: CallMember; local: boolean }) {
+  const name = member?.name || participant.name || t('callGuest');
+  const avatar = avatarUrl(member?.avatar);
   const camera = participant.getTrackPublication(Track.Source.Camera);
   const mic = participant.getTrackPublication(Track.Source.Microphone);
   return <article className="tile" data-speaking={participant.isSpeaking}>
     <div className="picture">
       {camera?.track && !camera.isMuted
         ? <Video track={camera.track} local={local} />
-        : <span aria-hidden="true" className="initial">{[...name][0]?.toLocaleUpperCase()}</span>}
+        : avatar ? <img className="call-avatar" src={avatar} alt="" width="64" height="64" />
+          : <span aria-hidden="true" className="initial">{[...name][0]?.toLocaleUpperCase()}</span>}
       {!local && mic?.track && <Audio track={mic.track} />}
     </div>
     <footer><strong>{local ? t('callYou', { name }) : name}</strong>
@@ -65,7 +68,7 @@ function CallPage() {
   const [, render] = useState(0);
   const port = useRef<ReturnType<typeof browser.runtime.connect>>(undefined);
   const room = useRef<Room>(undefined);
-  const ids = useRef(new Set<string>());
+  const roster = useRef(new Map<string, CallMember>());
   const operation = useRef(false);
   const refresh = () => render(value => value + 1);
 
@@ -84,12 +87,12 @@ function CallPage() {
     const updateSubscriptions = () => {
       const current = room.current;
       if (!current) return;
-      const allowed = [...ids.current].filter(id => id !== current.localParticipant.identity);
+      const allowed = [...roster.current.keys()].filter(id => id !== current.localParticipant.identity);
       current.localParticipant.setTrackSubscriptionPermissions(false,
         allowed.map(participantIdentity => ({ participantIdentity, allowAll: true })));
       for (const participant of current.remoteParticipants.values()) {
         for (const publication of participant.trackPublications.values()) {
-          const subscribe = ids.current.has(participant.identity);
+          const subscribe = roster.current.has(participant.identity);
           if (publication.isDesired !== subscribe) publication.setSubscribed(subscribe);
         }
       }
@@ -109,8 +112,11 @@ function CallPage() {
     });
     channel.onMessage.addListener((message: CallUpdate) => {
       if (message.type === 'roster') {
-        ids.current = new Set(message.ids);
-        updateSubscriptions();
+        const changed = message.members.length !== roster.current.size
+          || message.members.some(member => !roster.current.has(member.id));
+        roster.current = new Map(message.members.map(member => [member.id, member]));
+        if (changed) updateSubscriptions();
+        else refresh();
       } else if (message.type === 'ended') {
         stop('ended');
       } else if (message.type === 'unavailable') {
@@ -234,7 +240,7 @@ function CallPage() {
   const local = current?.localParticipant;
   const mic = local?.isMicrophoneEnabled ?? false;
   const camera = local?.isCameraEnabled ?? false;
-  const participants = [...(current?.remoteParticipants.values() ?? [])].filter(member => ids.current.has(member.identity));
+  const participants = [...(current?.remoteParticipants.values() ?? [])].filter(member => roster.current.has(member.identity));
   const inCall = status === 'connected' || status === 'reconnecting';
   const showDevices = inCall || status === 'preview' || status === 'connecting';
   return <main>
@@ -243,8 +249,8 @@ function CallPage() {
       <div><h1>{t('roomCall')}</h1><p role="status" data-live={status === 'connected'}>{t(statusText[status])}</p></div>
     </header>
     {inCall && local && <section aria-label={t('participants')} className="grid">
-      <Tile participant={local} local />
-      {participants.map(member => <Tile key={member.identity} participant={member} local={false} />)}
+      <Tile participant={local} member={roster.current.get(local.identity)} local />
+      {participants.map(member => <Tile key={member.identity} participant={member} member={roster.current.get(member.identity)} local={false} />)}
     </section>}
     {notice && <p role="alert" className="notice">{t(notice)}</p>}
     {inCall && current && !current.canPlaybackAudio && <button className="start" onClick={() => {

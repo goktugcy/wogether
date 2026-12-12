@@ -524,5 +524,44 @@
   },
   "syncCapabilities": {
     "message": "Konum {position} · Konuma atlama {seek} · Hız {rate} · Tampon {buffer} · Kareler {frames} · Zamanlı başlatma {schedule}"
+  },
+  "profileAvatar": {
+    "message": "Avatar"
+  },
+  "avatarInitial": {
+    "message": "Baş harf"
+  },
+  "avatarDetective": {
+    "message": "Dedektif"
+  },
+  "avatarAstronaut": {
+    "message": "Astronot"
+  },
+  "avatarWizard": {
+    "message": "Büyücü"
+  },
+  "avatarPirate": {
+    "message": "Korsan"
+  },
+  "avatarRobot": {
+    "message": "Robot"
+  },
+  "avatarExplorer": {
+    "message": "Kaşif"
+  },
+  "saveProfile": {
+    "message": "Profili kaydet"
+  },
+  "profileSaved": {
+    "message": "Profil kaydedildi."
+  },
+  "invalidProfileName": {
+    "message": "En fazla 32 karakterden oluşan bir görünen ad girin."
+  },
+  "profileServerUpgrade": {
+    "message": "Profil değişikliklerinin bu odada görünmesi için oda sunucusunu güncelleyin."
+  },
+  "privacyNoticeAvatar": {
+    "message": "Seçtiğiniz avatarın hazır seçenek kimliği oda sunucusu ve diğer oda üyeleriyle paylaşılır."
   }
 }

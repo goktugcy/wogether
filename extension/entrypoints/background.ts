@@ -3,7 +3,8 @@ import type { ScriptPublicPath } from 'wxt/utils/inject-script';
 import type { Command, Media, Platform } from '../protocol/generated';
 import { credential, invitation, mediaFromUrl, normalizeBackend } from '../network';
 import { RoomConnection } from '../room-connection';
-import { hasRoomSessions, preferences, privacyAccepted, privacyConsentKey, saveSession, tabSession } from '../storage';
+import { hasRoomSessions, preferences, privacyAccepted, privacyConsentKey, profileAvatarKey, profileNameKey, saveSession, tabSession } from '../storage';
+import { validProfileName } from '../profile';
 import { CallWindows } from '../call-windows';
 
 export type Control = Exclude<Command, { type: 'create' | 'join' | 'resume' | 'ping' | 'call_access' }>;
@@ -115,8 +116,20 @@ export default defineBackground(() => {
     let connection: RoomConnection | undefined;
     let alive = true;
     let generation = 0;
+    let profileEnabled = false;
+    let profileSync = 0;
+    async function publishProfile() {
+      if (!profileEnabled || !connection) return;
+      const current = connection;
+      const revision = ++profileSync;
+      const [{ name, avatar }, accepted] = await Promise.all([preferences(), privacyAccepted()]);
+      if (alive && accepted && current === connection && profileEnabled && revision === profileSync && validProfileName(name)) {
+        current.send({ type: 'update_profile', name, avatar });
+      }
+    }
     const connect = (backend: string, auth: Extract<Command, { type: 'create' | 'resume' }>) => {
       const current = ++generation;
+      profileEnabled = false;
       connection?.stop();
       connection = new RoomConnection(backend, auth, update => {
         if (!alive || generation !== current) return;
@@ -131,17 +144,23 @@ export default defineBackground(() => {
             calls.update(tab, port, event.state, id => connection?.send({ type: 'call_access' }, id));
           }
         } else if (update.kind === 'connection' && update.status === 'reconnecting') {
+          profileEnabled = false;
           calls.suspend(tab, port);
         }
         if (update.kind === 'event' && update.event.type === 'welcome') {
+          profileEnabled = update.event.state.profile_enabled === true;
           void saveSession(tab, { backend, credential: auth.credential, roomId: update.event.state.id }).then(() => {
-            if (alive && current === generation) port.postMessage(update);
+            if (alive && current === generation) {
+              port.postMessage(update);
+              void publishProfile();
+            }
           });
           return;
         }
         if (update.kind === 'connection' && update.status === 'idle') {
           calls.end(tab, port);
           connection = undefined;
+          profileEnabled = false;
           void saveSession(tab);
         }
         port.postMessage(update);
@@ -183,13 +202,15 @@ export default defineBackground(() => {
       else if (!followPlayback(mediaFromUrl(url), 0)) port.postMessage({ kind: 'connection', status: 'idle' });
     });
     // Withdrawing consent leaves the room, as if the participant had selected Leave.
-    const onConsentChange = (changes: Record<string, { newValue?: unknown }>, area: string) => {
-      if (area === 'local' && privacyConsentKey in changes && !changes[privacyConsentKey]?.newValue) connection?.send({ type: 'leave' });
+    const onPreferencesChange = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+      if (area !== 'local') return;
+      if (privacyConsentKey in changes && !changes[privacyConsentKey]?.newValue) connection?.send({ type: 'leave' });
+      else if (profileNameKey in changes || profileAvatarKey in changes) void publishProfile();
     };
-    browser.storage.onChanged.addListener(onConsentChange);
+    browser.storage.onChanged.addListener(onPreferencesChange);
     port.onDisconnect.addListener(() => {
       alive = false;
-      browser.storage.onChanged.removeListener(onConsentChange);
+      browser.storage.onChanged.removeListener(onPreferencesChange);
       calls.suspend(tab, port);
       connection?.stop();
     });

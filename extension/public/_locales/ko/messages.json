@@ -622,5 +622,44 @@
   },
   "syncCapabilities": {
     "message": "위치 {position} · 탐색 {seek} · 속도 {rate} · 버퍼 {buffer} · 프레임 {frames} · 예약 재생 {schedule}"
+  },
+  "profileAvatar": {
+    "message": "아바타"
+  },
+  "avatarInitial": {
+    "message": "이니셜"
+  },
+  "avatarDetective": {
+    "message": "탐정"
+  },
+  "avatarAstronaut": {
+    "message": "우주 비행사"
+  },
+  "avatarWizard": {
+    "message": "마법사"
+  },
+  "avatarPirate": {
+    "message": "해적"
+  },
+  "avatarRobot": {
+    "message": "로봇"
+  },
+  "avatarExplorer": {
+    "message": "탐험가"
+  },
+  "saveProfile": {
+    "message": "프로필 저장"
+  },
+  "profileSaved": {
+    "message": "프로필을 저장했습니다."
+  },
+  "invalidProfileName": {
+    "message": "표시 이름을 32자 이내로 입력하세요."
+  },
+  "profileServerUpgrade": {
+    "message": "이 방에 프로필 변경 사항을 표시하려면 방 서버를 업데이트하세요."
+  },
+  "privacyNoticeAvatar": {
+    "message": "선택한 아바타의 식별자는 방 서버 및 다른 방 참가자와 공유됩니다."
   }
 }

@@ -19,7 +19,7 @@ export default defineConfig({
     // Wogether ships without a room server. Each user grants the one server they choose.
     optional_host_permissions: ['https://*/*', 'http://localhost/*', 'http://127.0.0.1/*'],
     web_accessible_resources: [{
-      resources: ['logo.svg'], matches: ['https://www.netflix.com/*', 'https://www.youtube.com/*', 'https://www.disneyplus.com/*'],
+      resources: ['logo.svg', 'avatars/*.webp'], matches: ['https://www.netflix.com/*', 'https://www.youtube.com/*', 'https://www.disneyplus.com/*'],
     }],
     ...browser === 'firefox' && {
       browser_specific_settings: {

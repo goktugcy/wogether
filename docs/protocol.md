@@ -15,6 +15,7 @@ Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a t
 | `sync` | Request an authoritative snapshot |
 | `call_access` | Request a LiveKit join credential for the current room and participant |
 | `ready` | Report local readiness for the current canonical media |
+| `update_profile` | Update the authenticated member's display name and preset avatar |
 | `sync_profile` | Negotiate the optional engine and supply player capabilities |
 | `sync_mode` | Host selects `strict`, `adaptive`, or `continuous` |
 | `sync_health` | Share a bounded risk indicator and recent timing estimates |
@@ -34,6 +35,8 @@ Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a t
 A playback revision changes when playback transitions or a playback operation succeeds. Other changes can advance the room serial independently. Time values and positions use milliseconds. Position is fixed when the phase is paused or blocked. When playing, advance by the non-negative difference between the estimated server time and the anchor timestamp.
 
 When calls are configured, room snapshots include `calls_enabled: true`. The server sends `call_access` with the matching command ID, LiveKit URL, and short-lived token on the requesting member's socket. The extension passes the token to its call window. Media is exchanged through LiveKit.
+
+Servers with live profiles advertise `profile_enabled: true` in room snapshots. An authenticated member can send `update_profile` with a display name of 1–32 Unicode characters and `avatar` set to a supported preset ID or null. A name that overlaps another member's name receives the room's usual numeric suffix. The server publishes the new name and optional avatar in `state.participants` without changing the playback revision or participant ID. The extension stores the chosen name and avatar in its general settings and applies them to supported open rooms and future sessions. Older clients can ignore the added fields. Older servers keep their original join-time display name behavior.
 
 `schedule_break` takes `delay_minutes` (0–120, or null for a manual start), `end` (`timed` with 1–120 minutes, `manual`, or `until_host_resumes`), and an optional plain-text `note` of up to 240 characters. The server applies the pause and any timed resume. The planner or the host can end a `timed` or `manual` break. Only the host ends an `until_host_resumes` break. A planned break keeps an idle room open until the break ends. `break_notice` announces scheduling, start, end, and cancellation. The current plan appears in room snapshots for reconnecting members. Each `react` sends one transient `reaction` to the current room. The server accepts one emoji, including skin tones, flags, keycaps, and joined sequences, and rejects text with `invalid`. The original reactions travel as `heart`, `laugh`, `fire`, `clap`, `surprise`, and `party` so that extensions from 0.2.4 and earlier still show them. Reactions share the socket’s command rate limit, and delivery reserves space for playback and room updates.
 

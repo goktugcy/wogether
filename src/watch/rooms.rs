@@ -82,6 +82,8 @@ struct Checkpoint {
 struct Member {
     id: String,
     name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    avatar: Option<Avatar>,
     credential: [u8; 32],
     #[serde(default)]
     ip: Option<IpAddr>,
@@ -465,7 +467,8 @@ impl Rooms {
             }
             room.members.push(Member {
                 id: token()?[..24].to_owned(),
-                name: unique_name(&name, &room.members),
+                name: unique_name(&name, &room.members, None),
+                avatar: None,
                 credential,
                 ip: Some(ip),
                 connection: None,
@@ -1042,6 +1045,7 @@ impl Room {
                     readiness: member.readiness,
                     connected,
                 });
+            entry.name.clone_from(&member.name);
             entry.ip = member.ip;
             entry.readiness = member.readiness;
             entry.connected = connected;
@@ -1380,6 +1384,14 @@ impl Room {
                 self.settings.strict = *mode == SyncMode::Strict;
                 self.recovery_hold = None;
                 self.reconcile(now, None, None);
+            }
+            Command::UpdateProfile { name, avatar } => {
+                let name = unique_name(&checked_text(name, 32)?, &self.members, Some(&member.id));
+                if member.name == name && member.avatar == *avatar {
+                    return Ok(());
+                }
+                self.members[index].name = name;
+                self.members[index].avatar = *avatar;
             }
             Command::Drift { milliseconds } if milliseconds.unsigned_abs() <= 30_000 => {
                 metrics
@@ -1788,11 +1800,13 @@ impl Room {
                 .map(|m| Presence {
                     id: m.id.clone(),
                     name: m.name.clone(),
+                    avatar: m.avatar,
                     readiness: m.readiness,
                     typing: now < m.typing_until,
                 })
                 .collect(),
             settings: self.settings,
+            profile_enabled: Some(true),
             sync_engine: Some(ENGINE_VERSION),
             sync_mode: Some(self.mode()),
             recovery_pause: self.recovery_hold.as_ref().map(|_| true),
@@ -1896,14 +1910,16 @@ fn checked_text(text: &str, limit: usize) -> Result<String, ErrorCode> {
     Ok(text.to_owned())
 }
 
-fn unique_name(name: &str, members: &[Member]) -> String {
+fn unique_name(name: &str, members: &[Member], except: Option<&str>) -> String {
     let mut candidate = name.to_owned();
     let mut index = 2;
     while members
         .iter()
-        .any(|member| member.name.to_lowercase() == candidate.to_lowercase())
+        .any(|member| Some(member.id.as_str()) != except && member.name.to_lowercase() == candidate.to_lowercase())
     {
-        candidate = format!("{name} ({index})");
+        let suffix = format!(" ({index})");
+        candidate = name.chars().take(32 - suffix.len()).collect();
+        candidate.push_str(&suffix);
         index += 1;
     }
     candidate
@@ -1942,6 +1958,7 @@ mod tests {
                 room.members.push(Member {
                     id: name.into(),
                     name: name.into(),
+                    avatar: None,
                     credential: [0; 32],
                     ip: None,
                     connection: None,

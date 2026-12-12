@@ -5,8 +5,9 @@ import {
   credential, errorText, frame, invitation, mediaUrl, normalizeBackend, openSocket, requestAccess, serverEvent, verifyServer,
 } from '../../network';
 import {
-  preferences, privacyAccepted, privacyPolicyUrl, savePreferences, saveSession, setPrivacyConsent,
+  preferences, privacyAccepted, privacyPolicyUrl, savePreferences, saveProfile, saveSession, setPrivacyConsent,
 } from '../../storage';
+import { validProfileName } from '../../profile';
 import { LanguagePicker, usePageLanguage } from '../../components/language';
 import { translate as t } from '../../i18n';
 import './options.css';
@@ -28,6 +29,7 @@ function Options() {
   const [initialInvite] = useState(inviteFromHash);
   const [backend, setBackend] = useState('');
   const [name, setName] = useState('Guest');
+  const [loadedName, setLoadedName] = useState('Guest');
   const [diagnostics, setDiagnostics] = useState(false);
   const [link, setLink] = useState(initialInvite);
   const [initializing, setInitializing] = useState(true);
@@ -52,6 +54,7 @@ function Options() {
     void preferences().then(async value => {
       setBackend(value.backend);
       setName(value.name);
+      setLoadedName(value.name);
       setDiagnostics(value.diagnostics);
       if (!initialInvite) {
         setInitializing(false);
@@ -101,6 +104,16 @@ function Options() {
     setStatus(error instanceof Error ? error.message : t('joinFailed'));
   }
 
+  async function saveDisplayName() {
+    const current = await preferences();
+    const displayName = name.trim() === loadedName ? current.name : name.trim();
+    if (!validProfileName(displayName)) throw new Error(t('invalidProfileName'));
+    if (displayName !== current.name) await saveProfile({ name: displayName });
+    setName(displayName);
+    setLoadedName(displayName);
+    return displayName;
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -108,10 +121,11 @@ function Options() {
       const origin = normalizeBackend(backend);
       await requestAccess(origin);
       await verifyServer(origin);
-      await savePreferences({ backend: origin, name: name.trim(), diagnostics });
+      const displayName = await saveDisplayName();
+      await savePreferences({ backend: origin, diagnostics });
       if (setupInvite) {
         setStatus(t('joiningRoom'));
-        try { await enterRoom(setupInvite, name.trim()); }
+        try { await enterRoom(setupInvite, displayName); }
         catch (error) { showJoinError(error, setupInvite); }
       } else {
         setStatus(t('serverSaved'));
@@ -131,7 +145,7 @@ function Options() {
         await verifyServer(invite.backend);
       }
       setStatus(t('joiningRoom'));
-      await enterRoom(invite, name.trim(), protectedInvite ? password : undefined);
+      await enterRoom(invite, await saveDisplayName(), protectedInvite ? password : undefined);
     } catch (error) {
       showJoinError(error, invite);
     } finally {
@@ -161,7 +175,7 @@ function Options() {
       {!protectedInvite && <p>{setupInvite ? t('invitationSetup') : t('optionsTagline')}</p>}
     </header>
     <LanguagePicker />
-    <label>{t('displayName')}<input required maxLength={32} value={name} onChange={event => setName(event.target.value)} /></label>
+    <label>{t('displayName')}<input required maxLength={64} value={name} onChange={event => setName(event.target.value)} /></label>
     {protectedInvite && <form onSubmit={join}>
       <h2>{t('joinHeading')}</h2>
       <label>{t('roomPassword')}<input type="password" required autoFocus autoComplete="off" maxLength={72}
@@ -193,7 +207,7 @@ function Options() {
 }
 
 function PrivacyNotice({ busy, onAgree }: { busy: boolean; onAgree: () => void }) {
-  const items = ['privacyNoticeName', 'privacyNoticeVideo', 'privacyNoticeSync', 'privacyNoticeMessages', 'privacyNoticeIp', 'privacyNoticeCalls'] as const;
+  const items = ['privacyNoticeName', 'privacyNoticeAvatar', 'privacyNoticeVideo', 'privacyNoticeSync', 'privacyNoticeMessages', 'privacyNoticeIp', 'privacyNoticeCalls'] as const;
   return <section className="panel" aria-labelledby="privacy-notice-title">
     <h2 id="privacy-notice-title">{t('privacyNoticeTitle')}</h2>
     <p>{t('privacyNoticeIntro')}</p>

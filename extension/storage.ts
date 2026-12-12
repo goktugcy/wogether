@@ -1,24 +1,44 @@
 import { browser } from 'wxt/browser';
+import { isAvatar, type Profile } from './profile';
 
-export interface Preferences { backend: string; name: string; diagnostics: boolean }
+export interface Preferences extends Profile { backend: string; diagnostics: boolean }
 export interface Session { backend: string; credential: string; roomId: string }
 
 const sessionPrefix = 'room:';
 const sessionKey = (tab: number) => `${sessionPrefix}${tab}`;
+export const profileNameKey = 'profileName';
+export const profileAvatarKey = 'profileAvatar';
 
 export async function preferences(): Promise<Preferences & { savedBackend?: string }> {
-  const data = await browser.storage.local.get('preferences');
+  const data = await browser.storage.local.get(['preferences', profileNameKey, profileAvatarKey]);
   const saved = data.preferences as Partial<Preferences> | undefined;
-  return { backend: '', name: 'Guest', diagnostics: false, ...saved, savedBackend: saved?.backend };
+  const name = data[profileNameKey];
+  const avatar = data[profileAvatarKey];
+  return {
+    backend: saved?.backend ?? '',
+    diagnostics: saved?.diagnostics ?? false,
+    name: typeof name === 'string' ? name : saved?.name ?? 'Guest',
+    avatar: isAvatar(avatar) ? avatar : null,
+    savedBackend: saved?.backend,
+  };
 }
 
-export async function savePreferences(value: Preferences) {
-  await browser.storage.local.set({ preferences: value });
+export async function savePreferences(value: Partial<Pick<Preferences, 'backend' | 'diagnostics'>>) {
+  const data = await browser.storage.local.get('preferences');
+  const saved = data.preferences as Partial<Preferences> | undefined;
+  await browser.storage.local.set({ preferences: { name: 'Guest', diagnostics: false, ...saved, ...value } });
+}
+
+export async function saveProfile({ name, avatar }: Partial<Profile>) {
+  await browser.storage.local.set({
+    ...name !== undefined && { [profileNameKey]: name.trim() },
+    ...avatar !== undefined && { [profileAvatarKey]: avatar },
+  });
 }
 
 export const privacyPolicyUrl = 'https://wogether.live/privacy/';
 // Raise this when the privacy notice changes enough that everyone must agree to it again.
-export const privacyNoticeVersion = 3;
+export const privacyNoticeVersion = 4;
 export const privacyConsentKey = 'privacyConsent';
 
 export async function privacyAccepted() {

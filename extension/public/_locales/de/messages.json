@@ -622,5 +622,44 @@
   },
   "syncCapabilities": {
     "message": "Position {position} · Springen {seek} · Geschwindigkeit {rate} · Puffer {buffer} · Frames {frames} · Geplanter Start {schedule}"
+  },
+  "profileAvatar": {
+    "message": "Avatar"
+  },
+  "avatarInitial": {
+    "message": "Initiale"
+  },
+  "avatarDetective": {
+    "message": "Detektiv"
+  },
+  "avatarAstronaut": {
+    "message": "Astronaut"
+  },
+  "avatarWizard": {
+    "message": "Zauberer"
+  },
+  "avatarPirate": {
+    "message": "Pirat"
+  },
+  "avatarRobot": {
+    "message": "Roboter"
+  },
+  "avatarExplorer": {
+    "message": "Entdecker"
+  },
+  "saveProfile": {
+    "message": "Profil speichern"
+  },
+  "profileSaved": {
+    "message": "Profil gespeichert."
+  },
+  "invalidProfileName": {
+    "message": "Gib einen Anzeigenamen mit höchstens 32 Zeichen ein."
+  },
+  "profileServerUpgrade": {
+    "message": "Aktualisiere den Raumserver, damit Profiländerungen in diesem Raum angezeigt werden."
+  },
+  "privacyNoticeAvatar": {
+    "message": "Die Kennung deines gewählten Avatars wird mit dem Raumserver und den anderen Raummitgliedern geteilt."
   }
 }

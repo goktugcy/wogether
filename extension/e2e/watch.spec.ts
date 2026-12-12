@@ -564,6 +564,44 @@ test('a host can switch synchronization modes while a guest is in an advertiseme
   } finally { await close(); }
 });
 
+test('a room profile updates for another participant and becomes the global profile', async () => {
+  const owner = await setup();
+  const visitor = await setup();
+  try {
+    await Promise.all([fixture(owner.context), fixture(visitor.context)]);
+    await Promise.all([configureHost(owner.context, owner.options), configureHost(visitor.context, visitor.options)]);
+    const host = await owner.context.newPage();
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    await extensionButton(host, 'Invite');
+    const guest = await joinGuest(visitor.context, await readInvite(host));
+    await extensionButton(host, 'Room settings');
+    await clickShadowElement(host, node => node.nodeName === 'INPUT' && node.attributes?.includes('room-profile-name') === true, 'Display name');
+    await host.keyboard.press('ControlOrMeta+a');
+    await host.keyboard.type('Cinema Scout');
+    await clickShadowElement(host, node => node.nodeName === 'LABEL' && node.attributes?.includes('Robot') === true, 'Robot avatar');
+    await extensionButton(host, 'Save profile');
+    await expect.poll(() => shadowNode(host, node => !!hasText(node, 'Profile saved.'))).toBeTruthy();
+    await clickShadowElement(guest, node => node.nodeName === 'SUMMARY' && !!hasText(node, 'Participants'), 'Participants');
+    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'STRONG' && !!hasText(node, 'Cinema Scout'))).toBeTruthy();
+    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'IMG'
+      && node.attributes?.some(attribute => attribute.endsWith('/avatars/robot.webp')) === true)).toBeTruthy();
+    const settings = await owner.context.newPage();
+    await settings.goto(owner.options);
+    await expect(settings.getByLabel('Display name')).toHaveValue('Cinema Scout');
+    await settings.close();
+    const nextRoom = await owner.context.newPage();
+    await nextRoom.goto(VIDEO);
+    await extensionButton(nextRoom, 'Wogether');
+    await clickShadowElement(nextRoom, node => node.nodeName === 'SUMMARY' && !!hasText(node, 'Participants'), 'Participants');
+    await expect.poll(() => shadowNode(nextRoom, node => node.nodeName === 'STRONG' && !!hasText(node, 'Cinema Scout (you)'))).toBeTruthy();
+    await expect.poll(() => shadowNode(nextRoom, node => node.nodeName === 'IMG'
+      && node.attributes?.some(attribute => attribute.endsWith('/avatars/robot.webp')) === true)).toBeTruthy();
+  } finally {
+    await Promise.all([owner.close(), visitor.close()]);
+  }
+});
+
 test('measures steady playback renderer work', async () => {
   test.skip(process.env.WATCH_BROWSER_BENCH !== '1', 'Run the optional browser benchmark explicitly.');
   const { context, options, close } = await setup();

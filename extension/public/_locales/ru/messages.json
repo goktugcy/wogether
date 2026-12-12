@@ -622,5 +622,44 @@
   },
   "syncCapabilities": {
     "message": "Позиция {position} · Перемотка {seek} · Скорость {rate} · Буфер {buffer} · Кадры {frames} · Запланированный старт {schedule}"
+  },
+  "profileAvatar": {
+    "message": "Аватар"
+  },
+  "avatarInitial": {
+    "message": "Инициал"
+  },
+  "avatarDetective": {
+    "message": "Детектив"
+  },
+  "avatarAstronaut": {
+    "message": "Астронавт"
+  },
+  "avatarWizard": {
+    "message": "Волшебник"
+  },
+  "avatarPirate": {
+    "message": "Пират"
+  },
+  "avatarRobot": {
+    "message": "Робот"
+  },
+  "avatarExplorer": {
+    "message": "Исследователь"
+  },
+  "saveProfile": {
+    "message": "Сохранить профиль"
+  },
+  "profileSaved": {
+    "message": "Профиль сохранён."
+  },
+  "invalidProfileName": {
+    "message": "Введите отображаемое имя длиной до 32 символов."
+  },
+  "profileServerUpgrade": {
+    "message": "Обновите сервер комнаты, чтобы изменения профиля отображались в этой комнате."
+  },
+  "privacyNoticeAvatar": {
+    "message": "Идентификатор выбранного аватара передаётся серверу и другим участникам комнаты."
   }
 }

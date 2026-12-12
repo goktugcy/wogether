@@ -14,6 +14,17 @@ pub enum Platform {
     Disney,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum Avatar {
+    Detective,
+    Astronaut,
+    Wizard,
+    Pirate,
+    Robot,
+    Explorer,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct Media {
@@ -236,6 +247,10 @@ pub enum Command {
     SyncMode {
         mode: SyncMode,
     },
+    UpdateProfile {
+        name: String,
+        avatar: Option<Avatar>,
+    },
     SyncHealth {
         #[ts(type = "number")]
         revision: u64,
@@ -331,6 +346,9 @@ pub struct Playback {
 pub struct Presence {
     pub id: String,
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub avatar: Option<Avatar>,
     pub readiness: Readiness,
     pub typing: bool,
 }
@@ -343,6 +361,9 @@ pub struct RoomState {
     pub playback: Playback,
     pub participants: Vec<Presence>,
     pub settings: Settings,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub profile_enabled: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub sync_engine: Option<u8>,

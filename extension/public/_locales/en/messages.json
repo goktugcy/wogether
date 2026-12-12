@@ -524,5 +524,44 @@
   },
   "syncCapabilities": {
     "message": "Position {position} · Seek {seek} · Rate {rate} · Buffer {buffer} · Frames {frames} · Scheduled start {schedule}"
+  },
+  "profileAvatar": {
+    "message": "Avatar"
+  },
+  "avatarInitial": {
+    "message": "Initial"
+  },
+  "avatarDetective": {
+    "message": "Detective"
+  },
+  "avatarAstronaut": {
+    "message": "Astronaut"
+  },
+  "avatarWizard": {
+    "message": "Wizard"
+  },
+  "avatarPirate": {
+    "message": "Pirate"
+  },
+  "avatarRobot": {
+    "message": "Robot"
+  },
+  "avatarExplorer": {
+    "message": "Explorer"
+  },
+  "saveProfile": {
+    "message": "Save profile"
+  },
+  "profileSaved": {
+    "message": "Profile saved."
+  },
+  "invalidProfileName": {
+    "message": "Enter a display name of up to 32 characters."
+  },
+  "profileServerUpgrade": {
+    "message": "Update the room server to show profile changes in this room."
+  },
+  "privacyNoticeAvatar": {
+    "message": "Your selected avatar is shared as a preset identifier with the room server and other room members."
   }
 }

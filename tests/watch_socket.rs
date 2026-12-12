@@ -182,6 +182,90 @@ async fn invite(client: &mut Client) -> String {
         .await
 }
 
+#[tokio::test]
+async fn room_profiles_update_live_without_changing_playback_or_membership() {
+    let server = Server::start().await;
+    let mut host = server.client().await;
+    let (host_id, initial) = create(&mut host, "Host", &"a".repeat(64)).await;
+    assert_eq!(initial.profile_enabled, Some(true));
+    let mut guest = server.client().await;
+    guest
+        .send(Command::UpdateProfile {
+            name: "Unknown".into(),
+            avatar: Some(Avatar::Robot),
+        })
+        .await;
+    guest.error(ErrorCode::Unauthorized).await;
+    guest
+        .send(Command::Join {
+            invite: invite(&mut host).await,
+            credential: "b".repeat(64),
+            name: "Guest".into(),
+            password: None,
+        })
+        .await;
+    let (guest_id, joined) = guest.welcome().await;
+    guest
+        .send(Command::UpdateProfile {
+            name: "   ".into(),
+            avatar: Some(Avatar::Robot),
+        })
+        .await;
+    guest.error(ErrorCode::Invalid).await;
+    guest
+        .send(Command::UpdateProfile {
+            name: "  Host  ".into(),
+            avatar: Some(Avatar::Robot),
+        })
+        .await;
+    let updated = host
+        .state(|state| {
+            state.participants.iter().any(|member| {
+                member.id == guest_id && member.name == "Host (2)" && member.avatar == Some(Avatar::Robot)
+            })
+        })
+        .await;
+    assert_eq!(updated.host_id, host_id);
+    assert_eq!(updated.playback.revision, joined.playback.revision);
+    assert!(
+        updated
+            .participants
+            .iter()
+            .any(|member| member.id == host_id && member.name == "Host" && member.avatar.is_none())
+    );
+
+    let mut resumed = server.client().await;
+    resumed
+        .send(Command::Resume {
+            credential: "b".repeat(64),
+            room_id: joined.id,
+        })
+        .await;
+    let (id, state) = resumed.welcome().await;
+    assert_eq!(id, guest_id);
+    assert!(
+        state
+            .participants
+            .iter()
+            .any(|member| member.id == guest_id && member.name == "Host (2)" && member.avatar == Some(Avatar::Robot))
+    );
+    resumed
+        .send(Command::UpdateProfile {
+            name: "Movie Scout".into(),
+            avatar: None,
+        })
+        .await;
+    let cleared = host
+        .state(|state| {
+            state
+                .participants
+                .iter()
+                .any(|member| member.id == guest_id && member.name == "Movie Scout" && member.avatar.is_none())
+        })
+        .await;
+    assert_eq!(cleared.playback.revision, joined.playback.revision);
+}
+
 fn video_capabilities() -> SyncCapabilities {
     SyncCapabilities {
         precise_position_read: true,

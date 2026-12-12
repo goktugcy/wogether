@@ -622,5 +622,44 @@
   },
   "syncCapabilities": {
     "message": "位置 {position} · 跳转 {seek} · 速度 {rate} · 缓冲 {buffer} · 帧 {frames} · 定时播放 {schedule}"
+  },
+  "profileAvatar": {
+    "message": "头像"
+  },
+  "avatarInitial": {
+    "message": "首字"
+  },
+  "avatarDetective": {
+    "message": "侦探"
+  },
+  "avatarAstronaut": {
+    "message": "宇航员"
+  },
+  "avatarWizard": {
+    "message": "魔法师"
+  },
+  "avatarPirate": {
+    "message": "海盗"
+  },
+  "avatarRobot": {
+    "message": "机器人"
+  },
+  "avatarExplorer": {
+    "message": "探险家"
+  },
+  "saveProfile": {
+    "message": "保存资料"
+  },
+  "profileSaved": {
+    "message": "资料已保存。"
+  },
+  "invalidProfileName": {
+    "message": "请输入不超过 32 个字符的显示名称。"
+  },
+  "profileServerUpgrade": {
+    "message": "请更新房间服务器，以便在此房间显示资料变更。"
+  },
+  "privacyNoticeAvatar": {
+    "message": "你所选的预设头像标识会与房间服务器及其他成员共享。"
   }
 }
