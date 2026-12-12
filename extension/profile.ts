@@ -14,6 +14,7 @@ export const avatarLabels = {
   pirate: 'avatarPirate',
   robot: 'avatarRobot',
   explorer: 'avatarExplorer',
+  quby: 'avatarQuby',
 } as const satisfies Record<Avatar, MessageKey>;
 
 export function isAvatar(value: unknown): value is Avatar {

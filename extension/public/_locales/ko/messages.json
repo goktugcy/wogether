@@ -647,6 +647,9 @@
   "avatarExplorer": {
     "message": "탐험가"
   },
+  "avatarQuby": {
+    "message": "Quby"
+  },
   "saveProfile": {
     "message": "프로필 저장"
   },

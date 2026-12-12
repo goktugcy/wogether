@@ -579,13 +579,13 @@ test('a room profile updates for another participant and becomes the global prof
     await clickShadowElement(host, node => node.nodeName === 'INPUT' && node.attributes?.includes('room-profile-name') === true, 'Display name');
     await host.keyboard.press('ControlOrMeta+a');
     await host.keyboard.type('Cinema Scout');
-    await clickShadowElement(host, node => node.nodeName === 'LABEL' && node.attributes?.includes('Robot') === true, 'Robot avatar');
+    await clickShadowElement(host, node => node.nodeName === 'LABEL' && node.attributes?.includes('Quby') === true, 'Quby avatar');
     await extensionButton(host, 'Save profile');
     await expect.poll(() => shadowNode(host, node => !!hasText(node, 'Profile saved.'))).toBeTruthy();
     await clickShadowElement(guest, node => node.nodeName === 'SUMMARY' && !!hasText(node, 'Participants'), 'Participants');
     await expect.poll(() => shadowNode(guest, node => node.nodeName === 'STRONG' && !!hasText(node, 'Cinema Scout'))).toBeTruthy();
     await expect.poll(() => shadowNode(guest, node => node.nodeName === 'IMG'
-      && node.attributes?.some(attribute => attribute.endsWith('/avatars/robot.webp')) === true)).toBeTruthy();
+      && node.attributes?.some(attribute => attribute.endsWith('/avatars/quby.webp')) === true)).toBeTruthy();
     const settings = await owner.context.newPage();
     await settings.goto(owner.options);
     await expect(settings.getByLabel('Display name')).toHaveValue('Cinema Scout');
@@ -596,7 +596,7 @@ test('a room profile updates for another participant and becomes the global prof
     await clickShadowElement(nextRoom, node => node.nodeName === 'SUMMARY' && !!hasText(node, 'Participants'), 'Participants');
     await expect.poll(() => shadowNode(nextRoom, node => node.nodeName === 'STRONG' && !!hasText(node, 'Cinema Scout (you)'))).toBeTruthy();
     await expect.poll(() => shadowNode(nextRoom, node => node.nodeName === 'IMG'
-      && node.attributes?.some(attribute => attribute.endsWith('/avatars/robot.webp')) === true)).toBeTruthy();
+      && node.attributes?.some(attribute => attribute.endsWith('/avatars/quby.webp')) === true)).toBeTruthy();
   } finally {
     await Promise.all([owner.close(), visitor.close()]);
   }

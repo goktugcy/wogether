@@ -192,7 +192,7 @@ async fn room_profiles_update_live_without_changing_playback_or_membership() {
     guest
         .send(Command::UpdateProfile {
             name: "Unknown".into(),
-            avatar: Some(Avatar::Robot),
+            avatar: Some(Avatar::Quby),
         })
         .await;
     guest.error(ErrorCode::Unauthorized).await;
@@ -208,21 +208,22 @@ async fn room_profiles_update_live_without_changing_playback_or_membership() {
     guest
         .send(Command::UpdateProfile {
             name: "   ".into(),
-            avatar: Some(Avatar::Robot),
+            avatar: Some(Avatar::Quby),
         })
         .await;
     guest.error(ErrorCode::Invalid).await;
     guest
         .send(Command::UpdateProfile {
             name: "  Host  ".into(),
-            avatar: Some(Avatar::Robot),
+            avatar: Some(Avatar::Quby),
         })
         .await;
     let updated = host
         .state(|state| {
-            state.participants.iter().any(|member| {
-                member.id == guest_id && member.name == "Host (2)" && member.avatar == Some(Avatar::Robot)
-            })
+            state
+                .participants
+                .iter()
+                .any(|member| member.id == guest_id && member.name == "Host (2)" && member.avatar == Some(Avatar::Quby))
         })
         .await;
     assert_eq!(updated.host_id, host_id);
@@ -247,7 +248,7 @@ async fn room_profiles_update_live_without_changing_playback_or_membership() {
         state
             .participants
             .iter()
-            .any(|member| member.id == guest_id && member.name == "Host (2)" && member.avatar == Some(Avatar::Robot))
+            .any(|member| member.id == guest_id && member.name == "Host (2)" && member.avatar == Some(Avatar::Quby))
     );
     resumed
         .send(Command::UpdateProfile {

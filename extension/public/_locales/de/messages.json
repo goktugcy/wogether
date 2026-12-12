@@ -647,6 +647,9 @@
   "avatarExplorer": {
     "message": "Entdecker"
   },
+  "avatarQuby": {
+    "message": "Quby"
+  },
   "saveProfile": {
     "message": "Profil speichern"
   },

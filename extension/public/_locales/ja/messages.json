@@ -647,6 +647,9 @@
   "avatarExplorer": {
     "message": "探検家"
   },
+  "avatarQuby": {
+    "message": "Quby"
+  },
   "saveProfile": {
     "message": "プロフィールを保存"
   },

@@ -23,6 +23,7 @@ pub enum Avatar {
     Pirate,
     Robot,
     Explorer,
+    Quby,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, TS)]

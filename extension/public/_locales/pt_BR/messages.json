@@ -647,6 +647,9 @@
   "avatarExplorer": {
     "message": "Explorador"
   },
+  "avatarQuby": {
+    "message": "Quby"
+  },
   "saveProfile": {
     "message": "Salvar perfil"
   },
