@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { MediaAdapter, Sample } from '../adapters/media';
 import type { Control } from '../entrypoints/background';
 import type { Media, Playback, RoomState } from '../protocol/generated';
 import { normalizeBackend, invitation, mediaFromUrl, mediaUrl, reconnectDelay, serverEvent } from '../network';
 import { OperationGate, positionAt, Synchronizer } from '../synchronizer';
+import { monotonicTime } from '../sync-engine';
 
 const media: Media = { platform: 'youtube', id: 'jNQXAC9IVRw' };
 
@@ -60,7 +61,7 @@ describe('playback reconciliation', () => {
     expect(gate.consume('seek', 135, 10.08)).toBe(true);
     expect(gate.consume('seek', 138, 10.1)).toBe(false);
     gate.expect('play', 150);
-    expect(gate.consume('play', 1500, 10)).toBe(false);
+    expect(gate.consume('play', 2200, 10)).toBe(false);
   });
 
   it('matches overlapping and late platform seeks to their own requests', () => {
@@ -121,6 +122,38 @@ describe('playback reconciliation', () => {
     sync.local('seek');
     expect(sent).toEqual([]);
     sync.clear();
+  });
+
+  it('reasserts a newer manual pause if the player emits a delayed remote play event', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(20_000);
+    const { player, sent, sync } = connect(room({ phase: 'playing', intent: 'play', at_ms: Math.floor(monotonicTime()) }), 0);
+    try {
+      expect(player.current.paused).toBe(false);
+      sync.state(room({ revision: 2 }, 2));
+      expect(player.current.paused).toBe(true);
+      vi.advanceTimersByTime(1100);
+      player.current.paused = false;
+      sync.local('play');
+      expect(player.current.paused).toBe(true);
+      expect(sent.some(item => item.command.type === 'play')).toBe(false);
+    } finally {
+      sync.clear();
+      vi.useRealTimers();
+    }
+  });
+
+  it('uses the legacy command set when the server does not advertise an engine version', () => {
+    const { player, sent, sync } = connect(room({}), 0);
+    try {
+      player.current.capabilities = {
+        precise_position_read: true, precise_seek: true, playback_rate_control: true,
+        buffer_metrics: true, frame_metrics: true, scheduled_playback: true,
+        playback_state_observation: true, advertisement_detection: true, remote_control_only: false,
+      };
+      sync.reconcile();
+      expect(sent.every(item => ['ready', 'sync'].includes(item.command.type))).toBe(true);
+    } finally { sync.clear(); }
   });
 });
 

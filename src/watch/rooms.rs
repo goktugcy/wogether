@@ -15,8 +15,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::{Semaphore, mpsc};
+use wogether_sync::{
+    HEALTH_INTERVAL_MS, HEALTH_TTL_MS, HOLD_COOLDOWN_MS, HOLD_MS, RISK_CONFIRM_MS, STALL_CONFIRM_MS, TIMING_TTL_MS,
+    fresh, start_delay,
+};
 
-const START_DELAY: u64 = 325;
 const DISCONNECT_GRACE: u64 = 90_000;
 
 const IDLE_LIFETIME: u64 = 45 * 60 * 1000;
@@ -94,8 +97,35 @@ struct Member {
     last_chat: u64,
     #[serde(skip)]
     seen: VecDeque<String>,
+    #[serde(skip)]
+    sync: ParticipantSync,
+    #[serde(skip)]
+    last_recovery_hold: Option<u64>,
     #[serde(default)]
     call_access: bool,
+}
+
+#[derive(Default)]
+struct ParticipantSync {
+    capabilities: Option<SyncCapabilities>,
+    timing: Option<(u64, SyncTiming)>,
+    last_health: Option<(u64, u64)>,
+    risk: Option<(u64, u64)>,
+    buffering_since: Option<u64>,
+    start_ack: Option<(u64, u64, u16)>,
+}
+
+struct RecoveryHold {
+    participant: String,
+    until: u64,
+}
+
+struct HealthObservation {
+    revision: u64,
+    at: u64,
+    risk: bool,
+    confidence: u8,
+    timing: Option<SyncTiming>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -111,6 +141,12 @@ struct Room {
     created: u64,
     active: u64,
     settings: Settings,
+    #[serde(default)]
+    sync_mode: Option<SyncMode>,
+    #[serde(skip)]
+    recovery_hold: Option<RecoveryHold>,
+    #[serde(skip)]
+    recovery_cooldown_until: u64,
     playback: Playback,
     #[serde(default)]
     operation_revision: u64,
@@ -230,6 +266,7 @@ impl Rooms {
         for room in rooms.rooms.lock().unwrap().values_mut() {
             if !room.expired(now) {
                 room.advance_break(now);
+                room.advance_recovery(now);
             }
         }
     }
@@ -437,6 +474,8 @@ impl Rooms {
                 typing_until: 0,
                 last_chat: 0,
                 seen: VecDeque::new(),
+                sync: ParticipantSync::default(),
+                last_recovery_hold: None,
                 call_access: false,
             });
             room.members.len() - 1
@@ -456,6 +495,7 @@ impl Rooms {
         member.readiness = Readiness::Initializing;
         member.offline_since = 0;
         member.typing_until = 0;
+        member.sync = ParticipantSync::default();
         let participant = member.id.clone();
         let name = member.name.clone();
         if room.host.is_empty() {
@@ -546,6 +586,39 @@ impl Rooms {
             }));
             return;
         };
+        let signal = match frame.command {
+            Command::SyncHealth {
+                revision,
+                observed_at_ms,
+                risk,
+                confidence,
+                timing,
+            } => Some(room.sync_health(
+                index,
+                HealthObservation {
+                    revision,
+                    at: observed_at_ms,
+                    risk,
+                    confidence,
+                    timing,
+                },
+                now,
+            )),
+            Command::StartAck {
+                revision,
+                presented_at_ms,
+            } => Some(room.start_ack(index, revision, presented_at_ms, now)),
+            _ => None,
+        };
+        if let Some(result) = signal {
+            if let Err(code) = result {
+                let _ = out.try_send(encode(Event::Error {
+                    id: Some(frame.id),
+                    code,
+                }));
+            }
+            return;
+        }
         room.record_usage(now);
         room.advance_break(now);
         let duplicate = room.members[index].seen.contains(&frame.id);
@@ -637,6 +710,7 @@ impl Rooms {
         member.readiness = Readiness::Disconnected;
         member.offline_since = now;
         member.typing_until = 0;
+        member.sync = ParticipantSync::default();
         room.reconcile(now, None, None);
         room.changed(now);
     }
@@ -886,6 +960,9 @@ impl Room {
             created: now,
             active: now,
             settings: Settings::default(),
+            sync_mode: None,
+            recovery_hold: None,
+            recovery_cooldown_until: 0,
             playback: Playback {
                 intent: Intent::Pause,
                 phase: PlaybackPhase::Waiting,
@@ -1026,15 +1103,198 @@ impl Room {
         {
             return Err(ErrorCode::Invalid);
         }
+        if self.settings.strict != settings.strict {
+            self.sync_mode = None;
+            self.recovery_hold = None;
+        }
         self.settings = settings;
         self.reconcile(now, None, None);
         Ok(())
     }
 
+    fn mode(&self) -> SyncMode {
+        self.sync_mode.unwrap_or(if self.settings.strict {
+            SyncMode::Strict
+        } else {
+            SyncMode::Continuous
+        })
+    }
+
+    fn start_delay(&self, now: u64) -> u64 {
+        let mut timings = [(
+            SyncTiming {
+                rtt_ms: 0,
+                jitter_ms: 0,
+                uncertainty_ms: 0,
+                command_ms: 0,
+                hidden: false,
+            },
+            0,
+        ); 16];
+        let mut count = 0;
+        let mut legacy = false;
+        for member in self
+            .members
+            .iter()
+            .filter(|member| member.readiness == Readiness::Ready)
+        {
+            let sync = &member.sync;
+            if sync.capabilities.is_some_and(|value| value.remote_control_only) {
+                continue;
+            }
+            let timing = sync.timing.filter(|(at, _)| now.saturating_sub(*at) <= TIMING_TTL_MS);
+            if let Some((_, timing)) = timing
+                && sync
+                    .capabilities
+                    .is_some_and(|capabilities| capabilities.scheduled_playback)
+            {
+                let late = sync
+                    .start_ack
+                    .filter(|(_, at, _)| now.saturating_sub(*at) <= TIMING_TTL_MS)
+                    .map_or(0, |(_, _, late)| late);
+                timings[count] = (timing, late);
+                count += 1;
+            } else {
+                legacy = true;
+            }
+        }
+        start_delay(&mut timings[..count], legacy)
+    }
+
+    fn sync_health(&mut self, index: usize, observation: HealthObservation, now: u64) -> Outcome {
+        let HealthObservation {
+            revision,
+            at: observed_at,
+            risk,
+            confidence,
+            timing,
+        } = observation;
+        let member = &mut self.members[index];
+        let capabilities = member.sync.capabilities.ok_or(ErrorCode::Forbidden)?;
+        if confidence > 100
+            || risk && (!capabilities.buffer_metrics || confidence < 70)
+            || timing.is_some_and(|value| !value.valid())
+        {
+            return Err(ErrorCode::Invalid);
+        }
+        if revision != self.playback.revision
+            || !fresh(now, observed_at, HEALTH_TTL_MS)
+            || member.sync.last_health.is_some_and(|(previous, received)| {
+                observed_at <= previous || now.saturating_sub(received) < HEALTH_INTERVAL_MS
+            })
+        {
+            return Ok(());
+        }
+        member.sync.last_health = Some((observed_at, now));
+        if let Some(timing) = timing {
+            member.sync.timing = Some((now, timing));
+        }
+        member.sync.risk = if risk && member.readiness == Readiness::Ready {
+            let since = member
+                .sync
+                .risk
+                .filter(|(_, last)| now.saturating_sub(*last) <= HEALTH_TTL_MS)
+                .map_or(now, |(since, _)| since);
+            Some((since, now))
+        } else {
+            None
+        };
+        self.advance_recovery(now);
+        Ok(())
+    }
+
+    fn start_ack(&mut self, index: usize, revision: u64, presented_at: u64, now: u64) -> Outcome {
+        let sync = &mut self.members[index].sync;
+        if !sync.capabilities.is_some_and(|value| value.scheduled_playback) {
+            return Err(ErrorCode::Forbidden);
+        }
+        if revision == self.playback.revision
+            && self.playback.phase == PlaybackPhase::Scheduled
+            && fresh(now, presented_at, HEALTH_TTL_MS)
+            && presented_at.abs_diff(self.playback.at_ms) <= 2_000
+            && sync.start_ack.is_none_or(|(previous, _, _)| previous != revision)
+        {
+            let late = presented_at.saturating_sub(self.playback.at_ms) as u16;
+            sync.start_ack = Some((revision, now, late));
+        }
+        Ok(())
+    }
+
+    fn advance_recovery(&mut self, now: u64) {
+        if self.mode() != SyncMode::Adaptive || self.playback.intent != Intent::Play {
+            return;
+        }
+        let previous = self.playback.revision;
+        if let Some(hold) = &self.recovery_hold {
+            let waiting = self.members.iter().any(|member| {
+                member.id == hold.participant
+                    && (member.readiness != Readiness::Ready
+                        || member
+                            .sync
+                            .risk
+                            .is_some_and(|(_, last)| now.saturating_sub(last) <= HEALTH_TTL_MS))
+            });
+            if waiting && now < hold.until {
+                return;
+            }
+            self.recovery_hold = None;
+        } else if now < self.recovery_cooldown_until
+            || !matches!(self.playback.phase, PlaybackPhase::Scheduled | PlaybackPhase::Playing)
+            || now < self.playback.at_ms
+        {
+            return;
+        } else {
+            let impaired = self.members.iter_mut().find(|member| {
+                let eligible = member
+                    .last_recovery_hold
+                    .is_none_or(|at| now.saturating_sub(at) >= 60_000)
+                    && !member.sync.capabilities.is_some_and(|value| value.remote_control_only);
+                eligible
+                    && (member.sync.risk.is_some_and(|(since, last)| {
+                        last > since
+                            && last.saturating_sub(since) >= RISK_CONFIRM_MS
+                            && now.saturating_sub(last) <= HEALTH_TTL_MS
+                    }) || member
+                        .sync
+                        .buffering_since
+                        .is_some_and(|since| now.saturating_sub(since) >= STALL_CONFIRM_MS)
+                        || member.id == self.host
+                            && member.offline_since != 0
+                            && now.saturating_sub(member.offline_since) >= STALL_CONFIRM_MS)
+            });
+            let Some(member) = impaired else { return };
+            member.last_recovery_hold = Some(now);
+            self.recovery_hold = Some(RecoveryHold {
+                participant: member.id.clone(),
+                until: now + HOLD_MS,
+            });
+            self.recovery_cooldown_until = now + HOLD_COOLDOWN_MS;
+        }
+        self.record_usage(now);
+        self.reconcile(now, None, None);
+        if previous != self.playback.revision || self.recovery_hold.is_none() {
+            self.changed(now);
+        }
+    }
+
     fn reconcile(&mut self, now: u64, position: Option<u64>, operation: Option<String>) {
-        let ready = self.members.iter().filter(|m| m.readiness == Readiness::Ready).count();
-        let can_play = ready > 0 && (!self.settings.strict || ready == self.members.len());
+        let required = self
+            .members
+            .iter()
+            .filter(|m| !m.sync.capabilities.is_some_and(|value| value.remote_control_only));
+        let (required, ready) = required.fold((0, 0), |(total, ready), member| {
+            (total + 1, ready + usize::from(member.readiness == Readiness::Ready))
+        });
         let moving = matches!(self.playback.phase, PlaybackPhase::Scheduled | PlaybackPhase::Playing);
+        if self.playback.intent == Intent::Pause || position.is_some() {
+            self.recovery_hold = None;
+        }
+        let can_play = self.mode().can_play(
+            ready,
+            required,
+            moving && position.is_none(),
+            self.recovery_hold.is_some(),
+        );
         let phase = match (self.playback.intent, can_play, moving && position.is_none()) {
             (Intent::Pause, _, _)
                 if self.playback.revision == 0
@@ -1055,7 +1315,7 @@ impl Room {
             if !continuing {
                 self.playback.position_ms = position;
                 self.playback.at_ms = if phase == PlaybackPhase::Scheduled {
-                    now + START_DELAY
+                    now + self.start_delay(now)
                 } else {
                     now
                 };
@@ -1066,6 +1326,11 @@ impl Room {
                 self.operation_revision = self.playback.revision;
             }
             self.playback.operation = operation;
+            if self.recovery_hold.is_none() {
+                for member in &mut self.members {
+                    member.sync.risk = None;
+                }
+            }
         }
     }
 
@@ -1100,6 +1365,22 @@ impl Room {
                 }));
                 return Ok(());
             }
+            Command::SyncProfile { engine, capabilities } => {
+                if *engine != ENGINE_VERSION {
+                    return Err(ErrorCode::Version);
+                }
+                if !capabilities.valid() {
+                    return Err(ErrorCode::Invalid);
+                }
+                self.members[index].sync.capabilities = Some(*capabilities);
+                self.reconcile(now, None, None);
+            }
+            Command::SyncMode { mode } if host => {
+                self.sync_mode = Some(*mode);
+                self.settings.strict = *mode == SyncMode::Strict;
+                self.recovery_hold = None;
+                self.reconcile(now, None, None);
+            }
             Command::Drift { milliseconds } if milliseconds.unsigned_abs() <= 30_000 => {
                 metrics
                     .drift_total_ms
@@ -1119,11 +1400,14 @@ impl Room {
                     return Ok(());
                 }
                 self.members[index].readiness = *readiness;
+                self.members[index].sync.buffering_since = (*readiness == Readiness::Buffering).then_some(now);
+                self.members[index].sync.risk = None;
                 if *readiness == Readiness::Buffering {
                     metrics.buffering_events.fetch_add(1, Ordering::Relaxed);
                     self.notice(format!("{name} is buffering."), now);
                 }
                 self.reconcile(now, None, None);
+                self.advance_recovery(now);
             }
             Command::Play { revision } | Command::Pause { revision } | Command::Seek { revision, .. } => {
                 if self.settings.host_only && !host {
@@ -1149,6 +1433,9 @@ impl Room {
                     }
                     Command::Pause { .. } => {
                         self.playback.intent = Intent::Pause;
+                        if let Some(room_break) = self.room_break.as_mut().filter(|value| value.plan.active) {
+                            room_break.resume_playback = false;
+                        }
                         None
                     }
                     Command::Seek { position_ms, .. } if position_ms <= 86_400_000 => Some(position_ms),
@@ -1159,6 +1446,7 @@ impl Room {
                         if participant.readiness == Readiness::Ready {
                             participant.readiness = Readiness::Seeking;
                         }
+                        participant.sync.buffering_since = None;
                     }
                 }
                 self.reconcile(now, position, Some(frame.id.clone()));
@@ -1194,6 +1482,7 @@ impl Room {
                 for member in &mut self.members {
                     if member.connection.is_some() {
                         member.readiness = Readiness::Transition;
+                        member.sync.buffering_since = None;
                     }
                 }
                 self.reconcile(now, Some(0), Some(frame.id.clone()));
@@ -1342,6 +1631,7 @@ impl Room {
                 self.finish_break(now, BreakNoticeKind::Cancelled, false);
             }
             Command::Settings { .. }
+            | Command::SyncMode { .. }
             | Command::Invite
             | Command::Revoke
             | Command::Transfer { .. }
@@ -1441,6 +1731,7 @@ impl Room {
                 member.readiness = Readiness::Disconnected;
                 member.offline_since = now;
                 member.typing_until = 0;
+                member.sync = ParticipantSync::default();
                 self.reconcile(now, None, None);
                 self.changed(now);
             } else if member.offline_since != 0 && now.saturating_sub(member.offline_since) >= DISCONNECT_GRACE {
@@ -1502,6 +1793,9 @@ impl Room {
                 })
                 .collect(),
             settings: self.settings,
+            sync_engine: Some(ENGINE_VERSION),
+            sync_mode: Some(self.mode()),
+            recovery_pause: self.recovery_hold.as_ref().map(|_| true),
             password_required: Some(self.password_hash.is_some()),
             calls_enabled: self.calls.as_ref().map(|_| true),
             break_plan: self.room_break.as_ref().map(|value| value.plan.clone()),
@@ -1629,6 +1923,84 @@ pub(super) fn clock_ms() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn adaptive_replay_avoids_transient_room_pauses_and_bounds_a_sustained_hold() {
+        let replay = |mode| {
+            let mut room = Room::new(
+                Media {
+                    platform: Platform::Youtube,
+                    id: "dQw4w9WgXcQ".into(),
+                },
+                0,
+                0,
+            )
+            .unwrap();
+            room.sync_mode = Some(mode);
+            room.host = "host".into();
+            for name in ["host", "guest"] {
+                room.members.push(Member {
+                    id: name.into(),
+                    name: name.into(),
+                    credential: [0; 32],
+                    ip: None,
+                    connection: None,
+                    readiness: Readiness::Ready,
+                    offline_since: 0,
+                    typing_until: 0,
+                    last_chat: 0,
+                    seen: VecDeque::new(),
+                    sync: ParticipantSync::default(),
+                    last_recovery_hold: None,
+                    call_access: false,
+                });
+            }
+            room.playback.intent = Intent::Play;
+            room.reconcile(0, None, None);
+            let stalls = [
+                (2000, 400),
+                (6000, 700),
+                (10_000, 5200),
+                (30_000, 300),
+                (33_000, 500),
+                (80_000, 20_000),
+            ];
+            let mut pauses = 0;
+            let mut short_pauses = 0;
+            let mut blocked_ms = 0;
+            let mut blocked = false;
+            for now in (0..105_000).step_by(100) {
+                let stall = stalls.iter().find(|(at, duration)| now >= *at && now < at + duration);
+                let readiness = if stall.is_some() {
+                    Readiness::Buffering
+                } else {
+                    Readiness::Ready
+                };
+                if readiness != room.members[1].readiness {
+                    room.members[1].readiness = readiness;
+                    room.members[1].sync.buffering_since = stall.map(|(at, _)| *at);
+                    room.reconcile(now, None, None);
+                    room.advance_recovery(now);
+                }
+                if now % 1000 == 0 {
+                    room.advance_recovery(now);
+                }
+                let now_blocked = room.playback.phase == PlaybackPhase::Blocked;
+                if !blocked && now_blocked {
+                    pauses += 1;
+                    if stall.is_some_and(|(_, duration)| *duration < STALL_CONFIRM_MS) {
+                        short_pauses += 1;
+                    }
+                }
+                blocked_ms += u64::from(now_blocked) * 100;
+                blocked = now_blocked;
+            }
+            (pauses, short_pauses, blocked_ms)
+        };
+        assert_eq!(replay(SyncMode::Strict), (6, 4, 27_100));
+        assert_eq!(replay(SyncMode::Adaptive), (2, 0, 11_200));
+        assert_eq!(replay(SyncMode::Continuous), (0, 0, 0));
+    }
 
     #[test]
     fn timed_break_freezes_position_and_restores_the_previous_playback_intent() {

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Control } from '../entrypoints/background';
-import type { RoomState, Settings } from '../protocol/generated';
+import type { RoomState, Settings, SyncMode } from '../protocol/generated';
 import { translate as t } from '../i18n';
+import { SYNC_ENGINE } from '../sync-engine';
 import { LanguagePicker } from './language';
 import { RoomIcon } from './room-icon';
 
@@ -50,10 +51,17 @@ export function RoomSettings({ room, host, connected, send, close }: {
       {host && <>
         <fieldset className="settings-group" disabled={!connected}>
           <legend>{t('roomPlaybackSettings')}</legend>
-          <label className="switch-row">
+          {room.sync_engine === SYNC_ENGINE ? <div className="settings-fields">
+            <label>{t('syncMode')}<select value={room.sync_mode ?? (strict ? 'strict' : 'continuous')}
+              onChange={event => send({ type: 'sync_mode', mode: event.currentTarget.value as SyncMode })}>
+              <option value="strict">{t('syncStrict')}</option>
+              <option value="adaptive">{t('syncAdaptive')}</option>
+              <option value="continuous">{t('syncContinuous')}</option>
+            </select></label>
+          </div> : <label className="switch-row">
             <span>{t('waitForParticipants')}</span>
             <input type="checkbox" role="switch" checked={strict} onChange={event => updateSettings({ strict: event.currentTarget.checked })} />
-          </label>
+          </label>}
           <label className="switch-row">
             <span>{t('hostOnlyPlayback')}</span>
             <input type="checkbox" role="switch" checked={hostOnly} onChange={event => updateSettings({ host_only: event.currentTarget.checked })} />

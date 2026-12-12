@@ -15,6 +15,8 @@ Use separate desktop browser profiles and legitimate streaming access. For cross
 
 ## Automated checks
 
+The [Sync Engine 2.0 guide](sync-engine.md#reproducing-the-measurements) records current validation and reproduction commands. Its network simulation runs both source versions, and its resource probes are separate from platform playback tests.
+
 Rust tests exercise membership, invitation revocation, origin policy, malformed input, rate limits, strict buffering, manual pause, stale revisions, duplicate commands, chat, guest reconnect, and ownership transfer over HTTP and WebSocket. TypeScript tests cover protocol validation, time extrapolation, authorization to a server origin, reconnect delays, and event suppression. Chromium end-to-end tests use a local media fixture for injection, invitation, playback, refresh, and fullscreen. The explicit live YouTube test reaches the real platform and can fail due to site variants, advertisements, autoplay, or network conditions.
 
 ## Validation record
@@ -38,5 +40,7 @@ Reproduce the load run with `WATCH_LOAD_SECONDS=60 cargo test --test watch_socke
 - **Missing Wogether button.** Reload the extension and the watch tab. Verify the exact platform hostname and a supported watch or title page. Netflix card anchors and the player interface vary by account and rollout.
 - **Cannot connect.** Verify the server address from extension settings and check `/api/watch`. If using a proxy, verify WebSocket upgrade headers and the extension origin allowlist. Loopback addresses only work on the same device.
 - **Waiting for participants.** Expand the participant list and check loading, buffering, ad, or disconnected status. Resume when every required participant is ready. The host can remove a stalled participant. If autoplay is blocked, enable playback in that tab.
+- **Room paused to recover playback.** Adaptive mode temporarily holds the room for confirmed risk or a sustained interruption. Inspect participant readiness. Continuous mode lets healthy participants keep watching while one player recovers.
+- **Synchronization unstable after returning to a tab.** The extension requests a new clock estimate and room snapshot when the tab wakes. After an expired membership, ask for a new invitation.
 - **Firefox installation.** Use a temporary developer installation for this build. A signed artifact is required for an ordinary persistent Firefox installation.
 - **Invitations after a restart.** Ask the host to create a new link. Existing room memberships reconnect during the grace period when a checkpoint is available.

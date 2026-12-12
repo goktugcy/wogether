@@ -1,5 +1,7 @@
 # Development
 
+The Cargo workspace includes `crates/wogether-sync`, which owns the portable coordination policy and capability and timing types. Browser decisions live in `extension/sync-engine.ts`. Run `cargo test --workspace --locked` and regenerate frontend protocol types after a schema change.
+
 Use the root Laravel Rust backend and the WXT project in `extension/`. Install Rust 1.99 or newer and Node.js 24 or newer.
 
 ```sh

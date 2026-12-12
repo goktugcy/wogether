@@ -36,6 +36,8 @@ export class DisneyAdapter extends NativeMediaAdapter {
 
   protected media() { return mediaFromUrl(location.href); }
   protected ad() { return false; }
+  protected override get nativeTimeline() { return false; }
+  protected override get detectsAds() { return false; }
 
   override sample(): Sample {
     const sample = super.sample();
@@ -50,14 +52,15 @@ export class DisneyAdapter extends NativeMediaAdapter {
     const previous = this.clock?.id === sample.media.id ? this.clock : undefined;
     this.clock = { id: sample.media.id, position, at: now, rate: sample.rate, paused: sample.paused };
     // A title reports 0 while it loads and then moves to the account's resume point on its own.
-    if (!previous?.position) return { ...sample, position, duration };
+    const capabilities = { ...sample.capabilities!, precise_position_read: true, precise_seek: true };
+    if (!previous?.position) return { ...sample, capabilities, position, duration };
     const elapsed = (now - previous.at) / 1000;
     const expected = previous.position + (previous.paused ? 0 : elapsed * previous.rate);
     if (elapsed <= 3 && Math.abs(position - expected) > 1.5) {
       // Reported before returning, so the synchronizer records the seek before it compares this position with the room.
       this.onEvent('seek');
     }
-    return { ...sample, position, duration };
+    return { ...sample, capabilities, position, duration };
   }
 
   override async play() {

@@ -12,10 +12,11 @@ import panelCss from '../components/panel.css?inline';
 import '../components/room-layout.css';
 import watchButtonCss from '../components/watch-button.css?inline';
 import { loadLanguage, subscribeLanguage, translate } from '../i18n';
-import { errorText, mediaFromUrl, sameMedia } from '../network';
+import { errorText, mediaFromUrl, reconnectDelay, sameMedia } from '../network';
 import type { ConnectionUpdate } from '../room-connection';
 import { preferences } from '../storage';
 import { Synchronizer } from '../synchronizer';
+import { monotonicTime } from '../sync-engine';
 import type { Control, TabRequest } from './background';
 
 function matchControlSize(host: HTMLElement, native: HTMLElement, text?: { label: string; metrics: CanvasRenderingContext2D }) {
@@ -110,6 +111,8 @@ export default defineContentScript({
     let pendingChat: string | undefined;
     let port: ReturnType<typeof browser.runtime.connect> | undefined;
     let reconnect: ReturnType<typeof setTimeout> | undefined;
+    let portAttempts = 0;
+    let lastDiagnostics = -Infinity;
     let refresh: ReturnType<typeof setTimeout> | undefined;
     let lastTalk = 0;
     let requestBase: { token: string; resolve: (value?: string) => void } | undefined;
@@ -143,7 +146,12 @@ export default defineContentScript({
     };
     const options = () => post({ kind: 'options' });
     const adapter = new Adapter(event => sync.local(event));
-    const sync = new Synchronizer(adapter, send, message => update({ message }));
+    const sync = new Synchronizer(adapter, send, message => update({ message }), undefined, status => {
+      const now = performance.now();
+      if (status.state === state.sync?.state && (!state.diagnostics || now - lastDiagnostics < 1500)) return;
+      lastDiagnostics = now;
+      update({ sync: status });
+    }, () => post({ kind: 'clock_refresh' }));
     const retry = () => { update({ message: undefined }); sync.retry(); };
     function renderLayout() {
       const active = !!(state.room || state.status !== 'idle' || state.message);
@@ -179,13 +187,22 @@ export default defineContentScript({
 
     type RuntimeUpdate = ConnectionUpdate | { kind: 'invitation_url'; token: string; url?: string };
     function consume(updateMessage: RuntimeUpdate) {
+      portAttempts = 0;
       if (updateMessage.kind === 'invitation_url') {
         if (requestBase?.token === updateMessage.token) { requestBase.resolve(updateMessage.url); requestBase = undefined; }
         return;
       }
       if (updateMessage.kind === 'clock') {
-        sync.clock(updateMessage.offset);
-        update({ clockOffset: updateMessage.offset, latency: state.diagnostics ? updateMessage.latency : undefined });
+        const now = monotonicTime();
+        const wall = Date.now();
+        const shift = (updateMessage.sentAt - updateMessage.wallAt) - (now - wall);
+        sync.clock({ ...updateMessage, offset: updateMessage.offset + shift, measuredAt: updateMessage.measuredAt - shift });
+        const clockOffset = updateMessage.offset + shift + now - wall;
+        if (Math.abs(clockOffset - (state.clockOffset ?? Infinity)) > 10) update({ clockOffset });
+        return;
+      }
+      if (updateMessage.kind === 'clock_reset') {
+        sync.invalidateClock();
         return;
       }
       if (updateMessage.kind === 'connection') {
@@ -195,7 +212,7 @@ export default defineContentScript({
           notice = undefined;
           emojis = [];
           renderEffects();
-          update({ status: 'idle', room: undefined, invite: undefined, chat: [], pending: false, message: updateMessage.message });
+          update({ status: 'idle', room: undefined, invite: undefined, chat: [], pending: false, message: updateMessage.message, sync: undefined });
         } else {
           update({ status: updateMessage.status, message: updateMessage.message });
 
@@ -209,7 +226,8 @@ export default defineContentScript({
           sync.welcome(event.state, event.participant_id, updateMessage.resumed);
           break;
         case 'state':
-          if (state.room && state.room.id === event.state.id && event.state.serial >= state.room.serial) {
+          if (state.room && state.room.id === event.state.id && event.state.serial >= state.room.serial
+            && event.state.playback.revision >= state.room.playback.revision) {
             update({ room: event.state });
             sync.state(event.state);
           }
@@ -248,6 +266,7 @@ export default defineContentScript({
 
     function connect() {
       if (ctx.isInvalid) return;
+      clearTimeout(reconnect);
       const connection = browser.runtime.connect({ name: 'wogether' });
       port = connection;
       connection.onMessage.addListener(consume);
@@ -256,8 +275,12 @@ export default defineContentScript({
         port = undefined;
         pendingChat = undefined;
         sync.connection(false);
+        if (portAttempts >= 8) {
+          if (state.room || state.status !== 'idle') update({ status: 'idle', message: 'connectionFailed', pending: false });
+          return;
+        }
         if (state.room || state.status !== 'idle') update({ status: 'reconnecting', pending: false });
-        reconnect = setTimeout(connect, 900);
+        reconnect = setTimeout(connect, reconnectDelay(portAttempts++));
       });
     }
 
@@ -417,7 +440,23 @@ export default defineContentScript({
     });
     ctx.addEventListener(document, 'yt-navigate-finish', markDirty);
     ctx.addEventListener(document, 'fullscreenchange', fullscreenChanged);
-    ctx.addEventListener(window, 'pageshow', () => { if (!port) connect(); markDirty(); });
+    ctx.addEventListener(window, 'pageshow', ({ persisted }) => {
+      if (!port) { portAttempts = 0; connect(); }
+      else if (persisted) sync.wake();
+      markDirty();
+    });
+    ctx.addEventListener(document, 'visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (!port && portAttempts >= 8) { portAttempts = 0; connect(); }
+        sync.wake();
+      } else {
+        sync.reconcile();
+      }
+    });
+    ctx.addEventListener(window, 'online', () => {
+      if (!port) { portAttempts = 0; connect(); }
+      sync.wake();
+    });
     ctx.onInvalidated(() => {
       clearTimeout(reconnect);
       clearTimeout(refresh);

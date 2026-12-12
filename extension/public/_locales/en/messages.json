@@ -435,6 +435,9 @@
   "privacyNoticeVideo": {
     "message": "The Netflix, YouTube, or Disney+ video ID, and your play, pause, seek, and readiness actions."
   },
+  "privacyNoticeSync": {
+    "message": "Player capabilities, synchronization timing, and a buffer-risk indicator go to your room server while you watch. Detailed buffer and frame measurements stay in your browser."
+  },
   "privacyNoticeMessages": {
     "message": "Chat messages, break notes, emoji reactions, and typing status, which other room members see."
   },
@@ -473,5 +476,53 @@
   },
   "acceptPrivacyFirst": {
     "message": "Open Settings and agree to the privacy notice first."
+  },
+  "syncMode": {
+    "message": "Synchronization mode"
+  },
+  "syncStrict": {
+    "message": "Strict Sync"
+  },
+  "syncAdaptive": {
+    "message": "Adaptive Sync"
+  },
+  "syncContinuous": {
+    "message": "Continuous Sync"
+  },
+  "syncSynchronized": {
+    "message": "Synchronized"
+  },
+  "syncMonitoring": {
+    "message": "Synchronizing"
+  },
+  "syncRecovering": {
+    "message": "Recovering playback"
+  },
+  "syncRealigning": {
+    "message": "Realigning playback"
+  },
+  "syncUnstable": {
+    "message": "Synchronization unstable"
+  },
+  "syncAtRisk": {
+    "message": "Buffer running low"
+  },
+  "syncHealthy": {
+    "message": "Healthy"
+  },
+  "syncUnknown": {
+    "message": "Unknown"
+  },
+  "syncRate": {
+    "message": "Playback-rate correction"
+  },
+  "syncRoomRecovery": {
+    "message": "Room paused to recover playback"
+  },
+  "syncDiagnostics": {
+    "message": "Protocol v1 · Engine {engine} · Revision {revision} · RTT {rtt} ms · Jitter {jitter} ms · Offset {offset} ms · Uncertainty {uncertainty} ms · Drift {drift} ms · Start delay {schedule} ms · Buffer {buffer} ms ({health}) · State {state} · Correction {correction}"
+  },
+  "syncCapabilities": {
+    "message": "Position {position} · Seek {seek} · Rate {rate} · Buffer {buffer} · Frames {frames} · Scheduled start {schedule}"
   }
 }

@@ -533,6 +533,9 @@
   "privacyNoticeVideo": {
     "message": "L’ID del video di Netflix, YouTube o Disney+ e le tue azioni di riproduzione, pausa, spostamento e disponibilità."
   },
+  "privacyNoticeSync": {
+    "message": "Durante la visione, il server della stanza riceve le capacità del lettore, i tempi di sincronizzazione e un indicatore di rischio del buffer. Le misurazioni dettagliate del buffer e dei fotogrammi restano nel browser."
+  },
   "privacyNoticeMessages": {
     "message": "Messaggi della chat, note delle pause, reazioni emoji e lo stato di digitazione, visibili agli altri membri della stanza."
   },
@@ -571,5 +574,53 @@
   },
   "acceptPrivacyFirst": {
     "message": "Apri prima le impostazioni e accetta l’informativa sulla privacy."
+  },
+  "syncMode": {
+    "message": "Modalità di sincronizzazione"
+  },
+  "syncStrict": {
+    "message": "Sincronizzazione rigorosa"
+  },
+  "syncAdaptive": {
+    "message": "Sincronizzazione adattiva"
+  },
+  "syncContinuous": {
+    "message": "Sincronizzazione continua"
+  },
+  "syncSynchronized": {
+    "message": "Sincronizzato"
+  },
+  "syncMonitoring": {
+    "message": "Sincronizzazione in corso"
+  },
+  "syncRecovering": {
+    "message": "Ripristino della riproduzione"
+  },
+  "syncRealigning": {
+    "message": "Riallineamento della riproduzione"
+  },
+  "syncUnstable": {
+    "message": "Sincronizzazione instabile"
+  },
+  "syncAtRisk": {
+    "message": "Buffer quasi esaurito"
+  },
+  "syncHealthy": {
+    "message": "Stabile"
+  },
+  "syncUnknown": {
+    "message": "Sconosciuto"
+  },
+  "syncRate": {
+    "message": "Correzione della velocità di riproduzione"
+  },
+  "syncRoomRecovery": {
+    "message": "Stanza in pausa per ripristinare la riproduzione"
+  },
+  "syncDiagnostics": {
+    "message": "Protocollo v1 · Motore {engine} · Revisione {revision} · RTT {rtt} ms · Variazione della latenza {jitter} ms · Scarto dell’orologio {offset} ms · Incertezza {uncertainty} ms · Scarto di riproduzione {drift} ms · Ritardo di avvio {schedule} ms · Buffer {buffer} ms ({health}) · Stato {state} · Correzione {correction}"
+  },
+  "syncCapabilities": {
+    "message": "Posizione {position} · Salto {seek} · Velocità {rate} · Buffer {buffer} · Fotogrammi {frames} · Avvio programmato {schedule}"
   }
 }

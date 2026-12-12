@@ -193,7 +193,7 @@ function Options() {
 }
 
 function PrivacyNotice({ busy, onAgree }: { busy: boolean; onAgree: () => void }) {
-  const items = ['privacyNoticeName', 'privacyNoticeVideo', 'privacyNoticeMessages', 'privacyNoticeIp', 'privacyNoticeCalls'] as const;
+  const items = ['privacyNoticeName', 'privacyNoticeVideo', 'privacyNoticeSync', 'privacyNoticeMessages', 'privacyNoticeIp', 'privacyNoticeCalls'] as const;
   return <section className="panel" aria-labelledby="privacy-notice-title">
     <h2 id="privacy-notice-title">{t('privacyNoticeTitle')}</h2>
     <p>{t('privacyNoticeIntro')}</p>

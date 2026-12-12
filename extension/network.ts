@@ -132,6 +132,9 @@ function validRoom(value: unknown): boolean {
       || !integer(value.serial) || !integer(value.created_at_ms) || !validMedia(value.media)) return false;
   const { playback, settings, participants } = value;
   return (value.break_plan == null || validBreak(value.break_plan))
+    && (value.sync_engine === undefined || integer(value.sync_engine))
+    && (value.sync_mode === undefined || ['strict', 'adaptive', 'continuous'].includes(String(value.sync_mode)))
+    && (value.recovery_pause === undefined || typeof value.recovery_pause === 'boolean')
     && (value.password_required === undefined || typeof value.password_required === 'boolean')
     && (value.calls_enabled === undefined || typeof value.calls_enabled === 'boolean')
     && record(playback) && ['play', 'pause'].includes(String(playback.intent))

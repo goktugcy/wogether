@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add Wogether Sync Engine 2.0 with buffer-risk detection, network-aware scheduled playback, and automatic realignment after interruptions.
+- Let hosts choose Strict, Adaptive, or Continuous Sync. Existing rooms keep their current policy.
+- Show synchronization status and optional diagnostics in the room panel. The new privacy notice describes the temporary signals shared with the room server.
 - Stop submitting releases to the Chrome Web Store from CI. Upload the Chrome package from each GitHub Release by hand.
 
 ## 0.2.10

@@ -139,6 +139,18 @@ impl Client {
         })
         .await;
     }
+
+    async fn server_time(&mut self) -> u64 {
+        self.send(Command::Ping { client_ms: 42 }).await;
+        self.find(|event| match event {
+            Event::Pong {
+                client_ms: 42,
+                server_ms,
+            } => Some(server_ms),
+            _ => None,
+        })
+        .await
+    }
 }
 
 fn media() -> Media {
@@ -168,6 +180,272 @@ async fn invite(client: &mut Client) -> String {
             _ => None,
         })
         .await
+}
+
+fn video_capabilities() -> SyncCapabilities {
+    SyncCapabilities {
+        precise_position_read: true,
+        precise_seek: true,
+        playback_rate_control: true,
+        buffer_metrics: true,
+        frame_metrics: true,
+        scheduled_playback: true,
+        playback_state_observation: true,
+        advertisement_detection: true,
+        remote_control_only: false,
+    }
+}
+
+#[tokio::test]
+async fn adaptive_sync_confirms_risk_and_cannot_resume_a_manual_pause() {
+    let server = Server::start().await;
+    let mut host = server.client().await;
+    let (_, initial) = create(&mut host, "Host", &"a".repeat(64)).await;
+    assert_eq!(initial.sync_engine, Some(ENGINE_VERSION));
+    assert_eq!(initial.sync_mode, Some(SyncMode::Strict));
+    let mut guest = server.client().await;
+    guest
+        .send(Command::Join {
+            invite: invite(&mut host).await,
+            credential: "b".repeat(64),
+            name: "Guest".into(),
+            password: None,
+        })
+        .await;
+    let (guest_id, _) = guest.welcome().await;
+    guest
+        .send(Command::SyncMode {
+            mode: SyncMode::Adaptive,
+        })
+        .await;
+    guest.error(ErrorCode::Forbidden).await;
+    host.send(Command::SyncMode {
+        mode: SyncMode::Adaptive,
+    })
+    .await;
+    guest
+        .send(Command::SyncProfile {
+            engine: ENGINE_VERSION,
+            capabilities: video_capabilities(),
+        })
+        .await;
+    host.ready(&media(), Readiness::Ready).await;
+    guest.ready(&media(), Readiness::Ready).await;
+    let ready = host
+        .state(|state| {
+            state.sync_mode == Some(SyncMode::Adaptive)
+                && state.participants.len() == 2
+                && state
+                    .participants
+                    .iter()
+                    .all(|member| member.readiness == Readiness::Ready)
+        })
+        .await;
+    host.send(Command::Play {
+        revision: ready.playback.revision,
+    })
+    .await;
+    let playing = host
+        .state(|state| state.playback.phase == PlaybackPhase::Scheduled)
+        .await
+        .playback;
+    tokio::time::sleep(Duration::from_millis(350)).await;
+    guest.ready(&media(), Readiness::Buffering).await;
+    let transient = host
+        .state(|state| {
+            state
+                .participants
+                .iter()
+                .any(|member| member.id == guest_id && member.readiness == Readiness::Buffering)
+        })
+        .await;
+    assert_eq!(transient.playback.revision, playing.revision);
+    guest.ready(&media(), Readiness::Ready).await;
+
+    let at = guest.server_time().await;
+    guest
+        .send(Command::SyncHealth {
+            revision: playing.revision,
+            observed_at_ms: at,
+            risk: true,
+            confidence: 101,
+            timing: None,
+        })
+        .await;
+    guest.error(ErrorCode::Invalid).await;
+    guest
+        .send(Command::SyncHealth {
+            revision: playing.revision,
+            observed_at_ms: at - 5000,
+            risk: true,
+            confidence: 90,
+            timing: None,
+        })
+        .await;
+    guest
+        .send(Command::SyncHealth {
+            revision: playing.revision,
+            observed_at_ms: at,
+            risk: true,
+            confidence: 90,
+            timing: None,
+        })
+        .await;
+    guest.send(Command::Sync).await;
+    let one = guest
+        .state(|state| state.playback.phase == PlaybackPhase::Playing)
+        .await;
+    assert_eq!(one.recovery_pause, None);
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    let at = guest.server_time().await;
+    guest
+        .send(Command::SyncHealth {
+            revision: playing.revision,
+            observed_at_ms: at,
+            risk: true,
+            confidence: 90,
+            timing: None,
+        })
+        .await;
+    let paused = host.state(|state| state.recovery_pause == Some(true)).await;
+    assert_eq!(paused.playback.phase, PlaybackPhase::Blocked);
+    assert_eq!(paused.playback.intent, Intent::Play);
+    host.send(Command::Pause {
+        revision: paused.playback.revision,
+    })
+    .await;
+    let paused = host
+        .state(|state| state.playback.intent == Intent::Pause && state.playback.revision > paused.playback.revision)
+        .await;
+    guest.ready(&media(), Readiness::Buffering).await;
+    guest.ready(&media(), Readiness::Ready).await;
+    let recovered = host.state(|state| state.serial >= paused.serial + 2).await;
+    assert_eq!(recovered.playback.phase, PlaybackPhase::Paused);
+    assert_eq!(recovered.playback.revision, paused.playback.revision);
+}
+
+#[tokio::test]
+async fn continuous_sync_preserves_the_timeline_and_companions_do_not_block_strict_room_readiness() {
+    let server = Server::start().await;
+    let mut host = server.client().await;
+    create(&mut host, "Host", &"c".repeat(64)).await;
+    let mut guest = server.client().await;
+    guest
+        .send(Command::Join {
+            invite: invite(&mut host).await,
+            name: "Guest".into(),
+            credential: "d".repeat(64),
+            password: None,
+        })
+        .await;
+    let (guest_id, _) = guest.welcome().await;
+    host.send(Command::SyncMode {
+        mode: SyncMode::Continuous,
+    })
+    .await;
+    host.ready(&media(), Readiness::Ready).await;
+    let ready = host
+        .state(|state| {
+            state.sync_mode == Some(SyncMode::Continuous)
+                && state
+                    .participants
+                    .iter()
+                    .any(|member| member.readiness == Readiness::Ready)
+        })
+        .await;
+    host.send(Command::Play {
+        revision: ready.playback.revision,
+    })
+    .await;
+    let scheduled = host
+        .state(|state| state.playback.phase == PlaybackPhase::Scheduled)
+        .await;
+    guest.ready(&media(), Readiness::Buffering).await;
+    let uninterrupted = host
+        .state(|state| {
+            state
+                .participants
+                .iter()
+                .any(|member| member.id == guest_id && member.readiness == Readiness::Buffering)
+        })
+        .await;
+    assert_eq!(uninterrupted.playback.revision, scheduled.playback.revision);
+    assert_eq!(uninterrupted.playback.at_ms, scheduled.playback.at_ms);
+
+    guest
+        .send(Command::SyncProfile {
+            engine: ENGINE_VERSION,
+            capabilities: SyncCapabilities {
+                remote_control_only: true,
+                ..video_capabilities()
+            },
+        })
+        .await;
+    guest.error(ErrorCode::Invalid).await;
+    let profile = guest
+        .send(Command::SyncProfile {
+            engine: ENGINE_VERSION,
+            capabilities: SyncCapabilities {
+                precise_position_read: false,
+                precise_seek: false,
+                playback_rate_control: false,
+                buffer_metrics: false,
+                frame_metrics: false,
+                scheduled_playback: false,
+                playback_state_observation: false,
+                advertisement_detection: false,
+                remote_control_only: true,
+            },
+        })
+        .await;
+    guest
+        .find(|event| matches!(event, Event::Ack { id, .. } if id == profile).then_some(()))
+        .await;
+    host.send(Command::SyncMode { mode: SyncMode::Strict }).await;
+    let strict = host.state(|state| state.sync_mode == Some(SyncMode::Strict)).await;
+    assert_eq!(strict.playback.revision, scheduled.playback.revision);
+    assert!(strict.settings.strict);
+}
+
+#[tokio::test]
+async fn negotiated_player_and_network_timing_changes_the_authoritative_start_window() {
+    let server = Server::start().await;
+    let mut host = server.client().await;
+    create(&mut host, "Host", &"e".repeat(64)).await;
+    host.send(Command::SyncProfile {
+        engine: ENGINE_VERSION,
+        capabilities: video_capabilities(),
+    })
+    .await;
+    host.ready(&media(), Readiness::Ready).await;
+    let ready = host
+        .state(|state| state.participants[0].readiness == Readiness::Ready)
+        .await;
+    let at = host.server_time().await;
+    host.send(Command::SyncHealth {
+        revision: ready.playback.revision,
+        observed_at_ms: at,
+        risk: false,
+        confidence: 0,
+        timing: Some(SyncTiming {
+            rtt_ms: 500,
+            jitter_ms: 100,
+            uncertainty_ms: 250,
+            command_ms: 200,
+            hidden: true,
+        }),
+    })
+    .await;
+    host.send(Command::Play {
+        revision: ready.playback.revision,
+    })
+    .await;
+    let scheduled = host
+        .state(|state| state.playback.phase == PlaybackPhase::Scheduled)
+        .await;
+    let observed = host.server_time().await;
+    assert!(scheduled.playback.at_ms >= observed + 850);
+    assert!(scheduled.playback.at_ms <= observed + 1_200);
 }
 
 #[tokio::test]

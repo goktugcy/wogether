@@ -533,6 +533,9 @@
   "privacyNoticeVideo": {
     "message": "Идентификатор видео Netflix, YouTube или Disney+ и ваши действия: воспроизведение, пауза, перемотка и готовность."
   },
+  "privacyNoticeSync": {
+    "message": "Во время просмотра сервер комнаты получает сведения о возможностях плеера, времени синхронизации и риске исчерпания буфера. Подробные измерения буфера и кадров остаются в браузере."
+  },
   "privacyNoticeMessages": {
     "message": "Сообщения чата, заметки к перерывам, эмодзи-реакции и статус набора текста — их видят другие участники комнаты."
   },
@@ -571,5 +574,53 @@
   },
   "acceptPrivacyFirst": {
     "message": "Сначала откройте настройки и примите уведомление о конфиденциальности."
+  },
+  "syncMode": {
+    "message": "Режим синхронизации"
+  },
+  "syncStrict": {
+    "message": "Строгая синхронизация"
+  },
+  "syncAdaptive": {
+    "message": "Адаптивная синхронизация"
+  },
+  "syncContinuous": {
+    "message": "Непрерывная синхронизация"
+  },
+  "syncSynchronized": {
+    "message": "Синхронизировано"
+  },
+  "syncMonitoring": {
+    "message": "Синхронизация"
+  },
+  "syncRecovering": {
+    "message": "Восстановление воспроизведения"
+  },
+  "syncRealigning": {
+    "message": "Выравнивание воспроизведения"
+  },
+  "syncUnstable": {
+    "message": "Нестабильная синхронизация"
+  },
+  "syncAtRisk": {
+    "message": "Буфер почти пуст"
+  },
+  "syncHealthy": {
+    "message": "Стабильно"
+  },
+  "syncUnknown": {
+    "message": "Неизвестно"
+  },
+  "syncRate": {
+    "message": "Коррекция скорости воспроизведения"
+  },
+  "syncRoomRecovery": {
+    "message": "Комната на паузе до восстановления воспроизведения"
+  },
+  "syncDiagnostics": {
+    "message": "Протокол v1 · Движок {engine} · Ревизия {revision} · RTT {rtt} ms · Колебание задержки {jitter} ms · Смещение часов {offset} ms · Неопределённость {uncertainty} ms · Рассинхронизация {drift} ms · Задержка старта {schedule} ms · Буфер {buffer} ms ({health}) · Состояние {state} · Коррекция {correction}"
+  },
+  "syncCapabilities": {
+    "message": "Позиция {position} · Перемотка {seek} · Скорость {rate} · Буфер {buffer} · Кадры {frames} · Запланированный старт {schedule}"
   }
 }

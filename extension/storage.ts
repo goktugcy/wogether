@@ -18,7 +18,7 @@ export async function savePreferences(value: Preferences) {
 
 export const privacyPolicyUrl = 'https://wogether.live/privacy/';
 // Raise this when the privacy notice changes enough that everyone must agree to it again.
-const privacyNoticeVersion = 2;
+export const privacyNoticeVersion = 3;
 export const privacyConsentKey = 'privacyConsent';
 
 export async function privacyAccepted() {

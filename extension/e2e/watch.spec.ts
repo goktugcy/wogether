@@ -3,6 +3,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import type { browser } from 'wxt/browser';
+import { privacyNoticeVersion } from '../storage';
 
 const BACKEND = 'http://127.0.0.1:8787';
 const VIDEO = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
@@ -132,7 +133,7 @@ function extensionButton(page: Page, name: string, clicks?: number) {
 async function setup(grantBackend = true, fakeMedia = false, consent = true) {
   const directory = await mkdtemp(join(tmpdir(), 'watch-chromium-'));
   const bundle = join(directory, 'extension');
-  await cp(resolve('.output', BUNDLE), bundle, { recursive: true });
+  await cp(resolve(process.env.WATCH_TEST_OUTPUT ?? '.output', BUNDLE), bundle, { recursive: true });
   const manifestPath = join(bundle, 'manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   // Grant this fixture's loopback origin so headless Chromium has no permission dialog.
@@ -149,10 +150,10 @@ async function setup(grantBackend = true, fakeMedia = false, consent = true) {
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 9_000 });
   // Keep label assertions in English whatever the platform language is.
-  await worker.evaluate(async consent => {
+  await worker.evaluate(async ({ consent, version }) => {
     const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
-    await chrome.storage.local.set({ language: 'en', ...consent && { privacyConsent: { version: 2 } } });
-  }, consent);
+    await chrome.storage.local.set({ language: 'en', ...consent && { privacyConsent: { version } } });
+  }, { consent, version: Number(process.env.WATCH_TEST_CONSENT_VERSION ?? privacyNoticeVersion) });
   const options = new URL('/options.html', worker.url()).href;
   // Installing opens the privacy notice. Most tests begin after the participant has agreed to it.
   await expect.poll(() => context.pages().some(page => page.url() === options)).toBe(true);
@@ -516,6 +517,76 @@ test('a direct invitation joins the guest session and synchronizes playback, ref
     await expect(guest).toHaveURL(next);
     expect(errors).toEqual([]);
   } finally { await extension.close(); }
+});
+
+test('a host can switch synchronization modes while a guest is in an advertisement', async () => {
+  const { context, options, close } = await setup();
+  try {
+    await fixture(context);
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    await extensionButton(host, 'Invite');
+    const guest = await joinGuest(context, await readInvite(host));
+    await guest.locator('#movie_player').evaluate(player => player.classList.add('ad-showing'));
+    await expect.poll(() => shadowNode(host, node => !!hasText(node, 'Advertisement'))).toBeTruthy();
+    await extensionButton(host, 'Play room');
+    const paused = () => host.locator('video').evaluate(video => (video as HTMLVideoElement).paused);
+    expect(await paused()).toBe(true);
+
+    await extensionButton(host, 'Room settings');
+    const dialog = await host.context().newCDPSession(host);
+    try {
+      const { root } = await dialog.send('DOM.getDocument', { depth: -1, pierce: true });
+      const findMode = (node: Node): number | undefined => {
+        if (node.nodeName === 'SELECT' && node.children?.some(item => item.attributes?.includes('continuous'))) return node.nodeId;
+        for (const child of [...(node.children ?? []), ...(node.shadowRoots ?? [])]) {
+          const found = findMode(child);
+          if (found) return found;
+        }
+      };
+      const nodeId = findMode(root);
+      expect(nodeId).toBeDefined();
+      const { object } = await dialog.send('DOM.resolveNode', { nodeId });
+      await dialog.send('Runtime.callFunctionOn', {
+        objectId: object.objectId,
+        functionDeclaration: 'function() { this.value = "continuous"; this.dispatchEvent(new Event("change", { bubbles: true })); }',
+      });
+    } finally { await dialog.detach(); }
+    await extensionButton(host, 'Close');
+    await expect.poll(paused).toBe(false);
+    await extensionButton(host, 'Pause room');
+    await expect.poll(paused).toBe(true);
+    await guest.locator('#movie_player').evaluate(player => player.classList.remove('ad-showing'));
+    await expect.poll(() => shadowNode(host, node => !!hasText(node, 'Advertisement'))).toBeUndefined();
+    expect(await paused()).toBe(true);
+  } finally { await close(); }
+});
+
+test('measures steady playback renderer work', async () => {
+  test.skip(process.env.WATCH_BROWSER_BENCH !== '1', 'Run the optional browser benchmark explicitly.');
+  const { context, options, close } = await setup();
+  try {
+    await fixture(context);
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    await extensionButton(host, 'Play room');
+    await expect.poll(() => host.locator('video').evaluate(video => (video as HTMLVideoElement).paused)).toBe(false);
+    const cdp = await context.newCDPSession(host);
+    try {
+      await cdp.send('Performance.enable');
+      const read = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(({ name, value }) => [name, value]));
+      const first = await read();
+      await new Promise(resolve => setTimeout(resolve, 10_000));
+      const last = await read();
+      const milliseconds = (key: string) => Math.round(((last[key] ?? 0) - (first[key] ?? 0)) * 1000);
+      process.stdout.write(JSON.stringify({ elapsedMs: milliseconds('Timestamp'), tasksMs: milliseconds('TaskDuration'),
+        scriptMs: milliseconds('ScriptDuration'), jsHeapBytes: Math.round(last.JSHeapUsedSize ?? 0) }) + '\n');
+    } finally { await cdp.detach(); }
+  } finally { await close(); }
 });
 
 test('typing in the room chat stays out of the player keyboard shortcuts', async () => {

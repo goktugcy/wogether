@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ChatMessage, RoomState } from '../protocol/generated';
 import type { Control } from '../entrypoints/background';
 import type { ConnectionUpdate } from '../room-connection';
+import type { SyncStatus } from '../synchronizer';
 import { currentLanguage, noticeText, translate as t, type Notice } from '../i18n';
 import { BreakControls } from './room-break';
 import { CallIcon } from './call-icon';
@@ -19,8 +20,8 @@ export interface PanelState {
   message?: Notice;
   chat: ChatMessage[];
   invite?: { token: string; expires: number };
-  latency?: number;
   clockOffset?: number;
+  sync?: SyncStatus;
   diagnostics: boolean;
   pending: boolean;
 }
@@ -31,11 +32,34 @@ const labels: Partial<Record<string, Parameters<typeof t>[0]>> = {
   initializing: 'initializing', ready: 'ready', buffering: 'buffering', seeking: 'seeking',
   advertisement: 'advertisement', transition: 'transition', playback_error: 'playbackError',
   disconnected: 'disconnected', connecting: 'connecting', reconnecting: 'reconnecting',
+  synchronized: 'syncSynchronized', monitoring: 'syncMonitoring', recovering: 'syncRecovering',
+  realigning: 'syncRealigning', degraded: 'syncUnstable', at_risk: 'syncAtRisk', critical: 'syncAtRisk',
+  healthy: 'syncHealthy', unknown: 'syncUnknown', observe: 'syncMonitoring', rate: 'syncRate', seek: 'seeking',
 };
 
 function label(value: string) {
   const key = labels[value];
   return key ? t(key) : undefined;
+}
+
+function SyncDiagnostics({ value, revision }: { value: SyncStatus; revision: number }) {
+  const ms = (number?: number) => number === undefined ? '—' : Math.round(number);
+  const available = (flag?: boolean) => flag ? '✓' : '—';
+  const capabilities = value.capabilities;
+  return <p className="diagnostics">
+    {t('syncDiagnostics', {
+      engine: value.engine, revision, rtt: ms(value.clock?.latency), jitter: ms(value.clock?.jitter),
+      offset: ms(value.clock?.offset), uncertainty: ms(value.clock?.uncertainty),
+      drift: ms(value.drift === undefined ? undefined : value.drift * 1000), schedule: ms(value.delay),
+      health: label(value.health.state) ?? '—', buffer: ms(value.health.ahead === undefined ? undefined : value.health.ahead * 1000),
+      state: label(value.state) ?? '—', correction: label(value.correction) ?? '—',
+    })}
+    {capabilities && <><br />{t('syncCapabilities', {
+      position: available(capabilities.precise_position_read), seek: available(capabilities.precise_seek),
+      rate: available(capabilities.playback_rate_control), buffer: available(capabilities.buffer_metrics),
+      frames: available(capabilities.frame_metrics), schedule: available(capabilities.scheduled_playback),
+    })}</>}
+  </p>;
 }
 
 export function Panel({ value, logo, collapsed, collapse, send, retry, options, inviteLink, openCall }: {
@@ -70,7 +94,11 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
   }, [inlineTool]);
 
   if (!room && value.status === 'idle' && !value.message) return null;
-  const status = value.status === 'connected' && room ? label(room.playback.phase) : label(value.status);
+  const status = value.status === 'connected' && room
+    ? room.recovery_pause ? t('syncRoomRecovery')
+      : (room.playback.phase === 'playing' || room.playback.phase === 'scheduled') && value.sync
+        ? label(value.sync.state) : label(room.playback.phase)
+    : label(value.status);
   const typing = room?.participants.filter(member => member.id !== value.participant && member.typing) ?? [];
   const playable = room && connected && !room.break_plan?.active && (!room.settings.host_only || host);
   const canCall = !!room?.calls_enabled;
@@ -121,7 +149,7 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
     {value.message && <p className="notice" role="status">{noticeText(value.message)}</p>}
     {!room && <button className="item" onClick={options}>{t('openSettings')}</button>}
     {room && <>
-      {value.diagnostics && <p className="diagnostics">Protocol v1 · Revision {room.playback.revision} · RTT {value.latency === undefined ? 'pending' : `${value.latency} ms`}</p>}
+      {value.diagnostics && value.sync && <SyncDiagnostics value={value.sync} revision={room.playback.revision} />}
       <div className="toolbar" role="group" aria-label={t('roomActions')}>
         <button className="primary tool-button" type="button" title={playLabel} aria-label={playLabel}
           disabled={!playable} onClick={() => send({ type: playing ? 'pause' : 'play', revision: room.playback.revision })}>

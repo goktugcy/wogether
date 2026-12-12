@@ -533,6 +533,9 @@
   "privacyNoticeVideo": {
     "message": "Netflix、YouTube 或 Disney+ 视频 ID，以及你的播放、暂停、跳转和准备就绪操作。"
   },
+  "privacyNoticeSync": {
+    "message": "观看时，播放器能力、同步时间和缓冲风险指标会发送到你的房间服务器。详细的缓冲和帧测量数据保留在浏览器内。"
+  },
   "privacyNoticeMessages": {
     "message": "聊天消息、休息备注、表情反应和输入状态，房间中的其他成员都能看到。"
   },
@@ -571,5 +574,53 @@
   },
   "acceptPrivacyFirst": {
     "message": "请先打开设置并同意隐私声明。"
+  },
+  "syncMode": {
+    "message": "同步模式"
+  },
+  "syncStrict": {
+    "message": "严格同步"
+  },
+  "syncAdaptive": {
+    "message": "自适应同步"
+  },
+  "syncContinuous": {
+    "message": "连续同步"
+  },
+  "syncSynchronized": {
+    "message": "已同步"
+  },
+  "syncMonitoring": {
+    "message": "正在同步"
+  },
+  "syncRecovering": {
+    "message": "正在恢复播放"
+  },
+  "syncRealigning": {
+    "message": "正在重新对齐播放进度"
+  },
+  "syncUnstable": {
+    "message": "同步不稳定"
+  },
+  "syncAtRisk": {
+    "message": "缓冲即将耗尽"
+  },
+  "syncHealthy": {
+    "message": "正常"
+  },
+  "syncUnknown": {
+    "message": "未知"
+  },
+  "syncRate": {
+    "message": "播放速度校正"
+  },
+  "syncRoomRecovery": {
+    "message": "房间已暂停以恢复播放"
+  },
+  "syncDiagnostics": {
+    "message": "协议 v1 · 引擎 {engine} · 修订 {revision} · RTT {rtt} ms · 抖动 {jitter} ms · 时钟偏移 {offset} ms · 不确定性 {uncertainty} ms · 播放偏差 {drift} ms · 启动延迟 {schedule} ms · 缓冲 {buffer} ms ({health}) · 状态 {state} · 校正 {correction}"
+  },
+  "syncCapabilities": {
+    "message": "位置 {position} · 跳转 {seek} · 速度 {rate} · 缓冲 {buffer} · 帧 {frames} · 定时播放 {schedule}"
   }
 }

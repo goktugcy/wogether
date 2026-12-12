@@ -224,10 +224,10 @@ Keep these answers, the privacy notice in the extension, `data_collection_permis
 | Chat messages, break notes, emoji reactions, typing status | While in a room | Personal communications | `personalCommunications` |
 | IP address | Every connection to the room server or call service | Location | `locationInfo` |
 | Streaming page address (video ID) | Creating a room, changing the room video | Web history | `browsingActivity` |
-| Play, pause, seek, readiness, buffering | While in a room | User activity | `websiteActivity` |
+| Play, pause, seek, readiness, player capability flags, coarse buffer risk, tab visibility, and timing used to coordinate playback | While in a room | User activity | `websiteActivity` |
 | Video ID and player state read from the page | While in a room | Website content | `websiteContent` |
 
-The extension sends nothing until the user agrees to the privacy notice. It sends no analytics, telemetry, or crash reports. Emoji usage counts, the language, and the diagnostics setting stay in the browser.
+The extension connects after the user agrees to the privacy notice. Synchronization signals go to the chosen room server. Detailed buffer measurements, frame timings, and diagnostic displays stay in the browser. The extension sends no analytics or crash reports. Emoji usage counts, language, and the diagnostics setting stay in the browser.
 
 ### Prominent disclosure and consent
 

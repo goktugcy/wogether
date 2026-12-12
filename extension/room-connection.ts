@@ -1,13 +1,16 @@
 import type { Command, Event } from './protocol/generated';
 import type { Notice } from './i18n';
 import { errorText, frame, openSocket, reconnectDelay, serverEvent } from './network';
+import { ClockEstimator, monotonicTime, type ClockEstimate } from './sync-engine';
 
 export type ConnectionUpdate =
   | { kind: 'connection'; status: 'connecting' | 'connected' | 'reconnecting' | 'idle'; message?: Notice }
   | { kind: 'event'; event: Event; resumed?: boolean }
-  | { kind: 'clock'; offset: number; latency: number };
+  | ({ kind: 'clock'; sentAt: number; wallAt: number } & ClockEstimate)
+  | { kind: 'clock_reset' };
 
 type Auth = Extract<Command, { type: 'create' | 'join' | 'resume' }>;
+const RESUME_ATTEMPTS = 16;
 
 export class RoomConnection {
   private socket?: WebSocket;
@@ -17,12 +20,17 @@ export class RoomConnection {
   private authenticated = false;
   private readonly pendingChat = new Map<string, Command>();
   private stopped = false;
-  private samples: { offset: number; latency: number }[] = [];
+  private readonly clock = new ClockEstimator();
+  private readonly pings = new Map<number, number>();
+  private lastPing = -Infinity;
+  private lastRefresh = -Infinity;
+  private pingId = 0;
 
   constructor(
     private readonly backend: string,
     private auth: Auth,
     private readonly update: (message: ConnectionUpdate) => void,
+    private readonly now = monotonicTime,
   ) {}
 
   start() {
@@ -37,32 +45,39 @@ export class RoomConnection {
     }
     this.socket = socket;
     const auth = frame(this.auth);
-    let lastMessage = Date.now();
+    let lastMessage = this.now();
+    let lastTick = lastMessage;
+    let wall = Date.now();
     let ticks = 0;
     this.heartbeat = setInterval(() => {
-      if (Date.now() - lastMessage > (this.authenticated ? 18_000 : 8_000)) {
+      const now = this.now();
+      const currentWall = Date.now();
+      if (now - lastMessage > (this.authenticated ? 18_000 : 8_000) || now - lastTick > 12_000) {
         socket.close();
+      } else if (Math.abs((currentWall - wall) - (now - lastTick)) > 2000) {
+        this.refreshClock();
       } else {
-        this.write({ type: 'ping', client_ms: Date.now() });
+        this.ping();
         if (this.authenticated && ++ticks % 3 === 0) this.write({ type: 'sync' });
       }
+      lastTick = now;
+      wall = currentWall;
     }, 4_000);
     socket.onopen = () => {
       socket.send(JSON.stringify(auth));
-      this.write({ type: 'ping', client_ms: Date.now() });
+      this.ping();
     };
     socket.onmessage = ({ data }) => {
       const event = serverEvent(data);
       if (this.socket !== socket || !event) return;
-      const now = Date.now();
+      const now = this.now();
       lastMessage = now;
       if (event.type === 'pong') {
-        const latency = now - event.client_ms;
-        if (latency < 0 || latency > 10_000) return;
-        this.samples.push({ latency, offset: event.server_ms - (event.client_ms + latency / 2) });
-        if (this.samples.length > 8) this.samples.shift();
-        const sample = this.samples.reduce((best, item) => item.latency < best.latency ? item : best);
-        this.update({ kind: 'clock', ...sample });
+        const sent = this.pings.get(event.client_ms);
+        if (sent === undefined) return;
+        this.pings.delete(event.client_ms);
+        const estimate = this.clock.observe(sent, now, event.server_ms);
+        if (estimate) this.update({ kind: 'clock', sentAt: now, wallAt: Date.now(), ...estimate });
         return;
       }
       const resumed = event.type === 'welcome' && auth.command.type === 'resume';
@@ -81,9 +96,12 @@ export class RoomConnection {
     socket.onclose = () => {
       if (this.socket !== socket || this.stopped) return;
       this.authenticated = false;
-      this.samples = [];
+      this.clock.reset();
+      this.pings.clear();
+      this.lastPing = -Infinity;
+      this.lastRefresh = -Infinity;
       clearInterval(this.heartbeat);
-      if (this.auth.type !== 'resume' && this.attempts >= 4) {
+      if (this.attempts >= (this.auth.type === 'resume' ? RESUME_ATTEMPTS : 4)) {
         this.stop('connectionFailed');
         return;
       }
@@ -95,6 +113,28 @@ export class RoomConnection {
   send(command: Command, id?: string) {
     if (command.type === 'chat' && id && this.pendingChat.size < 4) this.pendingChat.set(id, command);
     if (this.authenticated) this.write(command, id);
+  }
+
+  refreshClock() {
+    const now = this.now();
+    if (!this.authenticated || now - this.lastRefresh < 750) return;
+    this.lastRefresh = now;
+    this.clock.reset();
+    this.pings.clear();
+    this.lastPing = -Infinity;
+    this.update({ kind: 'clock_reset' });
+    this.ping();
+    this.write({ type: 'sync' });
+  }
+
+  private ping() {
+    const now = this.now();
+    if (this.socket?.readyState !== WebSocket.OPEN || now - this.lastPing < 500) return;
+    this.lastPing = now;
+    const client_ms = ++this.pingId;
+    if (this.pings.size >= 4) this.pings.delete(this.pings.keys().next().value!);
+    this.pings.set(client_ms, now);
+    this.write({ type: 'ping', client_ms });
   }
 
   stop(message?: Notice) {

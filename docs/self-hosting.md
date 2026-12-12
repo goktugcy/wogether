@@ -94,6 +94,8 @@ If a reverse proxy terminates connections, configure `WATCH_TRUSTED_PROXIES` wit
 
 The dashboard lists active and recently watched rooms. Each room shows its content timeline, participants, connection IPs and timestamps, connected time, and playback duration. Playback duration measures elapsed synchronized playback time and excludes paused or blocked intervals and skipped portions. Room passwords are stored as hashes. Administrators can replace or remove them, change room settings, and close rooms. An IP ban removes matching participants from open rooms and blocks new room connections from that address, including reconnects.
 
+Sync Engine 2.0 uses the same WebSocket route and SQLite volume. Update the server to make all three room modes available to updated extensions. Legacy extensions remain usable. The extension asks for renewed privacy agreement before it sends the newly disclosed synchronization signals. An upgrade keeps the previous Strict setting unless a host changes the mode.
+
 The dashboard also manages new room creation, concurrent room limits, default room capacity and lifetime, playback controls, and history and chat retention. These preferences are stored in SQLite. History defaults to 30 days from the room's last activity and starts when the updated server runs. Previously closed rooms cannot be reconstructed.
 
 ## Storage and recovery

@@ -41,7 +41,7 @@ function room() {
   const updates: ConnectionUpdate[] = [];
   const connection = new RoomConnection('http://localhost:8000', {
     type: 'create', credential, media: state.media, name: 'Host', position_ms: 0,
-  }, update => updates.push(update));
+  }, update => updates.push(update), () => performance.now() + 10_000);
   connection.start();
   return { connection, updates, socket: TestSocket.sockets[0]! };
 }
@@ -78,11 +78,13 @@ it('uses a low-latency clock sample and reconnects after missed heartbeats', () 
   const { connection, updates, socket } = room();
   socket.open();
   socket.receive({ type: 'welcome', participant_id: principal, state, history: [] });
-  vi.setSystemTime(10_200);
-  socket.receive({ type: 'pong', client_ms: 10_000, server_ms: 10_200 });
-  vi.setSystemTime(10_500);
-  socket.receive({ type: 'pong', client_ms: 10_480, server_ms: 10_590 });
-  expect(updates.at(-1)).toEqual({ kind: 'clock', latency: 20, offset: 100 });
+  vi.advanceTimersByTime(200);
+  socket.receive({ type: 'pong', client_ms: 1, server_ms: 10_230 });
+  vi.advanceTimersByTime(3820);
+  socket.receive({ type: 'pong', client_ms: 2, server_ms: 14_110 });
+  expect(updates.at(-1)).toMatchObject({ kind: 'clock', latency: 20, offset: 100, uncertainty: 10 });
+  socket.receive({ type: 'pong', client_ms: 999, server_ms: 999_999 });
+  expect(updates.at(-1)).toMatchObject({ kind: 'clock', latency: 20, offset: 100 });
   vi.advanceTimersByTime(23_000);
   expect(updates).toContainEqual({ kind: 'connection', status: 'reconnecting' });
   expect(TestSocket.sockets.length).toBeGreaterThan(1);

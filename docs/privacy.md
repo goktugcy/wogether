@@ -26,6 +26,8 @@ After installation, the extension opens its settings page, which shows only the 
 | IP bans: address, reason, time | `watch_ip_bans` | Until the operator removes the ban | The operator |
 | Request logs: method, path without query string, status, duration | Standard error, JSON in Docker | Docker's log settings | The operator |
 | Aggregate counters: rooms, connections, socket errors, reconnects, buffering events | Server memory, `/api/watch` | Until restart | Anyone |
+| Player capability flags, estimated connection and start timing, tab visibility, and coarse buffer risk | Room server memory | Replaced as estimates update, discarded on disconnect or room end | Room server |
+| Raw playable ranges, frame measurements, buffer model, and playback correction diagnostics | Watch tab memory | Until the watch tab or room session ends | The user |
 
 When a room closes, the server removes participant names and IP addresses from its history entry. On startup, it also clears them from closed rooms that earlier versions recorded. The admin panel shows these entries as "Anonim katılımcı". It never shows chat, typing status, reactions, break notes, passwords, credentials, or call media.
 

@@ -2,6 +2,8 @@
 
 Implement `MediaAdapter` in the extension and supply canonical platform IDs. A sample includes the platform and media identifier, readiness, pause state, position, duration, rate, and rate-adjustment capability. Each adapter owns native player discovery, event subscriptions, operations, and cleanup. The same synchronization engine drives the adapters.
 
+Treat contiguous playable seconds, ready state, seek and player events, frame submissions, and dropped frame counters as optional observations. A missing time range is unknown. A known gap in otherwise reported ranges has zero contiguous media. YouTube and Netflix use native observations where exposed. Netflix keeps its rate-control restriction. Disney+ reports the page player's canonical position and seek capability and excludes native buffer and frame positions because they belong to a different timeline. Polling requests at most one pending video frame callback, only during active visible playback. A compositor observation can refine position or measure start delay. Reported position progression is the fallback.
+
 The base adapter listens for native playback and readiness events. It rebinds listeners when the video element is replaced. A platform adapter can supply additional conditions, such as advertisement mode. Advertisements suspend synchronization for that participant, and the adapter leaves their timeline alone.
 
 ## Netflix

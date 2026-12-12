@@ -4347,6 +4347,15 @@ dependencies = [
  "tracing",
  "ts-rs",
  "url",
+ "wogether-sync",
+]
+
+[[package]]
+name = "wogether-sync"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "ts-rs",
 ]
 
 [[package]]

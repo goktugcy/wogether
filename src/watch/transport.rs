@@ -24,7 +24,7 @@ pub async fn capabilities(rooms: Inject<Rooms>) -> Response {
     (
         [(header::CACHE_CONTROL, "no-store")],
         Json(json!({
-            "service": "wogether", "version": VERSION, "websocket_path": "/api/watch/socket",
+            "service": "wogether", "version": VERSION, "sync_engine": ENGINE_VERSION, "websocket_path": "/api/watch/socket",
             "rooms": room_count, "connections": connections,
             "socket_errors": metrics.socket_errors.load(Ordering::Relaxed),
             "reconnects": metrics.reconnects.load(Ordering::Relaxed),

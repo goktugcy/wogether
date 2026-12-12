@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
+pub use wogether_sync::{ENGINE_VERSION, SyncCapabilities, SyncMode, SyncTiming};
 
 pub const VERSION: u8 = 1;
 pub const SUBPROTOCOL: &str = "wogether.v1";
@@ -228,6 +229,28 @@ pub enum Command {
         media: Media,
         readiness: Readiness,
     },
+    SyncProfile {
+        engine: u8,
+        capabilities: SyncCapabilities,
+    },
+    SyncMode {
+        mode: SyncMode,
+    },
+    SyncHealth {
+        #[ts(type = "number")]
+        revision: u64,
+        #[ts(type = "number")]
+        observed_at_ms: u64,
+        risk: bool,
+        confidence: u8,
+        timing: Option<SyncTiming>,
+    },
+    StartAck {
+        #[ts(type = "number")]
+        revision: u64,
+        #[ts(type = "number")]
+        presented_at_ms: u64,
+    },
     Play {
         #[ts(type = "number")]
         revision: u64,
@@ -320,6 +343,15 @@ pub struct RoomState {
     pub playback: Playback,
     pub participants: Vec<Presence>,
     pub settings: Settings,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub sync_engine: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub sync_mode: Option<SyncMode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub recovery_pause: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub password_required: Option<bool>,

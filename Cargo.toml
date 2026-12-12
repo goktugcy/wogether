@@ -5,11 +5,17 @@ edition = "2024"
 rust-version = "1.99"
 publish = false
 
+[workspace]
+members = ["crates/wogether-sync"]
+default-members = [".", "crates/wogether-sync"]
+resolver = "3"
+
 # Keep `app` as the library name when renaming the package.
 [lib]
 name = "app"
 
 [dependencies]
+wogether-sync = { path = "crates/wogether-sync" }
 laravel-rust = { version = "=0.1.4", features = ["database-sqlite"] }
 axum = { version = "0.8", features = ["ws"] }
 getrandom = "0.4"

@@ -12,6 +12,7 @@ export type TabRequest =
   | { kind: 'follow_playback' }
   | { kind: 'playback_opened'; media: Media; position: number }
   | { kind: 'command'; command: Control; id?: string }
+  | { kind: 'clock_refresh' }
   | { kind: 'options' }
   | { kind: 'open_call' }
   | { kind: 'invitation_url'; token: string };
@@ -203,6 +204,8 @@ export default defineBackground(() => {
           if (alive) port.postMessage({ kind: 'invitation_url', token: request.token,
             url: session ? `${session.backend}/join#${request.token}` : undefined });
         });
+      } else if (request.kind === 'clock_refresh') {
+        connection?.refreshClock();
       } else if (request.kind === 'command' && (request.command as Command)?.type !== 'call_access') {
         connection?.send(request.command, request.id);
       } else if (request.kind === 'follow_playback' && platform === 'netflix' && !connection) {

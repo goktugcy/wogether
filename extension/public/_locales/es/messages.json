@@ -533,6 +533,9 @@
   "privacyNoticeVideo": {
     "message": "El ID del video de Netflix, YouTube o Disney+ y tus acciones de reproducir, pausar, buscar y estar listo."
   },
+  "privacyNoticeSync": {
+    "message": "Mientras ves un vídeo, tu servidor de sala recibe las capacidades del reproductor, datos de sincronización y un indicador de riesgo de búfer. Las mediciones detalladas del búfer y los fotogramas se quedan en el navegador."
+  },
   "privacyNoticeMessages": {
     "message": "Mensajes de chat, notas de pausa, reacciones con emojis y el estado de escritura, que ven los demás miembros de la sala."
   },
@@ -571,5 +574,53 @@
   },
   "acceptPrivacyFirst": {
     "message": "Primero abre los ajustes y acepta el aviso de privacidad."
+  },
+  "syncMode": {
+    "message": "Modo de sincronización"
+  },
+  "syncStrict": {
+    "message": "Sincronización estricta"
+  },
+  "syncAdaptive": {
+    "message": "Sincronización adaptativa"
+  },
+  "syncContinuous": {
+    "message": "Sincronización continua"
+  },
+  "syncSynchronized": {
+    "message": "Sincronizado"
+  },
+  "syncMonitoring": {
+    "message": "Sincronizando"
+  },
+  "syncRecovering": {
+    "message": "Recuperando la reproducción"
+  },
+  "syncRealigning": {
+    "message": "Realineando la reproducción"
+  },
+  "syncUnstable": {
+    "message": "Sincronización inestable"
+  },
+  "syncAtRisk": {
+    "message": "Queda poco en el búfer"
+  },
+  "syncHealthy": {
+    "message": "Estable"
+  },
+  "syncUnknown": {
+    "message": "Desconocido"
+  },
+  "syncRate": {
+    "message": "Ajuste de velocidad de reproducción"
+  },
+  "syncRoomRecovery": {
+    "message": "Sala en pausa para recuperar la reproducción"
+  },
+  "syncDiagnostics": {
+    "message": "Protocolo v1 · Motor {engine} · Revisión {revision} · RTT {rtt} ms · Variación de latencia {jitter} ms · Desfase del reloj {offset} ms · Incertidumbre {uncertainty} ms · Desfase de reproducción {drift} ms · Retraso de inicio {schedule} ms · Búfer {buffer} ms ({health}) · Estado {state} · Corrección {correction}"
+  },
+  "syncCapabilities": {
+    "message": "Posición {position} · Salto {seek} · Velocidad {rate} · Búfer {buffer} · Fotogramas {frames} · Inicio programado {schedule}"
   }
 }

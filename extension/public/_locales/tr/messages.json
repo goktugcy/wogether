@@ -435,6 +435,9 @@
   "privacyNoticeVideo": {
     "message": "Netflix, YouTube veya Disney+ video kimliği ile oynatma, duraklatma, sarma ve hazır olma işlemlerin."
   },
+  "privacyNoticeSync": {
+    "message": "İzlerken oynatıcı yetenekleri, senkronizasyon zamanlaması ve tampon riski göstergesi oda sunucunuza gider. Ayrıntılı tampon ve kare ölçümleri tarayıcınızda kalır."
+  },
   "privacyNoticeMessages": {
     "message": "Odadaki diğer kişilerin gördüğü sohbet mesajları, mola notları, emoji tepkileri ve yazıyor durumu."
   },
@@ -473,5 +476,53 @@
   },
   "acceptPrivacyFirst": {
     "message": "Önce Ayarlar’ı açıp gizlilik bildirimini kabul et."
+  },
+  "syncMode": {
+    "message": "Senkronizasyon modu"
+  },
+  "syncStrict": {
+    "message": "Sıkı senkronizasyon"
+  },
+  "syncAdaptive": {
+    "message": "Uyarlanabilir senkronizasyon"
+  },
+  "syncContinuous": {
+    "message": "Kesintisiz senkronizasyon"
+  },
+  "syncSynchronized": {
+    "message": "Senkronize"
+  },
+  "syncMonitoring": {
+    "message": "Senkronize ediliyor"
+  },
+  "syncRecovering": {
+    "message": "Oynatma toparlanıyor"
+  },
+  "syncRealigning": {
+    "message": "Oynatma yeniden hizalanıyor"
+  },
+  "syncUnstable": {
+    "message": "Senkronizasyon kararsız"
+  },
+  "syncAtRisk": {
+    "message": "Tampon azalıyor"
+  },
+  "syncHealthy": {
+    "message": "Sağlıklı"
+  },
+  "syncUnknown": {
+    "message": "Bilinmiyor"
+  },
+  "syncRate": {
+    "message": "Oynatma hızı düzeltmesi"
+  },
+  "syncRoomRecovery": {
+    "message": "Oynatmanın toparlanması için oda duraklatıldı"
+  },
+  "syncDiagnostics": {
+    "message": "Protokol v1 · Motor {engine} · Revizyon {revision} · RTT {rtt} ms · Gecikme değişimi {jitter} ms · Saat farkı {offset} ms · Belirsizlik {uncertainty} ms · Oynatma farkı {drift} ms · Başlatma gecikmesi {schedule} ms · Tampon {buffer} ms ({health}) · Durum {state} · Düzeltme {correction}"
+  },
+  "syncCapabilities": {
+    "message": "Konum {position} · Konuma atlama {seek} · Hız {rate} · Tampon {buffer} · Kareler {frames} · Zamanlı başlatma {schedule}"
   }
 }

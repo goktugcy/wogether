@@ -533,6 +533,9 @@
   "privacyNoticeVideo": {
     "message": "Netflix, YouTube 또는 Disney+ 동영상 ID와 재생, 일시정지, 탐색, 준비 완료 동작."
   },
+  "privacyNoticeSync": {
+    "message": "시청 중 플레이어 기능, 동기화 시간 정보, 버퍼 부족 위험 지표가 방 서버로 전송됩니다. 자세한 버퍼 및 프레임 측정값은 브라우저에 남습니다."
+  },
   "privacyNoticeMessages": {
     "message": "방의 다른 참여자가 보는 채팅 메시지, 휴식 메모, 이모지 반응, 입력 중 상태."
   },
@@ -571,5 +574,53 @@
   },
   "acceptPrivacyFirst": {
     "message": "먼저 설정을 열고 개인정보 안내에 동의하세요."
+  },
+  "syncMode": {
+    "message": "동기화 모드"
+  },
+  "syncStrict": {
+    "message": "엄격한 동기화"
+  },
+  "syncAdaptive": {
+    "message": "적응형 동기화"
+  },
+  "syncContinuous": {
+    "message": "연속 동기화"
+  },
+  "syncSynchronized": {
+    "message": "동기화됨"
+  },
+  "syncMonitoring": {
+    "message": "동기화 중"
+  },
+  "syncRecovering": {
+    "message": "재생 복구 중"
+  },
+  "syncRealigning": {
+    "message": "재생 위치 재조정 중"
+  },
+  "syncUnstable": {
+    "message": "동기화가 불안정합니다"
+  },
+  "syncAtRisk": {
+    "message": "버퍼가 부족합니다"
+  },
+  "syncHealthy": {
+    "message": "양호"
+  },
+  "syncUnknown": {
+    "message": "알 수 없음"
+  },
+  "syncRate": {
+    "message": "재생 속도 보정"
+  },
+  "syncRoomRecovery": {
+    "message": "재생 복구를 위해 방을 일시 중지했습니다"
+  },
+  "syncDiagnostics": {
+    "message": "프로토콜 v1 · 엔진 {engine} · 리비전 {revision} · RTT {rtt} ms · 지터 {jitter} ms · 시계 오프셋 {offset} ms · 불확실성 {uncertainty} ms · 재생 위치 차이 {drift} ms · 시작 지연 {schedule} ms · 버퍼 {buffer} ms ({health}) · 상태 {state} · 보정 {correction}"
+  },
+  "syncCapabilities": {
+    "message": "위치 {position} · 탐색 {seek} · 속도 {rate} · 버퍼 {buffer} · 프레임 {frames} · 예약 재생 {schedule}"
   }
 }

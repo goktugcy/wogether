@@ -1,6 +1,7 @@
 FROM rust:1.100-bookworm AS build
 WORKDIR /build
 COPY Cargo.toml Cargo.lock build.rs ./
+COPY crates ./crates
 COPY src ./src
 COPY examples ./examples
 COPY database ./database

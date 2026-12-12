@@ -533,6 +533,9 @@
   "privacyNoticeVideo": {
     "message": "Netflix、YouTube、または Disney+ の動画 ID と、再生・一時停止・シーク・準備完了の操作。"
   },
+  "privacyNoticeSync": {
+    "message": "視聴中、プレーヤーの機能、同期タイミング、バッファー切れのリスク指標がルームサーバーに送信されます。バッファーやフレームの詳細な測定値はブラウザー内に残ります。"
+  },
   "privacyNoticeMessages": {
     "message": "ルームの他のメンバーに表示されるチャットメッセージ、休憩メモ、絵文字リアクション、入力中の状態。"
   },
@@ -571,5 +574,53 @@
   },
   "acceptPrivacyFirst": {
     "message": "まず設定を開いて、プライバシーに関するお知らせに同意してください。"
+  },
+  "syncMode": {
+    "message": "同期モード"
+  },
+  "syncStrict": {
+    "message": "厳密同期"
+  },
+  "syncAdaptive": {
+    "message": "適応同期"
+  },
+  "syncContinuous": {
+    "message": "連続同期"
+  },
+  "syncSynchronized": {
+    "message": "同期済み"
+  },
+  "syncMonitoring": {
+    "message": "同期中"
+  },
+  "syncRecovering": {
+    "message": "再生を復旧中"
+  },
+  "syncRealigning": {
+    "message": "再生位置を調整中"
+  },
+  "syncUnstable": {
+    "message": "同期が不安定です"
+  },
+  "syncAtRisk": {
+    "message": "バッファーの残量が少なくなっています"
+  },
+  "syncHealthy": {
+    "message": "正常"
+  },
+  "syncUnknown": {
+    "message": "不明"
+  },
+  "syncRate": {
+    "message": "再生速度の補正"
+  },
+  "syncRoomRecovery": {
+    "message": "再生の復旧のためルームを一時停止しました"
+  },
+  "syncDiagnostics": {
+    "message": "プロトコル v1 · エンジン {engine} · リビジョン {revision} · RTT {rtt} ms · ジッター {jitter} ms · 時刻差 {offset} ms · 不確かさ {uncertainty} ms · 再生位置の差 {drift} ms · 開始遅延 {schedule} ms · バッファー {buffer} ms ({health}) · 状態 {state} · 補正 {correction}"
+  },
+  "syncCapabilities": {
+    "message": "位置 {position} · シーク {seek} · 速度 {rate} · バッファー {buffer} · フレーム {frames} · 予約開始 {schedule}"
   }
 }
