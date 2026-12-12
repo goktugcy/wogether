@@ -650,6 +650,18 @@
   "avatarQuby": {
     "message": "Quby"
   },
+  "avatarQubyPopcorn": {
+    "message": "ポップコーンを持つQuby"
+  },
+  "avatarQubyLove": {
+    "message": "ハートを持つQuby"
+  },
+  "avatarQubySleepy": {
+    "message": "眠そうなQuby"
+  },
+  "avatarQubyParty": {
+    "message": "お祝いするQuby"
+  },
   "saveProfile": {
     "message": "プロフィールを保存"
   },

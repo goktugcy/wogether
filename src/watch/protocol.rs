@@ -24,6 +24,10 @@ pub enum Avatar {
     Robot,
     Explorer,
     Quby,
+    QubyPopcorn,
+    QubyLove,
+    QubySleepy,
+    QubyParty,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, TS)]

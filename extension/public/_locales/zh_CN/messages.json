@@ -650,6 +650,18 @@
   "avatarQuby": {
     "message": "Quby"
   },
+  "avatarQubyPopcorn": {
+    "message": "拿爆米花的 Quby"
+  },
+  "avatarQubyLove": {
+    "message": "抱爱心的 Quby"
+  },
+  "avatarQubySleepy": {
+    "message": "困倦的 Quby"
+  },
+  "avatarQubyParty": {
+    "message": "庆祝的 Quby"
+  },
   "saveProfile": {
     "message": "保存资料"
   },

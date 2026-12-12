@@ -650,6 +650,18 @@
   "avatarQuby": {
     "message": "Quby"
   },
+  "avatarQubyPopcorn": {
+    "message": "팝콘을 든 Quby"
+  },
+  "avatarQubyLove": {
+    "message": "하트를 안은 Quby"
+  },
+  "avatarQubySleepy": {
+    "message": "졸린 Quby"
+  },
+  "avatarQubyParty": {
+    "message": "파티 중인 Quby"
+  },
   "saveProfile": {
     "message": "프로필 저장"
   },

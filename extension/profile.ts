@@ -15,6 +15,10 @@ export const avatarLabels = {
   robot: 'avatarRobot',
   explorer: 'avatarExplorer',
   quby: 'avatarQuby',
+  quby_popcorn: 'avatarQubyPopcorn',
+  quby_love: 'avatarQubyLove',
+  quby_sleepy: 'avatarQubySleepy',
+  quby_party: 'avatarQubyParty',
 } as const satisfies Record<Avatar, MessageKey>;
 
 export function isAvatar(value: unknown): value is Avatar {

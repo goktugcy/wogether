@@ -650,6 +650,18 @@
   "avatarQuby": {
     "message": "Quby"
   },
+  "avatarQubyPopcorn": {
+    "message": "Quby con popcorn"
+  },
+  "avatarQubyLove": {
+    "message": "Quby con un cuore"
+  },
+  "avatarQubySleepy": {
+    "message": "Quby assonnato"
+  },
+  "avatarQubyParty": {
+    "message": "Quby in festa"
+  },
   "saveProfile": {
     "message": "Salva profilo"
   },

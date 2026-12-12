@@ -552,6 +552,18 @@
   "avatarQuby": {
     "message": "Quby"
   },
+  "avatarQubyPopcorn": {
+    "message": "Patlamış mısırlı Quby"
+  },
+  "avatarQubyLove": {
+    "message": "Kalpli Quby"
+  },
+  "avatarQubySleepy": {
+    "message": "Uykulu Quby"
+  },
+  "avatarQubyParty": {
+    "message": "Kutlama yapan Quby"
+  },
   "saveProfile": {
     "message": "Profili kaydet"
   },
