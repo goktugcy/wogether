@@ -162,6 +162,64 @@ describe('playback reconciliation', () => {
     }
   });
 
+  it('keeps the measured start delay for the playback revision', () => {
+    vi.useFakeTimers();
+    const player = new FakePlayer();
+    const status = vi.fn();
+    const sync = new Synchronizer(player, () => {}, () => {}, () => {}, status);
+    try {
+      sync.connection(true);
+      sync.clock(0);
+      sync.welcome(room({ intent: 'play', phase: 'playing', at_ms: Math.round(monotonicTime()) }), 'guest');
+      expect(status).toHaveBeenLastCalledWith(expect.objectContaining({ startDelay: undefined }));
+      vi.advanceTimersByTime(160);
+      player.current.position = 0.04;
+      player.current.frame = { position: 0.04, count: 1, presentedAt: performance.now() - 60 };
+      sync.reconcile();
+      expect(status).toHaveBeenLastCalledWith(expect.objectContaining({ startDelay: 100 }));
+
+      player.current.frame = undefined;
+      vi.advanceTimersByTime(2500);
+      expect(status).toHaveBeenLastCalledWith(expect.objectContaining({ startDelay: 100 }));
+      sync.state(room({ revision: 2 }, 2));
+      expect(status).toHaveBeenLastCalledWith(expect.objectContaining({ startDelay: undefined }));
+    } finally {
+      sync.clear();
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps strict rooms playing with old frame metrics until the media clock also stalls', () => {
+    vi.useFakeTimers();
+    const player = new FakePlayer();
+    const send = vi.fn();
+    const sync = new Synchronizer(player, send, () => {}, () => {});
+    try {
+      player.current.paused = false;
+      player.current.bufferAhead = 36;
+      player.current.frame = { position: 0, count: 1, presentedAt: performance.now() };
+      sync.connection(true);
+      sync.clock(0);
+      sync.welcome({ ...room({ intent: 'play', phase: 'playing', at_ms: Math.round(monotonicTime()) }), sync_mode: 'strict' }, 'guest');
+
+      const buffered = { type: 'ready', readiness: 'buffering', media };
+      for (let i = 1; i <= 6; i++) {
+        player.current.position = i * 0.4;
+        vi.advanceTimersByTime(400);
+      }
+      expect(send).not.toHaveBeenCalledWith(buffered);
+      expect(player.current.paused).toBe(false);
+
+      vi.spyOn(player, 'seek').mockImplementation(() => {});
+      vi.advanceTimersByTime(2000);
+      expect(send).toHaveBeenCalledWith(buffered);
+      expect(player.current.paused).toBe(true);
+    } finally {
+      sync.clear();
+      vi.useRealTimers();
+    }
+  });
+
   it('uses the legacy command set when the server does not advertise an engine version', () => {
     const { player, sent, sync } = connect(room({}), 0);
     try {

@@ -60,14 +60,43 @@ export default defineContentScript({
     for (const type of ['click', 'dblclick', 'pointerdown', 'pointerup']) {
       shadow.addEventListener(type, event => event.stopPropagation());
     }
+    // Players can move focus when they replace or hide their controls. A pointer action or Tab ends chat focus.
+    let composer: HTMLInputElement | undefined;
+    const restoreComposerFocus = () => {
+      if (composer?.isConnected && !shell.hidden && !document.fullscreenElement && shadow.activeElement !== composer) {
+        composer.focus({ preventScroll: true });
+      }
+    };
+    shadow.addEventListener('focusin', event => {
+      const target = event.target;
+      composer = target instanceof HTMLInputElement && target.hasAttribute('data-room-composer') ? target : undefined;
+    });
+    ctx.addEventListener(window, 'focusin', event => {
+      if (event.target !== shell) restoreComposerFocus();
+    }, { capture: true });
+    ctx.addEventListener(window, 'focusout', event => {
+      if (composer && event.target === shell && !event.relatedTarget) queueMicrotask(restoreComposerFocus);
+    }, { capture: true });
+    ctx.addEventListener(window, 'pointerdown', event => {
+      if (event.isTrusted && !event.composedPath().includes(shell)) composer = undefined;
+    }, { capture: true });
     // Player shortcuts listen in the capture phase and only see the shadow host, so typing in the room reads as
     // hotkeys. This listener is registered before page scripts run; it hides our keys from the page and replays them
     // inside the closed panel, where default actions such as typing and form submission still happen.
     const keyboardHosts = new WeakSet<EventTarget>([shell]);
     const isolateKeys = (event: KeyboardEvent) => {
-      if (!event.isTrusted || !event.target || !keyboardHosts.has(event.target)) return;
+      if (!event.isTrusted || !event.target) return;
+      if (!keyboardHosts.has(event.target)) {
+        if (composer?.isConnected && !shell.hidden && !document.fullscreenElement) {
+          restoreComposerFocus();
+          event.stopImmediatePropagation();
+          event.preventDefault();
+        }
+        return;
+      }
       event.stopImmediatePropagation();
       if (event.target !== shell) return;
+      if (event.type === 'keydown' && event.key === 'Tab') composer = undefined;
       const { key, code, location: side, repeat, isComposing, ctrlKey, shiftKey, altKey, metaKey, keyCode, charCode } = event;
       const copy = new KeyboardEvent(event.type, {
         key, code, location: side, repeat, isComposing, ctrlKey, shiftKey, altKey, metaKey, keyCode, charCode,
@@ -149,16 +178,22 @@ export default defineContentScript({
     const sync = new Synchronizer(adapter, send, message => update({ message }), undefined, status => {
       const now = performance.now();
       if (status.state === state.sync?.state && status.quality === state.sync.quality
-          && (!state.diagnostics || now - lastDiagnostics < 1500)) return;
+          && (!state.diagnostics || (status.startDelay === state.sync.startDelay && now - lastDiagnostics < 1500))) return;
       lastDiagnostics = now;
       update({ sync: status });
     }, () => post({ kind: 'clock_refresh' }));
-    const retry = () => { update({ message: undefined }); sync.retry(); };
+    const dismiss = () => update({ message: undefined });
+    const retry = () => { dismiss(); sync.retry(); };
     function renderLayout() {
       const active = !!(state.room || state.status !== 'idle' || state.message);
-      if (!active) collapsed = false;
+      if (!active) {
+        collapsed = false;
+        composer = undefined;
+      }
       const visible = active && !collapsed && !document.fullscreenElement;
+      const reopening = visible && shell.hidden;
       shell.toggleAttribute('hidden', !visible);
+      if (reopening) restoreComposerFocus();
       for (const { action, button } of controls.values()) {
         if (action.variant === 'player-watch') labelPlayerControl(button);
       }
@@ -170,14 +205,18 @@ export default defineContentScript({
       render();
       markDirty();
     }
-    const collapse = (value: boolean) => { collapsed = value; render(); };
+    const collapse = (value: boolean) => {
+      collapsed = value;
+      if (value) composer = undefined;
+      render();
+    };
     const openCall = () => post({ kind: 'open_call' });
     subscribeLanguage(() => { render(); renderEffects(); });
     void loadLanguage();
     function render() {
       renderLayout();
       root.render(<Panel value={state} logo={logo} collapsed={collapsed || !!document.fullscreenElement} collapse={collapse}
-        send={send} retry={retry} options={options} inviteLink={inviteLink} openCall={openCall} />);
+        send={send} retry={retry} dismiss={dismiss} options={options} inviteLink={inviteLink} openCall={openCall} />);
     }
 
     function recordChat(message: ChatMessage) {
@@ -420,8 +459,14 @@ export default defineContentScript({
     }
 
     function markDirty() { refresh ??= setTimeout(refreshPage, 220); }
-    const observer = new MutationObserver(markDirty);
-    observer.observe(document.body, netflix || disney ? { subtree: true, childList: true } : {
+    const observer = new MutationObserver(() => {
+      if (document.body && shell.parentElement !== document.body) {
+        document.body.append(shell);
+        restoreComposerFocus();
+      }
+      markDirty();
+    });
+    observer.observe(document.documentElement, netflix || disney ? { subtree: true, childList: true } : {
       subtree: true, childList: true, attributeFilter: ['href', 'hidden'],
     });
     const toggleRoomPanel = (message: unknown, sender: Browser.runtime.MessageSender,

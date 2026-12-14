@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { ChatMessage, RoomState } from '../protocol/generated';
 import type { Control } from '../entrypoints/background';
 import type { ConnectionUpdate } from '../room-connection';
@@ -12,7 +12,14 @@ import { RoomReactions } from './room-reactions';
 import { RoomSettings } from './room-settings';
 import { ParticipantAvatar } from './profile-settings';
 
-type RoomTool = 'invite' | 'break' | 'settings';
+const modalTools = [
+  { name: 'settings', label: 'roomSettings', icon: 'settings' },
+  { name: 'diagnostics', label: 'syncDiagnostics', icon: 'activity' },
+  { name: 'participants', label: 'participants', icon: 'people' },
+] as const;
+
+type ModalTool = typeof modalTools[number];
+type RoomTool = 'invite' | 'break' | ModalTool['name'];
 
 export interface PanelState {
   room?: RoomState;
@@ -33,9 +40,9 @@ const labels: Partial<Record<string, Parameters<typeof t>[0]>> = {
   initializing: 'initializing', ready: 'ready', buffering: 'buffering', seeking: 'seeking',
   advertisement: 'advertisement', transition: 'transition', playback_error: 'playbackError',
   disconnected: 'disconnected', connecting: 'connecting', reconnecting: 'reconnecting',
-  synchronized: 'syncSynchronized', monitoring: 'syncMonitoring', recovering: 'syncRecovering',
+  synchronized: 'syncSynchronized', monitoring: 'syncObserve', recovering: 'syncRecovering',
   realigning: 'syncRealigning', degraded: 'syncUnstable', at_risk: 'syncAtRisk', critical: 'syncAtRisk',
-  healthy: 'syncHealthy', unknown: 'syncUnknown', observe: 'syncMonitoring', rate: 'syncRate', seek: 'seeking',
+  healthy: 'syncHealthy', unknown: 'syncUnknown', observe: 'syncObserve', rate: 'syncRate', seek: 'seeking',
 };
 
 function label(value: string) {
@@ -47,11 +54,36 @@ const signalLabels = {
   good: 'connectionGood', fair: 'connectionFair', poor: 'connectionPoor', unknown: 'connectionMeasuring',
 } as const;
 
+function RoomDialog({ tool, title, close, children }: { tool: ModalTool; title: string; close: () => void; children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = `room-${tool.name}-title`;
+  useLayoutEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  return <dialog className="room-dialog" id={`room-${tool.name}-dialog`} aria-labelledby={titleId} ref={dialog}
+    onCancel={event => { event.preventDefault(); close(); }}
+    onClick={event => { if (event.target === event.currentTarget) close(); }}>
+    <header className="room-dialog-header">
+      <span className="room-dialog-mark"><RoomIcon name={tool.icon} /></span>
+      <h3 id={titleId}>{title}</h3>
+      <button className="sheet-close" type="button" title={t('callClose')} aria-label={t('callClose')} onClick={close}>
+        <RoomIcon name="close" />
+      </button>
+    </header>
+    <div className="room-dialog-body">{children}</div>
+  </dialog>;
+}
+
 function SyncDiagnostics({ value, revision }: { value: SyncStatus; revision: number }) {
-  const [open, setOpen] = useState(false);
   const ms = (number?: number) => number === undefined || !Number.isFinite(number) ? '—' : `${Math.round(number)} ms`;
   const available = (flag?: boolean) => flag ? '✓' : '—';
-  const { clock, health, drift, delay, capabilities } = value;
+  const { clock, health, drift, startDelay, capabilities } = value;
+  const buffer = health.ahead !== undefined
+    ? new Intl.NumberFormat(currentLanguage(), { style: 'unit', unit: 'second', maximumFractionDigits: 1 }).format(health.ahead)
+    : '—';
   const sections = [
     {
       title: 'diagnosticsConnection', icon: 'signal', metrics: [
@@ -65,42 +97,40 @@ function SyncDiagnostics({ value, revision }: { value: SyncStatus; revision: num
       title: 'diagnosticsPlayback', icon: 'play', metrics: [
         ['diagnosticsStatus', label(value.state) ?? '—'],
         ['diagnosticsHealth', label(health.state) ?? '—'],
-        ['diagnosticsBuffer', ms(health.ahead === undefined ? undefined : health.ahead * 1000)],
+        ['diagnosticsBuffer', buffer],
         ['diagnosticsDrift', ms(drift === undefined ? undefined : drift * 1000)],
-        ['diagnosticsStartDelay', ms(delay)],
+        ['diagnosticsStartDelay', ms(startDelay)],
         ['diagnosticsCorrection', label(value.correction) ?? '—'],
       ],
     },
   ] as const;
 
-  return <details className="disclosure diagnostics" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary><RoomIcon name="activity" />{t('syncDiagnostics')}</summary>
-    {open && <div className="diagnostic-body">
-      {sections.map(({ title, icon, metrics }) => <section key={title}>
-        <h3><RoomIcon name={icon} />{t(title)}</h3>
-        <dl>{metrics.map(([name, measurement]) => <div key={name}>
-          <dt>{t(name)}</dt><dd>{measurement}</dd>
-        </div>)}</dl>
-      </section>)}
-      <footer>
-        <p>{t('diagnosticsVersion', { engine: value.engine, revision })}</p>
-        {capabilities && <p>{t('syncCapabilities', {
-          position: available(capabilities.precise_position_read), seek: available(capabilities.precise_seek),
-          rate: available(capabilities.playback_rate_control), buffer: available(capabilities.buffer_metrics),
-          frames: available(capabilities.frame_metrics), schedule: available(capabilities.scheduled_playback),
-        })}</p>}
-      </footer>
-    </div>}
-  </details>;
+  return <div className="diagnostic-body">
+    {sections.map(({ title, icon, metrics }) => <section key={title}>
+      <h4><RoomIcon name={icon} />{t(title)}</h4>
+      <dl>{metrics.map(([name, measurement]) => <div key={name}>
+        <dt>{t(name)}</dt><dd>{measurement}</dd>
+      </div>)}</dl>
+    </section>)}
+    <footer>
+      <p>{t('diagnosticsVersion', { engine: value.engine, revision })}</p>
+      {capabilities && <p>{t('syncCapabilities', {
+        position: available(capabilities.precise_position_read), seek: available(capabilities.precise_seek),
+        rate: available(capabilities.playback_rate_control), buffer: available(capabilities.buffer_metrics),
+        frames: available(capabilities.frame_metrics), schedule: available(capabilities.scheduled_playback),
+      })}</p>}
+    </footer>
+  </div>;
 }
 
-export function Panel({ value, logo, collapsed, collapse, send, retry, options, inviteLink, openCall }: {
+export function Panel({ value, logo, collapsed, collapse, send, retry, dismiss, options, inviteLink, openCall }: {
   value: PanelState;
   logo: string;
   collapsed: boolean;
   collapse: (value: boolean) => void;
   send: (command: Control) => void;
   retry: () => void;
+  dismiss: () => void;
   options: () => void;
   inviteLink: (token: string) => Promise<string | undefined>;
   openCall: () => void;
@@ -108,19 +138,22 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
   const [openTool, setOpenTool] = useState<{ roomId: string; name: RoomTool }>();
   const [body, setBody] = useState('');
   const conversation = useRef<HTMLOListElement>(null);
+  const followMessages = useRef(true);
   const sheetClose = useRef<HTMLButtonElement>(null);
   const toolTrigger = useRef<HTMLButtonElement>(null);
   const lastMessage = value.chat.at(-1)?.id;
   useEffect(() => {
     const list = conversation.current;
-    if (list && list.scrollHeight - list.scrollTop - list.clientHeight < 180) list.scrollTop = list.scrollHeight;
+    if (list && !collapsed && followMessages.current) list.scrollTop = list.scrollHeight;
   }, [lastMessage, collapsed]);
   const room = value.room;
   const host = !!room && room.host_id === value.participant;
   const connected = value.status === 'connected' && !!room;
-  const tool = room && openTool?.roomId === room.id && (!collapsed && (openTool.name !== 'invite' || host))
+  const tool = room && !collapsed && openTool?.roomId === room.id
+    && (openTool.name !== 'invite' || host) && (openTool.name !== 'diagnostics' || (value.diagnostics && value.sync))
     ? openTool.name : undefined;
-  const inlineTool = tool === 'settings' ? undefined : tool;
+  const inlineTool = tool === 'invite' || tool === 'break' ? tool : undefined;
+  const modalTool = modalTools.find(item => item.name === tool);
   useEffect(() => {
     if (inlineTool) sheetClose.current?.focus({ preventScroll: true });
   }, [inlineTool]);
@@ -157,14 +190,15 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
       return;
     }
     toolTrigger.current = trigger;
-    if (name === 'settings') trigger.focus({ preventScroll: true });
+    trigger.focus({ preventScroll: true });
     setOpenTool({ roomId: room.id, name });
     if (name === 'invite') send({ type: 'invite' });
   }
 
   function post(event: FormEvent) {
     event.preventDefault();
-    if (!body.trim() || value.pending) return;
+    if (!connected || !body.trim() || value.pending) return;
+    followMessages.current = true;
     send({ type: 'chat', body: body.trim() });
     setBody('');
   }
@@ -191,7 +225,11 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
         <RoomIcon name="collapse" />
       </button>
     </header>
-    {value.message && <p className="notice" role="status">{noticeText(value.message)}</p>}
+    {value.message && <div className="notice">
+      <p role="status">{noticeText(value.message)}</p>
+      {value.message !== 'playbackBlocked' && <button className="icon" type="button" onClick={dismiss}
+        aria-label={t('callClose')} title={t('callClose')}><RoomIcon name="close" /></button>}
+    </div>}
     {!room && <button className="item" onClick={options}>{t('openSettings')}</button>}
     {room && <>
       <div className="toolbar" role="group" aria-label={t('roomActions')}>
@@ -209,11 +247,15 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
           aria-haspopup="dialog" disabled={!connected} onClick={event => toggleTool('break', event.currentTarget)}>
           <RoomIcon name="break" />
         </button>}
-        <button className="tool-button" type="button" title={t('roomSettings')} aria-label={t('roomSettings')}
-          aria-expanded={tool === 'settings'} aria-controls={tool === 'settings' ? 'room-settings-dialog' : undefined}
-          aria-haspopup="dialog" onClick={event => toggleTool('settings', event.currentTarget)}>
-          <RoomIcon name="settings" />
-        </button>
+        {modalTools.map(item => {
+          if (item.name === 'diagnostics' && !value.diagnostics) return null;
+          return <button key={item.name} className="tool-button" type="button" title={t(item.label)} aria-label={t(item.label)}
+            aria-expanded={tool === item.name} aria-controls={tool === item.name ? `room-${item.name}-dialog` : undefined}
+            aria-haspopup="dialog" disabled={item.name === 'diagnostics' && !value.sync}
+            onClick={event => toggleTool(item.name, event.currentTarget)}>
+            <RoomIcon name={item.icon} />
+          </button>;
+        })}
       </div>
       {value.message === 'playbackBlocked' && <button onClick={retry}>{t('enablePlayback')}</button>}
       {inlineTool && <section className="toolbar-sheet" id="room-tool-sheet" role="dialog" aria-labelledby="room-tool-title">
@@ -230,12 +272,11 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
           : <BreakControls key={room.id} plan={room.break_plan ?? null} host={host}
             clockOffset={value.clockOffset ?? 0} participant={value.participant} connected={connected} send={send} />}
       </section>}
-      {tool === 'settings' && <RoomSettings key={`settings-${room.id}`} room={room} host={host} connected={connected} send={send} close={closeTool} />}
-      {room.break_plan && tool !== 'break' && <BreakControls key={`break-${room.id}`} plan={room.break_plan} host={host}
-        clockOffset={value.clockOffset ?? 0} participant={value.participant} connected={connected} send={send} />}
-      <details className="disclosure people">
-        <summary><RoomIcon name="people" />{t('participants')} <span>{room.participants.length}</span></summary>
-        <ul>{room.participants.map(member => <li key={member.id}>
+      {modalTool && <RoomDialog key={`${room.id}-${modalTool.name}`} tool={modalTool} close={closeTool}
+        title={tool === 'participants' ? `${t('participants')} (${room.participants.length})` : t(modalTool.label)}>
+        {tool === 'settings' && <RoomSettings room={room} host={host} connected={connected} send={send} />}
+        {tool === 'diagnostics' && value.sync && <SyncDiagnostics value={value.sync} revision={room.playback.revision} />}
+        {tool === 'participants' && <ul className="people">{room.participants.map(member => <li key={member.id}>
           <ParticipantAvatar name={member.name} avatar={member.avatar} />
           <span className="member"><strong>{member.id === value.participant ? t('callYou', { name: member.name }) : member.name}</strong>
             <small>{member.id === room.host_id ? `${t('roomHost')} · ` : ''}{label(member.readiness)}</small>
@@ -244,23 +285,32 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
             <button disabled={!connected || member.readiness === 'disconnected'} onClick={() => send({ type: 'transfer', participant_id: member.id })}>{t('makeRoomHost')}</button>
             <button disabled={!connected} onClick={() => send({ type: 'remove', participant_id: member.id })}>{t('removeRoomMember')}</button>
           </span>}
-        </li>)}</ul>
-      </details>
-      {value.diagnostics && value.sync && <SyncDiagnostics key={room.id} value={value.sync} revision={room.playback.revision} />}
+        </li>)}</ul>}
+      </RoomDialog>}
+      {room.break_plan && tool !== 'break' && <BreakControls key={`break-${room.id}`} plan={room.break_plan} host={host}
+        clockOffset={value.clockOffset ?? 0} participant={value.participant} connected={connected} send={send} />}
       <section className="room-chat" aria-labelledby="room-chat-title">
         <header className="chat-header"><RoomIcon name="chat" /><h3 id="room-chat-title">{t('roomChat')}</h3></header>
-        <ol className="messages" ref={conversation} role="log" aria-labelledby="room-chat-title">
+        <ol className="messages" ref={conversation} role="log" aria-labelledby="room-chat-title" onScroll={event => {
+          const list = event.currentTarget;
+          followMessages.current = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+        }}>
           {value.chat.map(message => {
-            const member = message.participant_id ? members.get(message.participant_id) : undefined;
+            if (!message.participant_id) return <li key={message.id} className="system"><span>
+              {message.departed_name ? t('roomMemberLeft', { name: message.departed_name }) : message.body}
+            </span></li>;
+            const member = members.get(message.participant_id);
             const name = member?.name ?? message.name;
-            return <li key={message.id} className={message.participant_id ? 'chat' : 'system'}
-              data-own={message.participant_id === value.participant}>
-              {name && <div className="by">
-                {member?.avatar && <ParticipantAvatar name={name} avatar={member.avatar} />}
-                <strong>{name}</strong>
-                <time dateTime={new Date(message.at_ms).toISOString()}>{new Date(message.at_ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
-              </div>}
-              <span>{message.body}</span>
+            const date = new Date(message.at_ms);
+            return <li key={message.id} className="chat" data-own={message.participant_id === value.participant}>
+              <ParticipantAvatar name={name || '?'} avatar={member?.avatar} />
+              <div className="chat-bubble">
+                <div className="by">
+                  {name && <strong>{name}</strong>}
+                  <time dateTime={date.toISOString()}>{date.toLocaleTimeString(currentLanguage(), { hour: '2-digit', minute: '2-digit' })}</time>
+                </div>
+                <span>{message.body}</span>
+              </div>
             </li>;
           })}
         </ol>
@@ -268,10 +318,10 @@ export function Panel({ value, logo, collapsed, collapse, send, retry, options, 
         <div className="chat-actions">
           {room.break_plan !== undefined && <RoomReactions connected={connected} send={emoji => send({ type: 'react', emoji })} />}
           <form className="composer" onSubmit={post}>
-            <input aria-label={t('messageLabel')} placeholder={t('messagePrompt')} maxLength={400} disabled={!connected}
+            <input data-room-composer="" aria-label={t('messageLabel')} placeholder={t('messagePrompt')} maxLength={400}
               value={body} onChange={event => {
                 setBody(event.target.value);
-                send({ type: 'typing', active: !!event.target.value });
+                if (connected) send({ type: 'typing', active: !!event.target.value });
               }} />
             <div className="composer-actions">
               <button className="primary" type="submit" aria-label={t('send')} title={t('send')}

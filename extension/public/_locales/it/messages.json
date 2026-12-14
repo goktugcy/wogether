@@ -92,6 +92,9 @@
   "removeRoomMember": {
     "message": "Rimuovi"
   },
+  "roomMemberLeft": {
+    "message": "{name} ha lasciato la stanza."
+  },
   "leaveRoom": {
     "message": "Esci dalla stanza"
   },
@@ -602,6 +605,9 @@
   "syncSynchronized": {
     "message": "Sincronizzato"
   },
+  "syncObserve": {
+    "message": "Monitoraggio"
+  },
   "syncMonitoring": {
     "message": "Sincronizzazione in corso"
   },
@@ -657,7 +663,7 @@
     "message": "Stato del buffer"
   },
   "diagnosticsBuffer": {
-    "message": "Durata nel buffer"
+    "message": "Video disponibile nel buffer"
   },
   "diagnosticsDrift": {
     "message": "Scarto di riproduzione"

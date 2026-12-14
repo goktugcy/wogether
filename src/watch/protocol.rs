@@ -398,6 +398,9 @@ pub struct ChatMessage {
     pub id: String,
     pub participant_id: Option<String>,
     pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub departed_name: Option<String>,
     pub body: String,
     #[ts(type = "number")]
     pub at_ms: u64,

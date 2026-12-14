@@ -45,7 +45,7 @@ export interface SyncStatus {
   clock?: ClockEstimate;
   quality: ConnectionQuality;
   drift?: number;
-  delay?: number;
+  startDelay?: number;
   correction: Correction;
   capabilities?: Sample['capabilities'];
   engine: number;
@@ -68,6 +68,7 @@ export class Synchronizer {
   private attempts = 0;
   private acknowledged = -1;
   private observedStart = false;
+  private startDelay?: number;
   private lastProgress?: { position: number; at: number };
   private recoveringSince?: number;
   private lastSample?: { at: number; wall: number };
@@ -105,6 +106,8 @@ export class Synchronizer {
       clearTimeout(this.timer);
       this.timer = undefined;
       this.playAttempt = undefined;
+      this.lastProgress = undefined;
+      this.startDelay = undefined;
       this.adapter.observeFrames?.(false);
       if (this.room && this.mode(this.room) === 'strict') this.pause(this.adapter.sample());
       this.restoreRate();
@@ -124,6 +127,7 @@ export class Synchronizer {
     this.freshSnapshot = false;
     this.playAttempt = undefined;
     this.observedStart = false;
+    this.lastProgress = undefined;
     this.lastSample = undefined;
     this.buffer.reset();
     this.restoreRate();
@@ -281,6 +285,7 @@ export class Synchronizer {
     }
     if (!sameMedia(sample.media, room.media)) {
       this.adapter.observeFrames?.(false);
+      this.lastProgress = undefined;
       this.restoreRate();
       this.buffer.reset();
       this.publish('recovering', sample);
@@ -301,9 +306,14 @@ export class Synchronizer {
     const moving = room.playback.phase === 'playing' || room.playback.phase === 'scheduled';
     this.adapter.observeFrames?.(visible && moving && !sample.ended && (!sample.paused || !!this.playAttempt)
       && sample.readiness !== 'advertisement' && sample.readiness !== 'playback_error');
-    if (visible && moving && !sample.paused && !sample.ended && sample.readiness === 'ready'
-        && sample.frame && now - sample.frame.presentedAt > 1700 && sample.duration - sample.position > 0.2) {
-      sample.readiness = 'buffering';
+    if (visible && moving && !sample.paused && !sample.ended && sample.readiness === 'ready') {
+      this.observeProgress(sample, now);
+      const frame = sample.frame;
+      // Frame callbacks can stall while the media clock keeps moving, for example when the player is obscured.
+      if (frame && this.lastProgress && now - Math.max(frame.presentedAt, this.lastProgress.at) > 1700
+          && sample.duration - sample.position > 0.2) sample.readiness = 'buffering';
+    } else {
+      this.lastProgress = undefined;
     }
     this.health = this.buffer.observe(sample, now, visible, room.recovery_pause);
     if (sample.readiness === 'buffering') this.recoveringSince ??= now;
@@ -379,7 +389,7 @@ export class Synchronizer {
         this.feedback('playerPositionFailed');
       }
       this.restoreRate();
-      this.publish('realigning', sample, drift, 'seek', lateBy);
+      this.publish('realigning', sample, drift, 'seek');
       this.appliedRevision = room.playback.revision;
       return;
     }
@@ -405,7 +415,7 @@ export class Synchronizer {
     }
     const verifiedDrift = start && !sample.paused && this.observedStart && visible && precise && !sample.ended ? drift : undefined;
     this.publish(recoveryState(room.playback, mode, this.health, clock !== undefined, verifiedDrift, uncertainty,
-      this.rate !== undefined, !!room.recovery_pause), sample, precise ? drift : undefined, this.rate ? 'rate' : 'observe', lateBy);
+      this.rate !== undefined, !!room.recovery_pause), sample, precise ? drift : undefined, this.rate ? 'rate' : 'observe');
   }
 
   clear() {
@@ -479,17 +489,18 @@ export class Synchronizer {
     });
   }
 
-  private observeStart(room: RoomState, sample: Sample, now: number, clock: number | undefined) {
-    if (sample.paused || sample.seeking) {
-      this.lastProgress = undefined;
-      return;
-    }
+  private observeProgress(sample: Sample, now: number) {
     const previous = this.lastProgress;
-    this.lastProgress = { position: sample.position, at: now };
-    if (previous && now - previous.at < 2500 && sample.position - previous.position > 0.025) {
+    const movement = previous ? sample.position - previous.position : 0;
+    if (!previous || Math.abs(movement) > 0.025) this.lastProgress = { position: sample.position, at: now };
+    if (previous && now - previous.at < 2500 && movement > 0.025) {
       this.observedStart = true;
       this.attempts = 0;
     }
+  }
+
+  private observeStart(room: RoomState, sample: Sample, now: number, clock: number | undefined) {
+    if (sample.paused || sample.seeking) return;
     const attempt = this.playAttempt;
     if (!attempt) return;
     const frame = sample.frame;
@@ -502,11 +513,13 @@ export class Synchronizer {
     const observedAt = presented ? frame.presentedAt : now;
     const latency = observedAt - attempt.at;
     if (presented && latency <= 1500) this.commandTimes = [...this.commandTimes.slice(-4), latency];
+    if (!attempt.eligible || clock === undefined) return;
+    const presentedAt = Math.round(clock - (now - observedAt));
+    this.startDelay ??= Math.max(0, presentedAt - room.playback.at_ms);
     if (room.sync_engine === SYNC_ENGINE && sample.capabilities?.scheduled_playback
-        && attempt.eligible && clock !== undefined && this.acknowledged !== attempt.revision
-        && latency < 2000) {
+        && this.acknowledged !== attempt.revision && latency < 2000) {
       this.acknowledged = attempt.revision;
-      this.send({ type: 'start_ack', revision: attempt.revision, presented_at_ms: Math.round(clock - (now - observedAt)) });
+      this.send({ type: 'start_ack', revision: attempt.revision, presented_at_ms: presentedAt });
     }
   }
 
@@ -538,12 +551,13 @@ export class Synchronizer {
     this.lastProgress = undefined;
     this.attempts = 0;
     this.observedStart = false;
+    this.startDelay = undefined;
   }
 
-  private publish(state: RecoveryState, sample?: Sample, drift?: number, correction: Correction = 'observe', lateness?: number) {
+  private publish(state: RecoveryState, sample?: Sample, drift?: number, correction: Correction = 'observe') {
     const clock = this.serverNow() === undefined ? undefined : this.estimate;
     const status: SyncStatus = { state, health: this.health, clock, quality: connectionQuality(clock), drift, correction,
-      capabilities: sample?.capabilities, delay: lateness, engine: this.room?.sync_engine ?? 1 };
+      capabilities: sample?.capabilities, startDelay: this.startDelay, engine: this.room?.sync_engine ?? 1 };
     this.status(status);
   }
 

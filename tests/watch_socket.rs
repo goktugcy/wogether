@@ -898,6 +898,15 @@ async fn two_connections_coordinate_strict_playback_and_restore_a_guest() {
                 .any(|member| member.id == guest_id && member.readiness == Readiness::Disconnected)
         })
         .await;
+    host.find(|event| match event {
+        Event::Chat { message } if message.departed_name.as_deref() == Some("Guest") => {
+            assert_eq!(message.body, "Guest left the room.");
+            assert_eq!(message.participant_id, None);
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
     let mut guest = server.client().await;
     guest
         .send(Command::Resume {
@@ -910,6 +919,15 @@ async fn two_connections_coordinate_strict_playback_and_restore_a_guest() {
     assert!(resumed.serial > disconnected.serial);
     assert_eq!(resumed.playback.position_ms, 57_000);
     host.send(Command::Leave).await;
+    guest
+        .find(|event| match event {
+            Event::Chat { message } if message.departed_name.as_deref() == Some("Host") => {
+                assert_eq!(message.body, "Host left the room.");
+                Some(())
+            }
+            _ => None,
+        })
+        .await;
     let transferred = guest.state(|state| state.host_id == guest_id).await;
     assert_eq!(transferred.participants.len(), 1);
 }

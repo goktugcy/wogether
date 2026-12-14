@@ -24,8 +24,8 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_ticks(|ticks, _| {
             ticks
-                .every(1.seconds(), Rooms::advance_breaks)
-                .name("wogether-room-breaks")
+                .every(1.seconds(), Rooms::advance_rooms)
+                .name("wogether-rooms")
                 .when(|host| host.is_server());
             ticks
                 .every(4.seconds(), Rooms::flush)

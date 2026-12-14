@@ -54,6 +54,9 @@
   "roomHost": { "message": "Oda sahibi" },
   "makeRoomHost": { "message": "Oda sahibi yap" },
   "removeRoomMember": { "message": "Çıkar" },
+  "roomMemberLeft": {
+    "message": "{name} odadan ayrıldı."
+  },
   "leaveRoom": {
     "message": "Odadan ayrıl"
   },
@@ -504,6 +507,9 @@
   "syncSynchronized": {
     "message": "Senkronize"
   },
+  "syncObserve": {
+    "message": "İzleniyor"
+  },
   "syncMonitoring": {
     "message": "Senkronize ediliyor"
   },
@@ -559,7 +565,7 @@
     "message": "Tampon durumu"
   },
   "diagnosticsBuffer": {
-    "message": "Tampon süresi"
+    "message": "Oynatılabilir tampon"
   },
   "diagnosticsDrift": {
     "message": "Oynatma farkı"

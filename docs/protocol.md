@@ -32,6 +32,8 @@ Client frames have `v`, a bounded alphanumeric or hyphen-delimited `id`, and a t
 
 `welcome` identifies the authenticated participant and delivers a room snapshot and recent history. `state` replaces the room snapshot, subject to its monotonically increasing serial. `ack` matches the command ID. `chat` delivers a message with a server-generated message ID and timestamp. `invite` carries a private token and expiry. `error` has an optional command ID and stable code. `closed` ends membership on the current connection. `pong` echoes the client timestamp and supplies server epoch time.
 
+When a connected participant leaves, the server sends a system chat message with a null `participant_id` and a `departed_name` for localization. Older clients display the English `body`. For a disconnected participant, the server gives the connection two seconds to resume before it announces the departure. The participant can still resume within 90 seconds.
+
 A playback revision changes when playback transitions or a playback operation succeeds. Other changes can advance the room serial independently. Time values and positions use milliseconds. Position is fixed when the phase is paused or blocked. When playing, advance by the non-negative difference between the estimated server time and the anchor timestamp.
 
 When calls are configured, room snapshots include `calls_enabled: true`. The server sends `call_access` with the matching command ID, LiveKit URL, and short-lived token on the requesting member's socket. The extension passes the token to its call window. Media is exchanged through LiveKit.

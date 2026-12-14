@@ -54,6 +54,9 @@
   "roomHost": { "message": "Host" },
   "makeRoomHost": { "message": "Make host" },
   "removeRoomMember": { "message": "Remove" },
+  "roomMemberLeft": {
+    "message": "{name} left the room."
+  },
   "leaveRoom": {
     "message": "Leave room"
   },
@@ -504,6 +507,9 @@
   "syncSynchronized": {
     "message": "Synchronized"
   },
+  "syncObserve": {
+    "message": "Monitoring"
+  },
   "syncMonitoring": {
     "message": "Synchronizing"
   },
@@ -559,7 +565,7 @@
     "message": "Buffer health"
   },
   "diagnosticsBuffer": {
-    "message": "Buffered ahead"
+    "message": "Video buffered ahead"
   },
   "diagnosticsDrift": {
     "message": "Playback drift"

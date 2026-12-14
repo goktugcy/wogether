@@ -92,6 +92,9 @@
   "removeRoomMember": {
     "message": "退出させる"
   },
+  "roomMemberLeft": {
+    "message": "{name} が退室しました。"
+  },
   "leaveRoom": {
     "message": "ルームを退出"
   },
@@ -602,6 +605,9 @@
   "syncSynchronized": {
     "message": "同期済み"
   },
+  "syncObserve": {
+    "message": "監視中"
+  },
   "syncMonitoring": {
     "message": "同期中"
   },
@@ -657,7 +663,7 @@
     "message": "バッファー状態"
   },
   "diagnosticsBuffer": {
-    "message": "バッファー残量"
+    "message": "再生可能なバッファー残量"
   },
   "diagnosticsDrift": {
     "message": "再生のずれ"

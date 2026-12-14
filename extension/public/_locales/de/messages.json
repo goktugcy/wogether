@@ -92,6 +92,9 @@
   "removeRoomMember": {
     "message": "Entfernen"
   },
+  "roomMemberLeft": {
+    "message": "{name} hat den Raum verlassen."
+  },
   "leaveRoom": {
     "message": "Raum verlassen"
   },
@@ -602,6 +605,9 @@
   "syncSynchronized": {
     "message": "Synchronisiert"
   },
+  "syncObserve": {
+    "message": "Beobachtung"
+  },
   "syncMonitoring": {
     "message": "Synchronisierung läuft"
   },
@@ -657,7 +663,7 @@
     "message": "Pufferzustand"
   },
   "diagnosticsBuffer": {
-    "message": "Gepufferte Zeit"
+    "message": "Wiedergabevorrat"
   },
   "diagnosticsDrift": {
     "message": "Wiedergabeabweichung"

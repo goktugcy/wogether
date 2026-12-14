@@ -3,6 +3,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import type { browser } from 'wxt/browser';
+import type { SyncMode } from '../protocol/generated';
 import { privacyNoticeVersion } from '../storage';
 
 const BACKEND = 'http://127.0.0.1:8787';
@@ -519,7 +520,7 @@ test('a direct invitation joins the guest session and synchronizes playback, ref
   } finally { await extension.close(); }
 });
 
-test('a host can switch synchronization modes while a guest is in an advertisement', async () => {
+test('switching between all three synchronization modes changes room playback', async () => {
   const { context, options, close } = await setup();
   try {
     await fixture(context);
@@ -530,34 +531,50 @@ test('a host can switch synchronization modes while a guest is in an advertiseme
     await extensionButton(host, 'Invite');
     const guest = await joinGuest(context, await readInvite(host));
     await guest.locator('#movie_player').evaluate(player => player.classList.add('ad-showing'));
+    await extensionButton(host, 'Participants');
     await expect.poll(() => shadowNode(host, node => !!hasText(node, 'Advertisement'))).toBeTruthy();
+    await extensionButton(host, 'Close');
     await extensionButton(host, 'Play room');
     const paused = () => host.locator('video').evaluate(video => (video as HTMLVideoElement).paused);
+    const waiting = () => shadowNode(host, node => hasText(node, 'Waiting for participants') === true);
+    await expect.poll(waiting).toBeTruthy();
     expect(await paused()).toBe(true);
 
-    await extensionButton(host, 'Room settings');
-    const dialog = await host.context().newCDPSession(host);
-    try {
-      const { root } = await dialog.send('DOM.getDocument', { depth: -1, pierce: true });
-      const findMode = (node: Node): number | undefined => {
-        if (node.nodeName === 'SELECT' && node.children?.some(item => item.attributes?.includes('continuous'))) return node.nodeId;
-        for (const child of [...(node.children ?? []), ...(node.shadowRoots ?? [])]) {
-          const found = findMode(child);
-          if (found) return found;
-        }
-      };
-      const nodeId = findMode(root);
-      expect(nodeId).toBeDefined();
-      const { object } = await dialog.send('DOM.resolveNode', { nodeId });
-      await dialog.send('Runtime.callFunctionOn', {
-        objectId: object.objectId,
-        functionDeclaration: 'function() { this.value = "continuous"; this.dispatchEvent(new Event("change", { bubbles: true })); }',
-      });
-    } finally { await dialog.detach(); }
-    await extensionButton(host, 'Close');
+    async function selectMode(mode: SyncMode) {
+      await extensionButton(host, 'Room settings');
+      const dialog = await host.context().newCDPSession(host);
+      try {
+        const { root } = await dialog.send('DOM.getDocument', { depth: -1, pierce: true });
+        const findMode = (node: Node): number | undefined => {
+          if (node.nodeName === 'SELECT' && node.children?.some(item => item.attributes?.includes('continuous'))) return node.nodeId;
+          for (const child of [...(node.children ?? []), ...(node.shadowRoots ?? [])]) {
+            const found = findMode(child);
+            if (found) return found;
+          }
+        };
+        const nodeId = findMode(root);
+        expect(nodeId).toBeDefined();
+        const { object } = await dialog.send('DOM.resolveNode', { nodeId });
+        await dialog.send('Runtime.callFunctionOn', {
+          objectId: object.objectId,
+          arguments: [{ value: mode }],
+          functionDeclaration: 'function(mode) { this.value = mode; this.dispatchEvent(new Event("change", { bubbles: true })); }',
+        });
+      } finally { await dialog.detach(); }
+      await extensionButton(host, 'Close');
+    }
+
+    await selectMode('adaptive');
+    await expect.poll(paused).toBe(false);
+    await selectMode('strict');
+    await expect.poll(waiting).toBeTruthy();
+    await expect.poll(paused).toBe(true);
+    await selectMode('continuous');
     await expect.poll(paused).toBe(false);
     await extensionButton(host, 'Pause room');
     await expect.poll(paused).toBe(true);
+    await extensionButton(host, 'Participants');
+    await expect.poll(() => shadowNode(host, node => !!hasText(node, 'Advertisement'))).toBeTruthy();
     await guest.locator('#movie_player').evaluate(player => player.classList.remove('ad-showing'));
     await expect.poll(() => shadowNode(host, node => !!hasText(node, 'Advertisement'))).toBeUndefined();
     expect(await paused()).toBe(true);
@@ -583,10 +600,18 @@ test('a room profile updates for another participant and becomes the global prof
       && node.attributes?.includes('Quby with popcorn') === true, 'Quby with popcorn avatar');
     await extensionButton(host, 'Save profile');
     await expect.poll(() => shadowNode(host, node => !!hasText(node, 'Profile saved.'))).toBeTruthy();
-    await clickShadowElement(guest, node => node.nodeName === 'SUMMARY' && !!hasText(node, 'Participants'), 'Participants');
+    await extensionButton(guest, 'Participants');
     await expect.poll(() => shadowNode(guest, node => node.nodeName === 'STRONG' && !!hasText(node, 'Cinema Scout'))).toBeTruthy();
     await expect.poll(() => shadowNode(guest, node => node.nodeName === 'IMG'
       && node.attributes?.some(attribute => attribute.endsWith('/avatars/quby_popcorn.webp')) === true)).toBeTruthy();
+    await extensionButton(guest, 'Close');
+    await extensionButton(host, 'Close');
+    await clickShadowElement(host, node => node.nodeName === 'INPUT' && hasLabel(node, 'Message'), 'Message');
+    await host.keyboard.type('Popcorn is ready');
+    await host.keyboard.press('Enter');
+    await expect.poll(() => shadowNode(guest, node => node.nodeName === 'LI' && node.attributes?.includes('chat') === true
+      && node.children?.some(child => child.attributes?.includes('avatar')
+        && child.children?.some(image => image.attributes?.some(attribute => attribute.endsWith('/avatars/quby_popcorn.webp')))) === true)).toBeTruthy();
     const settings = await owner.context.newPage();
     await settings.goto(owner.options);
     await expect(settings.getByLabel('Display name')).toHaveValue('Cinema Scout');
@@ -594,10 +619,46 @@ test('a room profile updates for another participant and becomes the global prof
     const nextRoom = await owner.context.newPage();
     await nextRoom.goto(VIDEO);
     await extensionButton(nextRoom, 'Wogether');
-    await clickShadowElement(nextRoom, node => node.nodeName === 'SUMMARY' && !!hasText(node, 'Participants'), 'Participants');
+    await extensionButton(nextRoom, 'Participants');
     await expect.poll(() => shadowNode(nextRoom, node => node.nodeName === 'STRONG' && !!hasText(node, 'Cinema Scout (you)'))).toBeTruthy();
     await expect.poll(() => shadowNode(nextRoom, node => node.nodeName === 'IMG'
       && node.attributes?.some(attribute => attribute.endsWith('/avatars/quby_popcorn.webp')) === true)).toBeTruthy();
+  } finally {
+    await Promise.all([owner.close(), visitor.close()]);
+  }
+});
+
+test('the chat names a participant who leaves or disconnects in the viewer’s language', async () => {
+  const owner = await setup();
+  const visitor = await setup();
+  try {
+    await Promise.all([fixture(owner.context), fixture(visitor.context)]);
+    await Promise.all([configureHost(owner.context, owner.options), configureHost(visitor.context, visitor.options, 'Deniz')]);
+    const host = await owner.context.newPage();
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    await extensionButton(host, 'Invite');
+    const invite = await readInvite(host);
+    const leaving = await joinGuest(visitor.context, invite);
+    await owner.worker.evaluate(async () => {
+      const { chrome } = globalThis as typeof globalThis & { chrome: typeof browser };
+      await chrome.storage.local.set({ language: 'tr' });
+    });
+    const departures = async () => {
+      let count = 0;
+      await shadowNode(host, node => {
+        if (node.nodeName === 'SPAN' && hasText(node, 'Deniz odadan ayrıldı.')) count++;
+        return false;
+      });
+      return count;
+    };
+    await extensionButton(leaving, 'Room settings');
+    await extensionButton(leaving, 'Leave room');
+    await expect.poll(departures).toBe(1);
+
+    const disconnected = await joinGuest(visitor.context, invite);
+    await disconnected.close();
+    await expect.poll(departures, { timeout: 8000 }).toBe(2);
   } finally {
     await Promise.all([owner.close(), visitor.close()]);
   }
@@ -628,7 +689,7 @@ test('measures steady playback renderer work', async () => {
   } finally { await close(); }
 });
 
-test('typing in the room chat stays out of the player keyboard shortcuts', async () => {
+test('typing in the room chat keeps its caret through player focus changes and panel reattachment', async () => {
   const extension = await setup();
   const { context, options } = extension;
   try {
@@ -660,9 +721,25 @@ test('typing in the room chat stays out of the player keyboard shortcuts', async
     const paused = () => host.locator('video').evaluate(video => (video as HTMLVideoElement).paused);
     await expect.poll(paused).toBe(false);
     await clickShadowElement(host, node => node.nodeName === 'INPUT' && hasLabel(node, 'Message'), 'Message');
-    await host.keyboard.type('fun film 1 2');
+    await host.keyboard.type('funfilm');
+    for (let offset = 0; offset < 4; offset++) await host.keyboard.press('ArrowLeft');
+    await host.locator('#movie_player').evaluate(player => {
+      const control = document.createElement('button');
+      player.append(control);
+      control.focus();
+      control.remove();
+      document.querySelector('[data-watch-room-panel]')?.remove();
+    });
+    await host.keyboard.press('Space');
     await host.keyboard.press('Enter');
-    await expect.poll(() => shadowNode(host, node => node.nodeName === 'SPAN' && !!hasText(node, 'fun film 1 2'))).toBeTruthy();
+    await expect.poll(async () => {
+      let body: string | undefined;
+      await shadowNode(host, node => {
+        if (node.attributes?.includes('chat-bubble')) body = node.children?.find(child => child.nodeName === 'SPAN')?.children?.[0]?.nodeValue;
+        return body !== undefined;
+      });
+      return body;
+    }).toBe('fun film');
     expect(await host.evaluate(() => (window as typeof window & { pageKeys: string[] }).pageKeys)).toEqual([]);
     expect(await host.evaluate(() => document.fullscreenElement)).toBeNull();
     expect(await paused()).toBe(false);
@@ -670,6 +747,40 @@ test('typing in the room chat stays out of the player keyboard shortcuts', async
     await host.keyboard.press('k');
     await expect.poll(paused).toBe(true);
   } finally { await extension.close(); }
+});
+
+test('the stale playback warning closes while the room remains usable', async () => {
+  const { context, options, worker, close } = await setup();
+  try {
+    await fixture(context);
+    await configureHost(context, options);
+    const host = await context.newPage();
+    await host.goto(VIDEO);
+    await extensionButton(host, 'Wogether');
+    await worker.evaluate(() => {
+      const send = WebSocket.prototype.send;
+      WebSocket.prototype.send = function (data) {
+        if (typeof data === 'string') {
+          const frame = JSON.parse(data);
+          if (frame.command?.type === 'play') {
+            WebSocket.prototype.send = send;
+            frame.command.revision += 1;
+            data = JSON.stringify(frame);
+          }
+        }
+        return send.call(this, data);
+      };
+    });
+    await extensionButton(host, 'Play room');
+    const notice = () => shadowNode(host, node => node.nodeName === 'P'
+      && !!hasText(node, 'Playback changed before your command arrived. The room was refreshed.'));
+    await expect.poll(notice).toBeTruthy();
+    await extensionButton(host, 'Close');
+    await expect.poll(notice).toBeUndefined();
+    await extensionButton(host, 'Play room');
+    await expect.poll(() => host.locator('video').evaluate(video => (video as HTMLVideoElement).paused)).toBe(false);
+    expect(await notice()).toBeUndefined();
+  } finally { await close(); }
 });
 
 test('the room sidebar and YouTube stay aligned through viewport changes', async () => {
@@ -697,7 +808,7 @@ test('the room sidebar and YouTube stay aligned through viewport changes', async
   } finally { await close(); }
 });
 
-test('room connection diagnostics show details only on demand', async () => {
+test('diagnostics and participants open from icons beside settings and disappear when closed', async () => {
   const { context, options, close } = await setup();
   try {
     await fixture(context);
@@ -711,14 +822,34 @@ test('room connection diagnostics show details only on demand', async () => {
     const host = await context.newPage();
     await host.goto(VIDEO);
     await extensionButton(host, 'Wogether');
-    const toggle = (node: Node) => node.nodeName === 'SUMMARY' && !!hasText(node, 'Diagnostics');
+    const modal = (name: string) => () => shadowNode(host, node =>
+      node.nodeName === 'DIALOG' && node.attributes?.includes(`room-${name}-dialog`) === true);
     const latency = (node: Node) => node.nodeName === 'DT' && !!hasText(node, 'Server latency');
-    await expect.poll(() => shadowNode(host, toggle)).toBeTruthy();
-    await expect.poll(() => shadowNode(host, latency)).toBeUndefined();
-    await clickShadowElement(host, toggle, 'Diagnostics');
+    const people = (node: Node) => node.nodeName === 'UL' && node.attributes?.includes('people') === true;
+    await host.setViewportSize({ width: 420, height: 620 });
+    await expect.poll(() => shadowNode(host, node => node.attributes?.includes('toolbar') === true
+      && node.children?.slice(-3).every((child, index) =>
+        hasLabel(child, ['Room settings', 'Diagnostics', 'Participants'][index]!)) === true)).toBeTruthy();
+    expect(await modal('diagnostics')()).toBeUndefined();
+    expect(await modal('participants')()).toBeUndefined();
+
+    await extensionButton(host, 'Diagnostics');
+    await expect.poll(modal('diagnostics')).toBeTruthy();
     await expect.poll(() => shadowNode(host, latency)).toBeTruthy();
-    await clickShadowElement(host, toggle, 'Diagnostics');
-    await expect.poll(() => shadowNode(host, latency)).toBeUndefined();
+    await host.keyboard.press('Escape');
+    await expect.poll(modal('diagnostics')).toBeUndefined();
+    expect(await shadowNode(host, latency)).toBeUndefined();
+    await host.keyboard.press('Enter');
+    await expect.poll(modal('diagnostics')).toBeTruthy();
+    await extensionButton(host, 'Close');
+
+    await extensionButton(host, 'Participants');
+    await expect.poll(modal('participants')).toBeTruthy();
+    expect(await shadowNode(host, node => node.nodeName === 'H3' && !!hasText(node, 'Participants (1)'))).toBeTruthy();
+    await expect.poll(() => shadowNode(host, people)).toBeTruthy();
+    await extensionButton(host, 'Close');
+    await expect.poll(modal('participants')).toBeUndefined();
+    expect(await shadowNode(host, people)).toBeUndefined();
   } finally { await close(); }
 });
 
@@ -999,8 +1130,7 @@ test('two watch room members exchange audio and video until their room access en
     await expect(guestCall.getByRole('status')).toHaveText('Connected to the room call');
     await expect(guestVideo).toBeVisible();
 
-    await clickShadowElement(host, node => node.nodeName === 'SUMMARY'
-      && node.children?.some(child => child.nodeValue.trim() === 'Participants') === true, 'Participants');
+    await extensionButton(host, 'Participants');
     await extensionButton(host, 'Remove');
     await expect(guestCall.getByRole('status')).toHaveText('This call window is no longer connected to the watch room.');
     await expect(guestVideo).toHaveCount(0);
@@ -1189,6 +1319,8 @@ test('Netflix playback and controls stay beside the room when the player is rebu
         controls = replacement.querySelector<HTMLElement>('[data-uia="controls-standard"]')!;
         controls.querySelector('.player-watch')?.remove();
         document.body.append(replacement, controls);
+        replacement.tabIndex = -1;
+        replacement.focus();
         player.remove();
         player = replacement;
         // The new video gets coordinates calculated against the full window.
@@ -1214,7 +1346,12 @@ test('Netflix playback and controls stay beside the room when the player is rebu
       layers: Array(3).fill({ left: 0, overlap: 0 }), videoVisible: true,
     }));
     expect(await verifyLayout(false)).toEqual(aligned);
+    await clickShadowElement(host, node => node.nodeName === 'INPUT' && hasLabel(node, 'Message'), 'Message');
+    await host.keyboard.type('Film');
     expect(await verifyLayout(true)).toEqual(aligned);
+    await host.keyboard.type(' night');
+    await host.keyboard.press('Enter');
+    await expect.poll(() => shadowNode(host, node => node.nodeName === 'SPAN' && !!hasText(node, 'Film night'))).toBeTruthy();
     await host.setViewportSize({ width: 820, height: 600 });
     expect(await verifyLayout(false)).toEqual(aligned);
     await expect(host.locator('body > [data-uia="controls-standard"] > .player-watch-anchored')).toBeVisible();

@@ -92,6 +92,9 @@
   "removeRoomMember": {
     "message": "移除"
   },
+  "roomMemberLeft": {
+    "message": "{name} 离开了房间。"
+  },
   "leaveRoom": {
     "message": "离开房间"
   },
@@ -602,6 +605,9 @@
   "syncSynchronized": {
     "message": "已同步"
   },
+  "syncObserve": {
+    "message": "监测中"
+  },
   "syncMonitoring": {
     "message": "正在同步"
   },
@@ -657,7 +663,7 @@
     "message": "缓冲状态"
   },
   "diagnosticsBuffer": {
-    "message": "缓冲时长"
+    "message": "已缓冲的可播放视频"
   },
   "diagnosticsDrift": {
     "message": "播放偏差"

@@ -21,6 +21,7 @@ use wogether_sync::{
 };
 
 const DISCONNECT_GRACE: u64 = 90_000;
+const DEPARTURE_NOTICE_DELAY: u64 = 2_000;
 
 const IDLE_LIFETIME: u64 = 45 * 60 * 1000;
 const INVITE_LIFETIME: u64 = 30 * 60 * 1000;
@@ -93,6 +94,8 @@ struct Member {
     readiness: Readiness,
     #[serde(skip)]
     offline_since: u64,
+    #[serde(skip)]
+    pending_departure: bool,
     #[serde(skip)]
     typing_until: u64,
     #[serde(skip)]
@@ -263,12 +266,13 @@ impl Rooms {
         rooms.checkpoint().await
     }
 
-    pub async fn advance_breaks(rooms: Inject<Self>) {
+    pub async fn advance_rooms(rooms: Inject<Self>) {
         let now = clock_ms();
         for room in rooms.rooms.lock().unwrap().values_mut() {
             if !room.expired(now) {
                 room.advance_break(now);
                 room.advance_recovery(now);
+                room.announce_disconnects(now);
             }
         }
     }
@@ -474,6 +478,7 @@ impl Rooms {
                 connection: None,
                 readiness: Readiness::Initializing,
                 offline_since: 0,
+                pending_departure: false,
                 typing_until: 0,
                 last_chat: 0,
                 seen: VecDeque::new(),
@@ -497,6 +502,7 @@ impl Rooms {
         }
         member.readiness = Readiness::Initializing;
         member.offline_since = 0;
+        member.pending_departure = false;
         member.typing_until = 0;
         member.sync = ParticipantSync::default();
         let participant = member.id.clone();
@@ -704,18 +710,12 @@ impl Rooms {
             return;
         };
         room.record_usage(now);
-        let Some(member) = room.members.iter_mut().find(|m| {
+        let Some(index) = room.members.iter().position(|m| {
             m.id == principal.participant && m.connection.as_ref().is_some_and(|(id, _)| *id == principal.connection)
         }) else {
             return;
         };
-        member.connection = None;
-        member.readiness = Readiness::Disconnected;
-        member.offline_since = now;
-        member.typing_until = 0;
-        member.sync = ParticipantSync::default();
-        room.reconcile(now, None, None);
-        room.changed(now);
+        room.disconnect_member(index, now);
     }
 
     pub(super) fn counts(&self) -> (usize, usize) {
@@ -1546,6 +1546,7 @@ impl Room {
                     id: token()?[..24].to_owned(),
                     participant_id: Some(member.id.clone()),
                     name: Some(name),
+                    departed_name: None,
                     body: checked_text(body, CHAT_LENGTH)?,
                     at_ms: now,
                 };
@@ -1727,6 +1728,29 @@ impl Room {
         now >= self.expires_at()
     }
 
+    fn disconnect_member(&mut self, index: usize, now: u64) {
+        let member = &mut self.members[index];
+        member.connection = None;
+        member.readiness = Readiness::Disconnected;
+        member.offline_since = now;
+        member.pending_departure = true;
+        member.typing_until = 0;
+        member.sync = ParticipantSync::default();
+        self.reconcile(now, None, None);
+        self.changed(now);
+    }
+
+    fn announce_disconnects(&mut self, now: u64) {
+        for index in 0..self.members.len() {
+            let member = &mut self.members[index];
+            if member.pending_departure && now.saturating_sub(member.offline_since) >= DEPARTURE_NOTICE_DELAY {
+                member.pending_departure = false;
+                let name = member.name.clone();
+                self.announce_departure(name, now);
+            }
+        }
+    }
+
     fn sweep(&mut self, now: u64, retention: u64) {
         self.prune_chat(now, retention);
         if now >= self.invite_until {
@@ -1739,13 +1763,7 @@ impl Room {
             if let Some((_, sender)) = &member.connection
                 && sender.sender.is_closed()
             {
-                member.connection = None;
-                member.readiness = Readiness::Disconnected;
-                member.offline_since = now;
-                member.typing_until = 0;
-                member.sync = ParticipantSync::default();
-                self.reconcile(now, None, None);
-                self.changed(now);
+                self.disconnect_member(index, now);
             } else if member.offline_since != 0 && now.saturating_sub(member.offline_since) >= DISCONNECT_GRACE {
                 self.remove(index, "Connection grace period expired.", now);
                 self.changed(now);
@@ -1770,7 +1788,9 @@ impl Room {
         if let Some((_, sender)) = member.connection {
             let _ = sender.try_send(encode(Event::Closed { reason: reason.into() }));
         }
-        self.notice(format!("{} left the room.", member.name), now);
+        if member.offline_since == 0 || member.pending_departure {
+            self.announce_departure(member.name, now);
+        }
         if self.host == member.id
             && let Some(next) = self
                 .members
@@ -1841,11 +1861,20 @@ impl Room {
     }
 
     fn notice(&mut self, body: String, now: u64) {
+        self.system_message(body, None, now);
+    }
+
+    fn announce_departure(&mut self, name: String, now: u64) {
+        self.system_message(format!("{name} left the room."), Some(name), now);
+    }
+
+    fn system_message(&mut self, body: String, departed_name: Option<String>, now: u64) {
         if let Ok(id) = token() {
             self.add_message(ChatMessage {
                 id: id[..24].into(),
                 participant_id: None,
                 name: None,
+                departed_name,
                 body,
                 at_ms: now,
             });
@@ -1941,6 +1970,57 @@ mod tests {
     use super::*;
 
     #[test]
+    fn expiring_a_disconnected_member_does_not_repeat_the_departure_notice() {
+        let mut room = Room::new(
+            Media {
+                platform: Platform::Youtube,
+                id: "dQw4w9WgXcQ".into(),
+            },
+            0,
+            1,
+        )
+        .unwrap();
+        let (sender, mut receiver) = mpsc::channel(1);
+        room.members.push(Member {
+            id: "guest".into(),
+            name: "Guest".into(),
+            avatar: None,
+            credential: [0; 32],
+            ip: None,
+            connection: Some((
+                1,
+                Outbox {
+                    sender,
+                    cancel: Default::default(),
+                },
+            )),
+            readiness: Readiness::Ready,
+            offline_since: 0,
+            pending_departure: false,
+            typing_until: 0,
+            last_chat: 0,
+            seen: VecDeque::new(),
+            sync: ParticipantSync::default(),
+            last_recovery_hold: None,
+            call_access: false,
+        });
+
+        receiver.close();
+        room.sweep(100, 2 * DISCONNECT_GRACE);
+        room.announce_disconnects(100 + DEPARTURE_NOTICE_DELAY - 1);
+        assert!(room.history.is_empty());
+        assert_eq!(room.members[0].readiness, Readiness::Disconnected);
+
+        room.announce_disconnects(100 + DEPARTURE_NOTICE_DELAY);
+        assert_eq!(room.history.len(), 1);
+        assert_eq!(room.history[0].departed_name.as_deref(), Some("Guest"));
+
+        room.sweep(100 + DISCONNECT_GRACE, 2 * DISCONNECT_GRACE);
+        assert!(room.members.is_empty());
+        assert_eq!(room.history.len(), 1);
+    }
+
+    #[test]
     fn adaptive_replay_avoids_transient_room_pauses_and_bounds_a_sustained_hold() {
         let replay = |mode| {
             let mut room = Room::new(
@@ -1964,6 +2044,7 @@ mod tests {
                     connection: None,
                     readiness: Readiness::Ready,
                     offline_since: 0,
+                    pending_departure: false,
                     typing_until: 0,
                     last_chat: 0,
                     seen: VecDeque::new(),

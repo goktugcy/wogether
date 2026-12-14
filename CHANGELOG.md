@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 2.1.0
+
+- Show a localized chat notice when a participant leaves or loses their connection.
+- Open diagnostics and participants from toolbar icons beside room settings.
+- Keep the chat draft and caret in place when the video player takes focus or is rebuilt.
+- Enlarge chat avatars and make sender names, timestamps, and message bubbles easier to read.
+- Allow participants to dismiss stale playback command notices.
+- Measure start delay when playback begins and display buffered video in seconds. Check playback progress before treating delayed frame callbacks as buffering.
+
 ## 2.0.0
 
 - Add Wogether Sync Engine 2.0 with buffer-risk detection, network-aware scheduled playback, and automatic realignment after interruptions.

@@ -155,6 +155,8 @@ function validChat(message: unknown): boolean {
   return record(message) && matches(message.id, MEMBER_ID) && integer(message.at_ms)
     && (message.participant_id === null || matches(message.participant_id, MEMBER_ID))
     && (message.name === null || typeof message.name === 'string' && message.name.length <= 64)
+    && (message.departed_name === undefined || (message.participant_id === null
+      && typeof message.departed_name === 'string' && message.departed_name.length > 0 && message.departed_name.length <= 64))
     && typeof message.body === 'string' && message.body.length <= 800;
 }
 
